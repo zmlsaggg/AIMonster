@@ -1,5 +1,5 @@
-# Free-LLM Router installer for Windows - https://free-llm.com/router
-#   irm https://free-llm.com/install.ps1 | iex
+# Free Monster Router installer for Windows
+#   irm https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.ps1 | iex
 # Installs into %USERPROFILE%\.free-llm and adds `free-llm` to your user PATH. No admin rights.
 # Node.js is not required: when it is missing (or older than 18) a private copy is downloaded
 # from nodejs.org into %USERPROFILE%\.free-llm\node. Nothing else on the system is touched.
@@ -10,7 +10,7 @@
   # Windows PowerShell 5.1 may default to TLS 1.0/1.1, which GitHub and nodejs.org refuse.
   try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
-  $url = if ($env:FREE_LLM_TARBALL) { $env:FREE_LLM_TARBALL } else { 'https://github.com/nejib1/Free-LLM/releases/latest/download/free-llm.tgz' }
+  $url = if ($env:FREE_LLM_TARBALL) { $env:FREE_LLM_TARBALL } else { 'https://github.com/zmlsaggg/FreeAIMonster/releases/latest/download/free-llm.tgz' }
   $root = if ($env:FREE_LLM_HOME) { $env:FREE_LLM_HOME } else { Join-Path $env:USERPROFILE '.free-llm' }
   $app = Join-Path $root 'app'
   $bin = Join-Path $root 'bin'
@@ -123,7 +123,7 @@
     Write-Host ''
     Write-Host "The installation stopped: $($_.Exception.Message)" -ForegroundColor Red
     Write-Host 'Nothing was changed outside the .free-llm folder. You can run the installer again,'
-    Write-Host 'or ask for help with the message above: https://github.com/nejib1/Free-LLM/issues'
+    Write-Host 'or ask for help with the message above: https://github.com/zmlsaggg/FreeAIMonster/issues'
     return
   } finally {
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
