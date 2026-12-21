@@ -24,7 +24,7 @@ test('Pages app uses the original Free Monster dashboard navigation and sections
   assert.ok(css.includes('.composer textarea{min-height:54px;max-height:190px;resize:vertical;font-size:15px;line-height:1.5}'));
   assert.ok(html.includes('assets/free-monster.png'));
   assert.match(html, /Content-Security-Policy/);
-  assert.match(html, /<script type="module" src="app\\.js"><\\/script>/);
+  assert.ok(html.includes('<script type="module" src="app.js"></script>'));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'app.js')]));
   assert.doesNotThrow(() => JSON.parse(read('manifest.webmanifest')));
 });
