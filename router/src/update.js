@@ -48,7 +48,7 @@ export function updateInfo(catalogRouter) {
     current: VERSION,
     latest,
     available: Boolean(latest) && compareVersions(latest, VERSION) > 0,
-    notes_url: typeof catalogRouter?.notes_url === 'string' && /^https:\/\/(github\.com\/nejib1\/Free-LLM|free-llm\.com)\//.test(catalogRouter.notes_url) ? catalogRouter.notes_url : 'https://github.com/zmlsaggg/FreeAIMonster/blob/main/CHANGELOG.md',
+    notes_url: typeof catalogRouter?.notes_url === 'string' && /^https:\/\/(github\.com\/nejib1\/Free-LLM|free-llm\.com)\//.test(catalogRouter.notes_url) ? catalogRouter.notes_url : 'https://github.com/nejib1/Free-LLM/blob/main/CHANGELOG.md',
     method,
     command: upgradeHint(method),
   };
