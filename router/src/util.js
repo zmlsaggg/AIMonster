@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 
 export const VERSION = '1.6.2';
-export const USER_AGENT = `free-llm-router/${VERSION} (+https://github.com/zmlsaggg/FreeAIMonster)`;
+export const USER_AGENT = `free-llm-router/${VERSION} (+https://free-llm.com/router)`;
 
 /** -1, 0 or 1 for two "1.4.2"-style versions (anything that is not a number counts as 0). */
 export function compareVersions(a, b) {
@@ -23,7 +23,7 @@ export function compareVersions(a, b) {
 export function catalogUserAgent(installMethod = 'other', env = process.env) {
   if (String(env.FREE_LLM_UA || '').toLowerCase() === 'minimal') return USER_AGENT;
   const method = /^[a-z]{2,12}$/.test(installMethod) ? installMethod : 'other';
-  return `free-llm-router/${VERSION} (${process.platform}; node ${process.versions.node.split('.')[0]}; ${method}; +https://github.com/zmlsaggg/FreeAIMonster)`;
+  return `free-llm-router/${VERSION} (${process.platform}; node ${process.versions.node.split('.')[0]}; ${method}; +https://free-llm.com/router)`;
 }
 
 export const now = () => Date.now();
