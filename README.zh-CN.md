@@ -1,6 +1,6 @@
 <h1 align="center">Free-LLM — 所有免费 LLM API，一处查齐</h1>
 <!--STATS:START-->
-  <p align="center"><strong>来自 83 个提供商的 490+ 免费 LLM 模型</strong> — 几秒钟内发现、对比并配置免费模型，另有 9 款本地/自托管工具供无限私密使用。</p>
+  <p align="center"><strong>来自 89 个提供商的 517+ 免费 LLM 模型</strong> — 几秒钟内发现、对比并配置免费模型，另有 9 款本地/自托管工具供无限私密使用。</p>
 <!--STATS:END-->
 
 <p align="center">
@@ -259,8 +259,6 @@ curl https://api.groq.com/openai/v1/chat/completions \
 | **[Routeway](https://free-llm.com/provider/routeway)**<br><sub>✉️ 邮箱注册</sub> | ⏱️ :free 模型 5 RPM<br>📅 每天 200 次请求<br>🗓️ Starter 方案免费，共享队列 | MiniMax M3.1 Flash (free) |
 | **[iFlytek Spark Lite](https://free-llm.com/provider/iflytek-spark)**<br><sub>📱 手机验证</sub> | ⏱️ HTTP 文档未公布<br>📅 未公布（Lite 免费） | Spark Lite |
 | **[SenseNova (SenseTime)](https://free-llm.com/provider/sensenova)**<br><sub>📱 手机验证</sub> | 📅 未公布（公测期间"限时放量"） | SenseNova 6.8 Flash Lite |
-| **[Nous Portal](https://free-llm.com/provider/nous-portal)**<br><sub>💳 需绑卡</sub> | ⏱️ 标准速率限制（未公布具体数值）<br>📅 仅免费模型（无月度赠金）<br>🗓️ 免费层级：$0/月。有 GitHub 用户报告（2026 年 9 月 14 日）需提供支付方式（Stripe，$0 扣款）才能获取密钥——请核实 | StepFun Step 3.7 Flash, Upstage Solar Mini 4, Qwen4 Max, Hunyuan Hy4 Flash |
-| **[Aion Labs](https://free-llm.com/provider/aion-labs)**<br><sub>💳 需绑卡</sub> | ⏱️ 未公布（每日赠金额度）<br>📅 每日免费赠金额度（Aion Labs 未公布具体数额）<br>🗓️ 免费，无需计费 | Aion 2.0, Aion 3.0 Mini, Aion 3.5 Mini |
 <!--TABLE:PERMANENT:END-->
 
 ### 💰 可续期额度
@@ -294,10 +292,6 @@ curl https://api.groq.com/openai/v1/chat/completions \
 | **[AMD Radeon Cloud (Token Factory)](https://free-llm.com/provider/amd-radeon-cloud-china)**<br><sub>📱 手机验证</sub> | 🎁 每日上限按 points（pts）计，按账号；00:00 UTC+8 重置<br>⏱️ 每个账号 20 RPM，每个 API key 30 RPM，每个 IP 120 RPM，每个 key 8 concurrent requests | GLM-5.3-Flash, DeepSeek-V4.1-Flash, Qwen3.8-27B, Gemma-4-31B-IT |
 | **[Gonka Broker](https://free-llm.com/provider/gonka-broker)**<br><sub>📱 手机验证</sub> | 🎁 SMS 验证后每月赠送免费 tokens（不累积）<br>⏱️ 网络限制（见 docs.gonkabroker.com Limits & Quotas） | GLM-5.3 Flash, DeepSeek V4 Flash 0731, MiniMax M2.7 |
 | **[Moark (Gitee AI)](https://free-llm.com/provider/moark)**<br><sub>📱 手机验证</sub> | 🎁 每用户 100 免费调用/天（免费体验访问 token） | GLM 5.3 Flash, Qwen3.8 27B, DeepSeek V4 Flash 0731 |
-| **[Sail Research](https://free-llm.com/provider/sail-research)**<br><sub>💳 需绑卡</sub> | 🎁 每月 $5 免费额度（需绑定支付方式）<br>⏱️ Free 计划未公布（flex window 最宽松） | GLM 5.3 Flash, Gemma 4 31B IT, GLM 5.3, DeepSeek V4.1 Flash 1017 |
-| **[IBM watsonx.ai (Lite plan)](https://free-llm.com/provider/ibm-watsonx)**<br><sub>💳 需绑卡</sub> | 🎁 300,000 tokens/月 + 20 CUH/月<br>⏱️ 约 2 请求/秒（Lite） | GPT-OSS 120B, Llama 3.3 70B Instruct, Mistral Small 3.1 24B, Granite 4 H Small |
-| **[Modal](https://free-llm.com/provider/modal)**<br><sub>💳 需绑卡</sub> | 🎁 见提供商<br>⏱️ No per-token quota; Starter allows up to 10 concurrent GPUs | GPT-OSS 120B, Gemma 4 26B A4B IT, Qwen3.6 27B, Qwen3.5 4B |
-| **[AxForge](https://free-llm.com/provider/axforge)**<br><sub>💳 需绑卡</sub> | 🎁 见提供商<br>⏱️ 120 calls/minute per key for each kind of call; 1 concurrent call on free accounts | GLM-5.3-Flash, Qwen3.8 27B, Qwen3.8 Flash Next, MiMo-V2.6-Flash |
 <!--TABLE:RENEWABLE:END-->
 
 ### 🎁 一次性试用额度
@@ -307,7 +301,6 @@ curl https://api.groq.com/openai/v1/chat/completions \
 <!--TABLE:TRIAL:START-->
 | 提供商 · 注册要求 | 免费额度 | 主要模型 |
 |:---|:---|:---|
-| **[Cerebras](https://free-llm.com/provider/cerebras)**<br><sub>💳 需绑卡</sub> | 🎁 添加已验证支付方式后 $5（30 天后过期）<br>⌛ 30 天 | GPT OSS 120B, Qwen 3.8 27B |
 | **[Scaleway Generative APIs](https://free-llm.com/provider/scaleway)**<br><sub>✉️ 邮箱注册</sub> | 🎁 100 万 tokens（+60 分钟音频转写），所有无服务器模型<br>⌛ 一次性 | GPT-OSS 120B, DeepSeek V4.1 Flash (1017), Qwen3.8 27B, Gemma 4 26B A4B IT |
 | **[Fireworks AI](https://free-llm.com/provider/fireworks-ai)**<br><sub>✉️ 邮箱注册</sub> | 🎁 新账户免费起始额度（Fireworks 不再标明金额；历史上为 $1）<br>⌛ 一次性 | GPT-OSS 120B, GLM 5.3 Flash, DeepSeek V4.1 Flash, GLM 5.3 |
 | **[Qwen (Alibaba)](https://free-llm.com/provider/qwen-alibaba)**<br><sub>✉️ 邮箱注册</sub> | 🎁 约每模型 1M tokens，90 天（新加坡；自 2026 年 10 月 29 日起仅限较新模型）<br>⌛ 每模型一次性 | Qwen3.8 Flash, Qwen3.7 Plus, Qwen3.8 Max, Qwen3.7 Max |
@@ -331,7 +324,6 @@ curl https://api.groq.com/openai/v1/chat/completions \
 | **[Upstage](https://free-llm.com/provider/upstage)**<br><sub>✉️ 邮箱注册</sub> | 🎁 $10 注册赠金（Upstage 公布；定价页未显示，请核实）<br>⌛ 3 个月 | See provider |
 | **[Volcengine Ark (ByteDance Doubao)](https://free-llm.com/provider/volcengine-ark)**<br><sub>📱 手机验证</sub> | — | Doubao Seed 2.1 Pro, Doubao Seed 2.1 Turbo, Doubao Seed Evolving |
 | **[Sarvam AI](https://free-llm.com/provider/sarvam-ai)**<br><sub>📱 手机验证</sub> | 🎁 注册赠送 INR 100 免费额度<br>⌛ 一次性；额度不过期（据第三方列表） | Sarvam 105B, Sarvam 105B Conversations |
-| **[Tencent Cloud TokenHub](https://free-llm.com/provider/tencent-tokenhub)**<br><sub>💳 需绑卡</sub> | 🎁 每个语言模型 1M 免费 tokens，每账户每模型一次<br>⌛ 领取后 90 天（国际促销页；文档称 1 年）；活动于 2026-12-31 结束" - DeepSeek-V4-Pro | See provider |
 <!--TABLE:TRIAL:END-->
 
 ### 🖥️ 本地 / 自托管（无限、私密、永久免费）
@@ -361,7 +353,6 @@ curl https://api.groq.com/openai/v1/chat/completions \
 | **[Google AI Studio](https://free-llm.com/provider/google-ai-studio)**<br><sub>🟢 无需绑卡 · [🔑&nbsp;密钥](https://aistudio.google.com/)</sub> | `https://generativelanguage.googleapis.com/v1beta/openai` |
 | **[OpenRouter](https://free-llm.com/provider/openrouter)**<br><sub>🟢 无需绑卡 · [🔑&nbsp;密钥](https://openrouter.ai/)</sub> | `https://openrouter.ai/api/v1` |
 | **[Groq](https://free-llm.com/provider/groq-cloud)**<br><sub>🟢 无需绑卡 · [🔑&nbsp;密钥](https://console.groq.com/)</sub> | `https://api.groq.com/openai/v1` |
-| **[Cerebras](https://free-llm.com/provider/cerebras)**<br><sub>💳 需绑卡 · [🔑&nbsp;密钥](https://cerebras.ai/inference)</sub> | `https://api.cerebras.ai/v1` |
 | **[NVIDIA NIM](https://free-llm.com/provider/nvidia-nim)**<br><sub>📱 手机验证 · [🔑&nbsp;密钥](https://build.nvidia.com/explore/discover)</sub> | `https://integrate.api.nvidia.com/v1` |
 | **[Cloudflare Workers AI](https://free-llm.com/provider/cloudflare-workers-ai)**<br><sub>🟢 无需绑卡 · [🔑&nbsp;密钥](https://dash.cloudflare.com/)</sub> | `https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1` |
 | **[Cohere](https://free-llm.com/provider/cohere)**<br><sub>🟢 无需绑卡 · [🔑&nbsp;密钥](https://cohere.com/)</sub> | `https://api.cohere.ai/compatibility/v1` |
@@ -433,12 +424,6 @@ curl https://api.groq.com/openai/v1/chat/completions \
 | **[Sarvam AI](https://free-llm.com/provider/sarvam-ai)**<br><sub>📱 手机验证 · [🔑&nbsp;密钥](https://www.sarvam.ai/api-pricing)</sub> | `https://api.sarvam.ai/v1` |
 | **[iFlytek Spark Lite](https://free-llm.com/provider/iflytek-spark)**<br><sub>📱 手机验证 · [🔑&nbsp;密钥](https://www.xfyun.cn/doc/spark/HTTP调用文档.html)</sub> | `https://spark-api-open.xf-yun.com/v1` |
 | **[SenseNova (SenseTime)](https://free-llm.com/provider/sensenova)**<br><sub>📱 手机验证 · [🔑&nbsp;密钥](https://www.sensenova.cn/token-plan)</sub> | `https://token.sensenova.cn/v1` |
-| **[Sail Research](https://free-llm.com/provider/sail-research)**<br><sub>💳 需绑卡 · [🔑&nbsp;密钥](https://docs.sailresearch.com/pricing)</sub> | `https://api.sailresearch.com/v1` |
-| **[IBM watsonx.ai (Lite plan)](https://free-llm.com/provider/ibm-watsonx)**<br><sub>💳 需绑卡 · [🔑&nbsp;密钥](https://www.ibm.com/products/watsonx-ai/pricing)</sub> | <sub>仅原生 API — [接入说明](https://free-llm.com/provider/ibm-watsonx)</sub> |
-| **[AxForge](https://free-llm.com/provider/axforge)**<br><sub>💳 需绑卡 · [🔑&nbsp;密钥](https://axforge.ai/)</sub> | `https://api.axforge.ai/v1` |
-| **[Nous Portal](https://free-llm.com/provider/nous-portal)**<br><sub>💳 需绑卡 · [🔑&nbsp;密钥](https://portal.nousresearch.com)</sub> | `https://inference-api.nousresearch.com/v1` |
-| **[Aion Labs](https://free-llm.com/provider/aion-labs)**<br><sub>💳 需绑卡 · [🔑&nbsp;密钥](https://www.aionlabs.ai/pricing/)</sub> | `https://api.aionlabs.ai/v1` |
-| **[Tencent Cloud TokenHub](https://free-llm.com/provider/tencent-tokenhub)**<br><sub>💳 需绑卡 · [🔑&nbsp;密钥](https://www.tencentcloud.com/act/pro/tokenhub)</sub> | `https://tokenhub-intl.tencentcloudmaas.com/v1` |
 <!--TABLE:QUICKREF:END-->
 
 ---
@@ -523,7 +508,7 @@ API 会返回 HTTP `429 Too Many Requests`，直到时间窗口重置（按分�
 **按框架：** [LangChain](code-examples/frameworks/langchain-python.md) · [LangChain.js](code-examples/frameworks/langchain-js.md) · [LlamaIndex](code-examples/frameworks/llamaindex.md) · [CrewAI](code-examples/frameworks/crewai.md) · [Pydantic AI](code-examples/frameworks/pydantic-ai.md) · [OpenAI Agents SDK](code-examples/frameworks/openai-agents-sdk.md) · [Vercel AI SDK](code-examples/frameworks/vercel-ai-sdk.md) · [LiteLLM](code-examples/frameworks/litellm.md) · [Agno](code-examples/frameworks/agno.md) · [smolagents](code-examples/frameworks/smolagents.md) · [DSPy](code-examples/frameworks/dspy.md) · [Google ADK](code-examples/frameworks/google-adk.md) · [n8n](code-examples/frameworks/n8n.md) · [Dify](code-examples/frameworks/dify.md) · [Open WebUI](code-examples/frameworks/open-webui.md)（英文）
 
 <!--CODEEX:PROVIDERS:START-->
-**按提供商分类（59 个）：** [Agnes AI](code-examples/agnes-ai) · [AI Horde (OpenAI-compatible front)](code-examples/ai-horde) · [AIHubMix (free models)](code-examples/aihubmix) · [Aion Labs](code-examples/aion-labs) · [BazaarLink](code-examples/bazaarlink) · [Bytez](code-examples/bytez) · [Cerebras](code-examples/cerebras) · [Cerebrium](code-examples/cerebrium) · [Cloudflare Workers AI](code-examples/cloudflare-workers-ai) · [Cohere](code-examples/cohere) · [Dahl Inference](code-examples/dahl-inference) · [Fireworks AI](code-examples/fireworks-ai) · [FreeInference](code-examples/freeinference) · [Friendli AI](code-examples/friendli-ai) · [Gonka Broker](code-examples/gonka-broker) · [Google AI Studio](code-examples/google-ai-studio) · [Google Vertex AI express mode (Gemini Enterprise Agent Platform)](code-examples/vertex-ai-express) · [Groq](code-examples/groq-cloud) · [HPC-AI Model APIs](code-examples/hpc-ai) · [IBM watsonx.ai (Lite plan)](code-examples/ibm-watsonx) · [iFlytek Spark Lite](code-examples/iflytek-spark) · [Inferbase](code-examples/inferbase) · [Jina AI (Embeddings / Reader API)](code-examples/jina-ai) · [Kilo AI Gateway](code-examples/kilo-gateway) · [Kiosapi.id](code-examples/kiosapi) · [LLM.kiwi](code-examples/llm-kiwi) · [LLMTR](code-examples/llmtr) · [MegaNova AI](code-examples/meganova) · [Mixlayer](code-examples/mixlayer) · [Moark (Gitee AI)](code-examples/moark) · [ModelScope](code-examples/modelscope) · [Nous Portal](code-examples/nous-portal) · [Novita AI](code-examples/novita-ai) · [NVIDIA NIM](code-examples/nvidia-nim) · [OpenRouter](code-examples/openrouter) · [OpenTyphoon (Typhoon API)](code-examples/opentyphoon) · [OVH AI Endpoints](code-examples/ovh-ai) · [Pollinations.ai](code-examples/pollinations-ai) · [Qwen (Alibaba)](code-examples/qwen-alibaba) · [Regolo.ai](code-examples/regolo-ai) · [Replicate](code-examples/replicate) · [Requesty](code-examples/requesty) · [Routeway](code-examples/routeway) · [Sail Research](code-examples/sail-research) · [Sarvam AI](code-examples/sarvam-ai) · [Scaleway Generative APIs](code-examples/scaleway) · [SEA-LION API](code-examples/sea-lion) · [SenseNova (SenseTime)](code-examples/sensenova) · [SiliconFlow](code-examples/siliconflow) · [SimpleLLM](code-examples/simplellm) · [Tencent Cloud TokenHub](code-examples/tencent-tokenhub) · [Token Harbor](code-examples/token-harbor) · [Upstage](code-examples/upstage) · [Vercel AI Gateway](code-examples/vercel-ai-gateway) · [VLM Run Gateway](code-examples/vlm-run) · [Voyage AI (embeddings & rerankers)](code-examples/voyage-ai) · [Z.AI (GLM)](code-examples/z-ai) · [Zhipu BigModel (China)](code-examples/zhipu-bigmodel) · [Zro (MoonMath)](code-examples/zro)
+**按提供商分类（53 个）：** [Agnes AI](code-examples/agnes-ai) · [AI Horde (OpenAI-compatible front)](code-examples/ai-horde) · [AIHubMix (free models)](code-examples/aihubmix) · [BazaarLink](code-examples/bazaarlink) · [Bytez](code-examples/bytez) · [Cerebrium](code-examples/cerebrium) · [Cloudflare Workers AI](code-examples/cloudflare-workers-ai) · [Cohere](code-examples/cohere) · [Dahl Inference](code-examples/dahl-inference) · [Fireworks AI](code-examples/fireworks-ai) · [FreeInference](code-examples/freeinference) · [Friendli AI](code-examples/friendli-ai) · [Gonka Broker](code-examples/gonka-broker) · [Google AI Studio](code-examples/google-ai-studio) · [Google Vertex AI express mode (Gemini Enterprise Agent Platform)](code-examples/vertex-ai-express) · [Groq](code-examples/groq-cloud) · [HPC-AI Model APIs](code-examples/hpc-ai) · [iFlytek Spark Lite](code-examples/iflytek-spark) · [Inferbase](code-examples/inferbase) · [Jina AI (Embeddings / Reader API)](code-examples/jina-ai) · [Kilo AI Gateway](code-examples/kilo-gateway) · [Kiosapi.id](code-examples/kiosapi) · [LLM.kiwi](code-examples/llm-kiwi) · [LLMTR](code-examples/llmtr) · [MegaNova AI](code-examples/meganova) · [Mixlayer](code-examples/mixlayer) · [Moark (Gitee AI)](code-examples/moark) · [ModelScope](code-examples/modelscope) · [Novita AI](code-examples/novita-ai) · [NVIDIA NIM](code-examples/nvidia-nim) · [OpenRouter](code-examples/openrouter) · [OpenTyphoon (Typhoon API)](code-examples/opentyphoon) · [OVH AI Endpoints](code-examples/ovh-ai) · [Pollinations.ai](code-examples/pollinations-ai) · [Qwen (Alibaba)](code-examples/qwen-alibaba) · [Regolo.ai](code-examples/regolo-ai) · [Replicate](code-examples/replicate) · [Requesty](code-examples/requesty) · [Routeway](code-examples/routeway) · [Sarvam AI](code-examples/sarvam-ai) · [Scaleway Generative APIs](code-examples/scaleway) · [SEA-LION API](code-examples/sea-lion) · [SenseNova (SenseTime)](code-examples/sensenova) · [SiliconFlow](code-examples/siliconflow) · [SimpleLLM](code-examples/simplellm) · [Token Harbor](code-examples/token-harbor) · [Upstage](code-examples/upstage) · [Vercel AI Gateway](code-examples/vercel-ai-gateway) · [VLM Run Gateway](code-examples/vlm-run) · [Voyage AI (embeddings & rerankers)](code-examples/voyage-ai) · [Z.AI (GLM)](code-examples/z-ai) · [Zhipu BigModel (China)](code-examples/zhipu-bigmodel) · [Zro (MoonMath)](code-examples/zro)
 <!--CODEEX:PROVIDERS:END-->
 
 **本地 / 自托管：** [BentoML](code-examples/bentoml) · [GPT4All](code-examples/gpt4all) · [Jan.ai](code-examples/jan-ai) · [KoboldCpp](code-examples/koboldcpp) · [llama.cpp](code-examples/llama-cpp) · [llamafile](code-examples/llamafile) · [LM Studio](code-examples/lm-studio) · [Ollama](code-examples/ollama) · [Text Gen WebUI](code-examples/text-generation-webui)

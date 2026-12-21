@@ -4,10 +4,10 @@
     "source": "https://free-llm.com",
     "license": "MIT",
     "schema_version": 2,
-    "generated_at": "2026-12-21T03:50:39+01:00",
-    "updated_at": "2026-12-20T20:10:37+01:00",
-    "provider_count": 92,
-    "model_count": 494,
+    "generated_at": "2026-12-21T13:50:35.547Z",
+    "updated_at": "2026-12-21T13:50:35.547Z",
+    "provider_count": 89,
+    "model_count": 517,
     "router": {
         "latest": "1.6.2",
         "released_at": "2026-12-04",
@@ -287,56 +287,6 @@
             ]
         },
         {
-            "slug": "aion-labs",
-            "name": "Aion Labs",
-            "type": "API",
-            "url": "https://free-llm.com/provider/aion-labs",
-            "website": "https://www.aionlabs.ai/pricing/",
-            "base_url": "https://api.aionlabs.ai/v1",
-            "free_tier": "truly_free",
-            "category": "permanent",
-            "signup_requirement": "credit_card",
-            "verified": true,
-            "rate_limit": "Not published (daily credit allowance)",
-            "daily_limit": "Daily free credit allowance (amount not published by Aion Labs)",
-            "credits": null,
-            "credits_duration": null,
-            "openai_compatible": true,
-            "openai_base_url": "https://api.aionlabs.ai/v1",
-            "needs": [],
-            "anonymous_key": null,
-            "key_help_url": "https://free-llm.com/provider/aion-labs",
-            "models": [
-                {
-                    "id": "aion-labs/aion-2.0",
-                    "name": "Aion 2.0",
-                    "context": "131K",
-                    "key": "aion-2.0",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 131000
-                },
-                {
-                    "id": "aion-labs/aion-3.0-mini",
-                    "name": "Aion 3.0 Mini",
-                    "context": "131K",
-                    "key": "aion-3.0-mini",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 131000
-                },
-                {
-                    "id": "aion-labs/aion-3.5-mini",
-                    "name": "Aion 3.5 Mini",
-                    "context": "262K",
-                    "key": "aion-3.5-mini",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 262000
-                }
-            ]
-        },
-        {
             "slug": "amd-radeon-cloud-china",
             "name": "AMD Radeon Cloud (Token Factory)",
             "type": "API",
@@ -564,65 +514,6 @@
                     "kind": "chat",
                     "vision": false,
                     "context_tokens": 1000000
-                }
-            ]
-        },
-        {
-            "slug": "axforge",
-            "name": "AxForge",
-            "type": "API",
-            "url": "https://free-llm.com/provider/axforge",
-            "website": "https://axforge.ai/",
-            "base_url": "https://api.axforge.ai/v1",
-            "free_tier": "truly_free",
-            "category": "renewable",
-            "signup_requirement": "credit_card",
-            "verified": true,
-            "rate_limit": "120 calls/minute per key for each kind of call; 1 concurrent call on free accounts",
-            "daily_limit": "See provider",
-            "credits": null,
-            "credits_duration": null,
-            "openai_compatible": true,
-            "openai_base_url": "https://api.axforge.ai/v1",
-            "needs": [],
-            "anonymous_key": null,
-            "key_help_url": "https://free-llm.com/provider/axforge",
-            "models": [
-                {
-                    "id": "qwen3.8-27b",
-                    "name": "Qwen3.8 27B",
-                    "context": "262K",
-                    "key": "qwen3.8-27b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 262000
-                },
-                {
-                    "id": "qwen3.8-flash-next",
-                    "name": "Qwen3.8 Flash Next",
-                    "context": "500K",
-                    "key": "qwen3.8-flash-next",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 500000
-                },
-                {
-                    "id": "glm-5.3-flash",
-                    "name": "GLM-5.3-Flash",
-                    "context": "500K",
-                    "key": "glm-5.3-flash",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 500000
-                },
-                {
-                    "id": "mimo-v2.6-flash",
-                    "name": "MiMo-V2.6-Flash",
-                    "context": "262K",
-                    "key": "mimo-v2.6-flash",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 262000
                 }
             ]
         },
@@ -977,47 +868,6 @@
             "anonymous_key": null,
             "key_help_url": "https://free-llm.com/provider/bytez",
             "models": []
-        },
-        {
-            "slug": "cerebras",
-            "name": "Cerebras",
-            "type": "API",
-            "url": "https://free-llm.com/provider/cerebras",
-            "website": "https://cerebras.ai/inference",
-            "base_url": "https://api.cerebras.ai/v1",
-            "free_tier": "trial_credits",
-            "category": "trial_credit",
-            "signup_requirement": "credit_card",
-            "verified": true,
-            "rate_limit": "5 RPM, 30K uncached / 90K total TPM, 1M tokens per hour and per day (Free Trial)",
-            "daily_limit": "1M tokens/day",
-            "credits": "$5 after adding a verified payment method (expires after 30 days)",
-            "credits_duration": "30 days",
-            "openai_compatible": true,
-            "openai_base_url": "https://api.cerebras.ai/v1",
-            "needs": [],
-            "anonymous_key": null,
-            "key_help_url": "https://free-llm.com/provider/cerebras",
-            "models": [
-                {
-                    "id": "gpt-oss-120b",
-                    "name": "GPT OSS 120B",
-                    "context": "128K",
-                    "key": "gpt-oss-120b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 128000
-                },
-                {
-                    "id": "qwen-3.8-27b",
-                    "name": "Qwen 3.8 27B",
-                    "context": "128K",
-                    "key": "qwen-3.8-27b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 128000
-                }
-            ]
         },
         {
             "slug": "cerebrium",
@@ -2213,74 +2063,6 @@
             ]
         },
         {
-            "slug": "ibm-watsonx",
-            "name": "IBM watsonx.ai (Lite plan)",
-            "type": "API",
-            "url": "https://free-llm.com/provider/ibm-watsonx",
-            "website": "https://www.ibm.com/products/watsonx-ai/pricing",
-            "base_url": "https://us-south.ml.cloud.ibm.com/ml/v1/text/chat?version=2025-02-11",
-            "free_tier": "truly_free",
-            "category": "renewable",
-            "signup_requirement": "credit_card",
-            "verified": false,
-            "rate_limit": "About 2 requests/second (Lite)",
-            "daily_limit": "300,000 tokens/month + 20 CUH/month",
-            "credits": null,
-            "credits_duration": null,
-            "openai_compatible": false,
-            "openai_base_url": null,
-            "needs": [],
-            "anonymous_key": null,
-            "key_help_url": "https://free-llm.com/provider/ibm-watsonx",
-            "models": [
-                {
-                    "id": "ibm/granite-4-h-small",
-                    "name": "Granite 4 H Small",
-                    "context": "131K",
-                    "key": "granite-4-h-small",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 131000
-                },
-                {
-                    "id": "meta-llama/llama-3-3-70b-instruct",
-                    "name": "Llama 3.3 70B Instruct",
-                    "context": "131K",
-                    "key": "llama-3.3-70b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 131000
-                },
-                {
-                    "id": "meta-llama/llama-4-maverick-17b-128e-instruct-fp8",
-                    "name": "Llama 4 Maverick",
-                    "context": "131K",
-                    "key": "llama-4-maverick",
-                    "kind": "chat",
-                    "vision": true,
-                    "context_tokens": 131000
-                },
-                {
-                    "id": "openai/gpt-oss-120b",
-                    "name": "GPT-OSS 120B",
-                    "context": "131K",
-                    "key": "gpt-oss-120b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 131000
-                },
-                {
-                    "id": "mistralai/mistral-small-3-1-24b-instruct-2503",
-                    "name": "Mistral Small 3.1 24B",
-                    "context": "128K",
-                    "key": "mistral-small-3.1-24b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 128000
-                }
-            ]
-        },
-        {
             "slug": "iflytek-spark",
             "name": "iFlytek Spark Lite",
             "type": "API",
@@ -3460,74 +3242,6 @@
             ]
         },
         {
-            "slug": "modal",
-            "name": "Modal",
-            "type": "API",
-            "url": "https://free-llm.com/provider/modal",
-            "website": "https://modal.com/",
-            "base_url": null,
-            "free_tier": "truly_free",
-            "category": "renewable",
-            "signup_requirement": "credit_card",
-            "verified": true,
-            "rate_limit": "No per-token quota; Starter allows up to 10 concurrent GPUs",
-            "daily_limit": "See provider",
-            "credits": null,
-            "credits_duration": null,
-            "openai_compatible": false,
-            "openai_base_url": null,
-            "needs": [],
-            "anonymous_key": null,
-            "key_help_url": "https://free-llm.com/provider/modal",
-            "models": [
-                {
-                    "id": "openai/gpt-oss-120b",
-                    "name": "GPT-OSS 120B",
-                    "context": "See provider",
-                    "key": "gpt-oss-120b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": null
-                },
-                {
-                    "id": "Qwen/Qwen3.6-27B",
-                    "name": "Qwen3.6 27B",
-                    "context": "256K",
-                    "key": "qwen3.6-27b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 256000
-                },
-                {
-                    "id": "google/gemma-4-26B-A4B-it",
-                    "name": "Gemma 4 26B A4B IT",
-                    "context": "256K",
-                    "key": "gemma-4-26b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 256000
-                },
-                {
-                    "id": "Qwen/Qwen3.5-9B",
-                    "name": "Qwen3.5 9B",
-                    "context": "256K",
-                    "key": "qwen3.5-9b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 256000
-                },
-                {
-                    "id": "Qwen/Qwen3.5-4B",
-                    "name": "Qwen3.5 4B",
-                    "context": "See provider",
-                    "key": "qwen3.5-4b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": null
-                }
-            ]
-        },
-        {
             "slug": "modelscope",
             "name": "ModelScope",
             "type": "API",
@@ -3786,65 +3500,6 @@
                     "kind": "chat",
                     "vision": false,
                     "context_tokens": 8000
-                }
-            ]
-        },
-        {
-            "slug": "nous-portal",
-            "name": "Nous Portal",
-            "type": "API",
-            "url": "https://free-llm.com/provider/nous-portal",
-            "website": "https://portal.nousresearch.com",
-            "base_url": "https://inference-api.nousresearch.com/v1",
-            "free_tier": "truly_free",
-            "category": "permanent",
-            "signup_requirement": "credit_card",
-            "verified": false,
-            "rate_limit": "Standard rate limits (figures not published)",
-            "daily_limit": "Free models only (no monthly credit)",
-            "credits": "$0 plan, but a payment method is required at sign-up (Stripe $0 checkout)",
-            "credits_duration": null,
-            "openai_compatible": true,
-            "openai_base_url": "https://inference-api.nousresearch.com/v1",
-            "needs": [],
-            "anonymous_key": null,
-            "key_help_url": "https://free-llm.com/provider/nous-portal",
-            "models": [
-                {
-                    "id": "stepfun/step-3.7-flash:free",
-                    "name": "StepFun Step 3.7 Flash",
-                    "context": "262K",
-                    "key": "stepfun-step-3.7-flash",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 262000
-                },
-                {
-                    "id": "upstage/solar-mini4:free",
-                    "name": "Upstage Solar Mini 4",
-                    "context": "524K",
-                    "key": "upstage-solar-mini-4",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 524000
-                },
-                {
-                    "id": "qwen/qwen4-max:free",
-                    "name": "Qwen4 Max",
-                    "context": "1M",
-                    "key": "qwen4-max",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 1000000
-                },
-                {
-                    "id": "tencent/hy4-flash:free",
-                    "name": "Hunyuan Hy4 Flash",
-                    "context": "1.05M",
-                    "key": "hunyuan-hy4-flash",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": 1050000
                 }
             ]
         },
@@ -5287,83 +4942,6 @@
             ]
         },
         {
-            "slug": "sail-research",
-            "name": "Sail Research",
-            "type": "Trial Credits",
-            "url": "https://free-llm.com/provider/sail-research",
-            "website": "https://docs.sailresearch.com/pricing",
-            "base_url": "https://api.sailresearch.com/v1",
-            "free_tier": "trial_credits",
-            "category": "renewable",
-            "signup_requirement": "credit_card",
-            "verified": false,
-            "rate_limit": "Not published for Free plan (most relaxed on flex window)",
-            "daily_limit": "Credit-based",
-            "credits": "$5 free credits every month (payment method attached)",
-            "credits_duration": "Monthly, renewing",
-            "openai_compatible": true,
-            "openai_base_url": "https://api.sailresearch.com/v1",
-            "needs": [],
-            "anonymous_key": null,
-            "key_help_url": "https://free-llm.com/provider/sail-research",
-            "models": [
-                {
-                    "id": "moonshotai/Kimi-K3",
-                    "name": "Kimi K3",
-                    "context": null,
-                    "key": "kimi-k3",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": null
-                },
-                {
-                    "id": "zai-org/GLM-5.3",
-                    "name": "GLM 5.3",
-                    "context": null,
-                    "key": "glm-5.3",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": null
-                },
-                {
-                    "id": "zai-org/GLM-5.3-Flash",
-                    "name": "GLM 5.3 Flash",
-                    "context": null,
-                    "key": "glm-5.3-flash",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": null
-                },
-                {
-                    "id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
-                    "name": "DeepSeek V4.1 Flash 1017",
-                    "context": null,
-                    "key": "deepseek-v4.1-flash-1017",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": null
-                },
-                {
-                    "id": "deepseek-ai/DeepSeek-V4-Pro-0813",
-                    "name": "DeepSeek V4 Pro 0813",
-                    "context": null,
-                    "key": "deepseek-v4-pro-0813",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": null
-                },
-                {
-                    "id": "google/gemma-4-31B-it",
-                    "name": "Gemma 4 31B IT",
-                    "context": null,
-                    "key": "gemma-4-31b",
-                    "kind": "chat",
-                    "vision": false,
-                    "context_tokens": null
-                }
-            ]
-        },
-        {
             "slug": "sarvam-ai",
             "name": "Sarvam AI",
             "type": "Trial Credits",
@@ -5815,28 +5393,6 @@
                     "context_tokens": 50000
                 }
             ]
-        },
-        {
-            "slug": "tencent-tokenhub",
-            "name": "Tencent Cloud TokenHub",
-            "type": "Trial Credits",
-            "url": "https://free-llm.com/provider/tencent-tokenhub",
-            "website": "https://www.tencentcloud.com/act/pro/tokenhub",
-            "base_url": "https://tokenhub-intl.tencentcloudmaas.com/v1",
-            "free_tier": "trial_credits",
-            "category": "trial_credit",
-            "signup_requirement": "credit_card",
-            "verified": false,
-            "rate_limit": "Not published",
-            "daily_limit": "Credit-based",
-            "credits": "1M free tokens per language model, once per account per model",
-            "credits_duration": "90 days after claim (intl promo page; docs say 1 year); campaign ends 2026-12-31\" - DeepSeek-V4-Pro ",
-            "openai_compatible": true,
-            "openai_base_url": "https://tokenhub-intl.tencentcloudmaas.com/v1",
-            "needs": [],
-            "anonymous_key": null,
-            "key_help_url": "https://free-llm.com/provider/tencent-tokenhub",
-            "models": []
         },
         {
             "slug": "text-generation-webui",
@@ -6569,6 +6125,634 @@
                     "kind": "chat",
                     "vision": false,
                     "context_tokens": 1000000
+                }
+            ]
+        },
+        {
+            "slug": "zveno-ai",
+            "name": "ZvenoAI",
+            "type": "API",
+            "url": "https://zveno.ai/models/free",
+            "website": "https://zveno.ai/",
+            "base_url": "https://api.zveno.ai/v1",
+            "openai_base_url": "https://api.zveno.ai/v1",
+            "openai_compatible": true,
+            "free_tier": "truly_free",
+            "category": "permanent",
+            "signup_requirement": "registration",
+            "verified": true,
+            "rate_limit": "Dynamic limits; exact RPM/daily quota not published",
+            "daily_limit": null,
+            "credits": null,
+            "credits_duration": null,
+            "needs": [],
+            "anonymous_key": null,
+            "key_help_url": "https://zveno.ai/signup",
+            "models": [
+                {
+                    "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+                    "name": "NVIDIA: Nemotron 3 Ultra (free)",
+                    "context": "1000K",
+                    "key": "nvidia/nemotron-3-ultra-550b-a55b:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "nvidia/nemotron-3.5-super-vl:free",
+                    "name": "NVIDIA: Nemotron 3.5 Super VL (free)",
+                    "context": "1000K",
+                    "key": "nvidia/nemotron-3.5-super-vl:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "recursive/flint-v1.1:free",
+                    "name": "Recursive: Flint 1.1 (free)",
+                    "context": "262K",
+                    "key": "recursive/flint-v1.1:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "prime-intellect/intellect-4:free",
+                    "name": "Prime Intellect: INTELLECT-4 (free)",
+                    "context": "1049K",
+                    "key": "prime-intellect/intellect-4:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1048576,
+                    "tools": true
+                },
+                {
+                    "id": "scaledown/toolcall-fast:free",
+                    "name": "ScaleDown: Toolcall Fast (free)",
+                    "context": "100K",
+                    "key": "scaledown/toolcall-fast:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 100000,
+                    "tools": true
+                },
+                {
+                    "id": "scaledown/toolcall:free",
+                    "name": "ScaleDown: Toolcall (free)",
+                    "context": "1000K",
+                    "key": "scaledown/toolcall:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "liquid/lfm-3-1.7b:free",
+                    "name": "LiquidAI: LFM3-1.7B (free)",
+                    "context": "262K",
+                    "key": "liquid/lfm-3-1.7b:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "nvidia/nemotron-3.5-lightning:free",
+                    "name": "NVIDIA: Nemotron 3.5 Lightning (free)",
+                    "context": "1000K",
+                    "key": "nvidia/nemotron-3.5-lightning:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                    "name": "NVIDIA: Nemotron 3 Nano Omni (free)",
+                    "context": "256K",
+                    "key": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 256000,
+                    "tools": true
+                },
+                {
+                    "id": "google/gemma-4-26b-a4b-it:free",
+                    "name": "Google: Gemma 4 26B A4B  (free)",
+                    "context": "262K",
+                    "key": "google/gemma-4-26b-a4b-it:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144,
+                    "tools": true
+                }
+            ]
+        },
+        {
+            "slug": "cloud-ru",
+            "name": "Cloud.ru Foundation Models",
+            "type": "API",
+            "url": "https://cloud.ru/products/evolution-ai-factory/catalog-foundation-models",
+            "website": "https://cloud.ru/",
+            "base_url": "https://foundation-models.api.cloud.ru/v1",
+            "openai_base_url": "https://foundation-models.api.cloud.ru/v1",
+            "openai_compatible": true,
+            "free_tier": "preview",
+            "category": "permanent",
+            "signup_requirement": null,
+            "verified": true,
+            "rate_limit": "Not published for GigaChat-4-708B-A41 Preview; public model list reports 0 ₽ input/output; card requirement unconfirmed",
+            "daily_limit": null,
+            "credits": null,
+            "credits_duration": null,
+            "needs": [],
+            "anonymous_key": null,
+            "key_help_url": "https://cloud.ru/docs/foundation-models/ug/topics/api-ref__authentication",
+            "models": [
+                {
+                    "id": "GigaChat/GigaChat-4-708B-A41",
+                    "name": "GigaChat 4 708B A41 (Preview)",
+                    "context": "1000K",
+                    "key": "GigaChat/GigaChat-4-708B-A41",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                }
+            ],
+            "notes": "Only the currently zero-priced Preview model is listed. Do not add paid Cloud.ru models to free routing."
+        },
+        {
+            "slug": "heli",
+            "name": "Heli",
+            "type": "API",
+            "url": "https://getheli.ru/free",
+            "website": "https://getheli.ru/",
+            "base_url": "https://getheli.ru/v1",
+            "openai_base_url": "https://getheli.ru/v1",
+            "openai_compatible": true,
+            "free_tier": "rate_limited_free",
+            "category": "renewable",
+            "signup_requirement": "email_verification",
+            "verified": true,
+            "rate_limit": "10 requests/minute per account",
+            "daily_limit": "100 requests/day per account",
+            "credits": null,
+            "credits_duration": null,
+            "needs": [],
+            "anonymous_key": null,
+            "key_help_url": "https://getheli.ru/register",
+            "models": [
+                {
+                    "id": "prime-intellect/intellect-4:free",
+                    "name": "INTELLECT-4",
+                    "context": "1049K",
+                    "key": "prime-intellect/intellect-4:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1048576
+                },
+                {
+                    "id": "scaledown/toolcall-fast:free",
+                    "name": "Toolcall Fast",
+                    "context": "100K",
+                    "key": "scaledown/toolcall-fast:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 100000,
+                    "tools": true
+                },
+                {
+                    "id": "recursive/flint-v1.1:free",
+                    "name": "Flint 1.1",
+                    "context": "262K",
+                    "key": "recursive/flint-v1.1:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144
+                },
+                {
+                    "id": "scaledown/toolcall:free",
+                    "name": "Toolcall",
+                    "context": "1000K",
+                    "key": "scaledown/toolcall:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "liquid/lfm-3-1.7b:free",
+                    "name": "LFM3-1.7B",
+                    "context": "262K",
+                    "key": "liquid/lfm-3-1.7b:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144
+                },
+                {
+                    "id": "nvidia/nemotron-3.5-super-vl:free",
+                    "name": "Nemotron 3.5 Super VL",
+                    "context": "1000K",
+                    "key": "nvidia/nemotron-3.5-super-vl:free",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 1000000
+                },
+                {
+                    "id": "z-ai/glm-5.3:free",
+                    "name": "GLM 5.3",
+                    "context": "1000K",
+                    "key": "z-ai/glm-5.3:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "nvidia/nemotron-3.5-lightning:free",
+                    "name": "Nemotron 3.5 Lightning",
+                    "context": "1000K",
+                    "key": "nvidia/nemotron-3.5-lightning:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000
+                },
+                {
+                    "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+                    "name": "Nemotron 3 Ultra",
+                    "context": "1000K",
+                    "key": "nvidia/nemotron-3-ultra-550b-a55b:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000
+                },
+                {
+                    "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                    "name": "Nemotron 3 Nano Omni",
+                    "context": "256K",
+                    "key": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 256000
+                },
+                {
+                    "id": "google/gemma-4-26b-a4b-it:free",
+                    "name": "Gemma 4 26B A4B IT",
+                    "context": "262K",
+                    "key": "google/gemma-4-26b-a4b-it:free",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 262000
+                },
+                {
+                    "id": "google/gemma-4-31b-it:free",
+                    "name": "Gemma 4 31B",
+                    "context": "262K",
+                    "key": "google/gemma-4-31b-it:free",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 262000,
+                    "tools": true
+                }
+            ]
+        },
+        {
+            "slug": "vireonix",
+            "name": "Vireonix",
+            "type": "API",
+            "url": "https://vireonix.ai/docs",
+            "website": "https://vireonix.ai/",
+            "base_url": "https://vireonix.ai/v1",
+            "openai_base_url": "https://vireonix.ai/v1",
+            "openai_compatible": true,
+            "free_tier": "truly_free",
+            "category": "permanent",
+            "signup_requirement": "no",
+            "verified": true,
+            "rate_limit": "Per-IP hourly budget: 20M input tokens and 200K output tokens for auto (current docs)",
+            "daily_limit": null,
+            "credits": null,
+            "credits_duration": null,
+            "needs": [],
+            "anonymous_key": "",
+            "key_help_url": "https://vireonix.ai/docs",
+            "models": [
+                {
+                    "id": "auto",
+                    "name": "Vireonix Auto",
+                    "context": "1M",
+                    "key": "auto",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000
+                }
+            ],
+            "notes": "Public, unauthenticated API. Provider docs disclose rate limiting by IP; avoid sending sensitive prompts."
+        },
+        {
+            "slug": "naga-ac",
+            "name": "NagaAI",
+            "type": "API",
+            "url": "https://naga.ac/",
+            "website": "https://naga.ac/",
+            "base_url": "https://api.naga.ac/v1",
+            "openai_base_url": "https://api.naga.ac/v1",
+            "openai_compatible": true,
+            "free_tier": "rate_limited_free",
+            "category": "permanent",
+            "signup_requirement": "registration",
+            "verified": false,
+            "rate_limit": "10 requests/minute / 100 requests/day per account (free tier)",
+            "daily_limit": "100 requests/day per account",
+            "credits": null,
+            "credits_duration": null,
+            "needs": [],
+            "anonymous_key": null,
+            "key_help_url": "https://naga.ac/dashboard/api-keys",
+            "models": [
+                {
+                    "id": "prime-intellect/intellect-4:free",
+                    "name": "INTELLECT-4",
+                    "context": "1049K",
+                    "key": "prime-intellect/intellect-4:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1048576,
+                    "tools": true
+                },
+                {
+                    "id": "scaledown/toolcall-fast:free",
+                    "name": "Toolcall Fast",
+                    "context": "100K",
+                    "key": "scaledown/toolcall-fast:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 100000,
+                    "tools": true
+                },
+                {
+                    "id": "meta/muse-ember-1.1:free",
+                    "name": "Muse Ember 1.1",
+                    "context": "1049K",
+                    "key": "meta/muse-ember-1.1:free",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 1048576,
+                    "tools": true
+                },
+                {
+                    "id": "recursive/flint-v1.1:free",
+                    "name": "Flint 1.1",
+                    "context": "262K",
+                    "key": "recursive/flint-v1.1:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "scaledown/toolcall:free",
+                    "name": "Toolcall",
+                    "context": "1000K",
+                    "key": "scaledown/toolcall:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "liquid/lfm-3-1.7b:free",
+                    "name": "LFM3-1.7B",
+                    "context": "262K",
+                    "key": "liquid/lfm-3-1.7b:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "inclusionai/ling-3.1-flash-1019",
+                    "name": "Ling 3.1 Flash 1019",
+                    "context": "1000K",
+                    "key": "inclusionai/ling-3.1-flash-1019",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "inception/mercury-3",
+                    "name": "Mercury 3",
+                    "context": "1000K",
+                    "key": "inception/mercury-3",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "nvidia/nemotron-3.5-super-vl:free",
+                    "name": "Nemotron 3.5 Super VL",
+                    "context": "1000K",
+                    "key": "nvidia/nemotron-3.5-super-vl:free",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "inclusionai/ling-3.0-flash-sante",
+                    "name": "Ling 3.0 Flash Sante",
+                    "context": "262K",
+                    "key": "inclusionai/ling-3.0-flash-sante",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "upstage/solar-mini4",
+                    "name": "Solar Mini 4",
+                    "context": "524K",
+                    "key": "upstage/solar-mini4",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 524288,
+                    "tools": true
+                },
+                {
+                    "id": "inclusionai/ling-3.0-flash-fin",
+                    "name": "Ling 3.0 Flash Fin",
+                    "context": "262K",
+                    "key": "inclusionai/ling-3.0-flash-fin",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "z-ai/glm-5.3:free",
+                    "name": "GLM 5.3",
+                    "context": "1049K",
+                    "key": "z-ai/glm-5.3:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1048576,
+                    "tools": true
+                },
+                {
+                    "id": "nvidia/nemotron-3.5-lightning:free",
+                    "name": "Nemotron 3.5 Lightning (free)",
+                    "context": "1000K",
+                    "key": "nvidia/nemotron-3.5-lightning:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+                    "name": "Nemotron 3 Ultra (free)",
+                    "context": "1000K",
+                    "key": "nvidia/nemotron-3-ultra-550b-a55b:free",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 1000000,
+                    "tools": true
+                },
+                {
+                    "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                    "name": "Nemotron 3 Nano Omni",
+                    "context": "256K",
+                    "key": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 256000,
+                    "tools": true
+                },
+                {
+                    "id": "tencent/hy3-preview",
+                    "name": "Hy3 preview",
+                    "context": "262K",
+                    "key": "tencent/hy3-preview",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "google/gemma-4-26b-a4b-it:free",
+                    "name": "Gemma 4 26B A4B ",
+                    "context": "262K",
+                    "key": "google/gemma-4-26b-a4b-it:free",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "google/gemma-4-31b-it:free",
+                    "name": "Gemma 4 31B",
+                    "context": "262K",
+                    "key": "google/gemma-4-31b-it:free",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "x-ai/grok-4.20-beta",
+                    "name": "Grok 4.20 Beta",
+                    "context": "2000K",
+                    "key": "x-ai/grok-4.20-beta",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 2000000,
+                    "tools": true
+                },
+                {
+                    "id": "stepfun/step-3.5-flash",
+                    "name": "Step 3.5 Flash",
+                    "context": "262K",
+                    "key": "stepfun/step-3.5-flash",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "qwen/qwen3-vl-32b-thinking",
+                    "name": "Qwen3 VL 32B Thinking",
+                    "context": "262K",
+                    "key": "qwen/qwen3-vl-32b-thinking",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "qwen/qwen3-vl-32b-instruct",
+                    "name": "Qwen3 VL 32B Instruct",
+                    "context": "262K",
+                    "key": "qwen/qwen3-vl-32b-instruct",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "qwen/qwen3-vl-30b-a3b-thinking",
+                    "name": "Qwen3 VL 30B A3B Thinking",
+                    "context": "262K",
+                    "key": "qwen/qwen3-vl-30b-a3b-thinking",
+                    "kind": "chat",
+                    "vision": true,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "inclusionai/ling-flash-2.0",
+                    "name": "Ling Flash 2.0",
+                    "context": "131K",
+                    "key": "inclusionai/ling-flash-2.0",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 131072,
+                    "tools": true
+                },
+                {
+                    "id": "bytedance/seed-oss-36b-instruct",
+                    "name": "Seed OSS 36B Instruct",
+                    "context": "262K",
+                    "key": "bytedance/seed-oss-36b-instruct",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 262144,
+                    "tools": true
+                },
+                {
+                    "id": "qwen/qwen3-235b-a22b-thinking-2507",
+                    "name": "Qwen3 235B A22B Thinking 2507",
+                    "context": "128K",
+                    "key": "qwen/qwen3-235b-a22b-thinking-2507",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 128000,
+                    "tools": true
+                },
+                {
+                    "id": "moonshotai/kimi-k2",
+                    "name": "Kimi K2",
+                    "context": "131K",
+                    "key": "moonshotai/kimi-k2",
+                    "kind": "chat",
+                    "vision": false,
+                    "context_tokens": 131072,
+                    "tools": true
                 }
             ]
         }

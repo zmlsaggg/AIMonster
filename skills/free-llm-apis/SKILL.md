@@ -1,11 +1,11 @@
 ---
 name: free-llm-apis
-description: Find and use free LLM APIs (no credit card) — 92 providers and 494+ free models with base URLs, rate limits, sign-up requirements and model IDs, refreshed daily from free-llm.com. Use when the user wants a free LLM API key, a free OpenAI-compatible endpoint, free models for coding agents (Claude Code, Codex, Cursor, Aider), or to avoid paying for API calls; also explains the Free-LLM Router that pools every free key behind one endpoint with failover.
+description: Find and use free LLM APIs (no credit card) — 89 providers and 517+ free models with base URLs, rate limits, sign-up requirements and model IDs, refreshed daily from free-llm.com. Use when the user wants a free LLM API key, a free OpenAI-compatible endpoint, free models for coding agents (Claude Code, Codex, Cursor, Aider), or to avoid paying for API calls; also explains the Free-LLM Router that pools every free key behind one endpoint with failover.
 ---
 
 # Free LLM APIs
 
-Data as of **2026-12-20**, generated every night from the [free-llm.com](https://free-llm.com) database (each provider checked against its own pricing page, docs or model list). Free tiers change weekly: for the freshest data fetch the JSON feed below instead of trusting old copies of this file.
+Data as of **2026-12-21**, generated every night from the [free-llm.com](https://free-llm.com) database (each provider checked against its own pricing page, docs or model list). Free tiers change weekly: for the freshest data fetch the JSON feed below instead of trusting old copies of this file.
 
 ## How to help the user
 
@@ -23,7 +23,7 @@ Data as of **2026-12-20**, generated every night from the [free-llm.com](https:/
 
 Fields per provider: `base_url`, `category` (permanent / renewable / trial_credit), `signup_requirement` (no / registration / phone_verification / credit_card), `rate_limit`, `daily_limit`, `credits`, `verified`, `models[]` (`id`, `kind`, `context`, `vision`).
 
-## Permanent free tiers (29)
+## Permanent free tiers (30)
 
 | Provider | Base URL | Needs | Limits / credits | Example free models |
 |:---|:---|:---|:---|:---|
@@ -54,10 +54,11 @@ Fields per provider: `base_url`, `category` (permanent / renewable / trial_credi
 | [Zhipu BigModel (China)](https://free-llm.com/provider/zhipu-bigmodel) | `https://open.bigmodel.cn/api/paas/v4` | phone number | Low concurrency on free Flash models (GLM-4.7-Flash reported at 1 concurrent request) | `glm-4.7-flash` (200K), `glm-4.5-flash` (128K), `glm-4-flash-250414` (128K), `glm-4.6v-flash` (128K) |
 | [iFlytek Spark Lite](https://free-llm.com/provider/iflytek-spark) | `https://spark-api-open.xf-yun.com/v1` | phone number | Not published on the HTTP doc | `lite` |
 | [SenseNova (SenseTime)](https://free-llm.com/provider/sensenova) | `https://token.sensenova.cn/v1` | phone number | Not published | `sensenova-6.8-flash-lite` |
-| [Nous Portal](https://free-llm.com/provider/nous-portal) | `https://inference-api.nousresearch.com/v1` | credit card | Standard rate limits (figures not published) · Free models only (no monthly credit) | `stepfun/step-3.7-flash:free` (262K), `upstage/solar-mini4:free` (524K), `qwen/qwen4-max:free` (1M), `tencent/hy4-flash:free` (1.05M) |
-| [Aion Labs](https://free-llm.com/provider/aion-labs) | `https://api.aionlabs.ai/v1` | credit card | Not published (daily credit allowance) | `aion-labs/aion-2.0` (131K), `aion-labs/aion-3.0-mini` (131K), `aion-labs/aion-3.5-mini` (262K) |
 
-## Renewable free credits (reset monthly or daily) (27)
+| [ZvenoAI](https://zveno.ai/models/free) | `https://api.zveno.ai/v1` | email sign-up, no card | 10 live `:free` chat models; dynamic limits not published | `nvidia/nemotron-3-ultra-550b-a55b:free` (1M), `nvidia/nemotron-3.5-lightning:free` (1M), `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` (256K) |
+| [Cloud.ru Foundation Models](https://cloud.ru/products/evolution-ai-factory/catalog-foundation-models) | `https://foundation-models.api.cloud.ru/v1` | account required; card status unconfirmed | `GigaChat/GigaChat-4-708B-A41` Preview currently lists 0 ₽ input/output; quota not published | `GigaChat/GigaChat-4-708B-A41` (1M) |
+| [Vireonix](https://vireonix.ai/docs) | `https://vireonix.ai/v1` | no account/key | 20M input / 200K output tokens per hour per IP for `auto` | `auto` (1M); avoid sensitive prompts |
+## Renewable free credits (reset monthly or daily) (25)
 
 | Provider | Base URL | Needs | Limits / credits | Example free models |
 |:---|:---|:---|:---|:---|
@@ -85,11 +86,10 @@ Fields per provider: `base_url`, `category` (permanent / renewable / trial_credi
 | [AMD Radeon Cloud (Token Factory)](https://free-llm.com/provider/amd-radeon-cloud-china) | `https://developer.amd.com.cn/radeon/api/v1` | phone number | 20 RPM per account, 30 RPM per API key, 120 RPM per IP, 8 c… | `GLM-5.3-Flash` (See provider), `MiMo-V2.6-Flash` (See provider), `Qwen3.8-Flash-Next` (See provider), `DeepSeek-V4.1-Flash` (See provider) |
 | [Gonka Broker](https://free-llm.com/provider/gonka-broker) | `https://proxy.gonkabroker.com/v1` | phone number | Network limits (see docs.gonkabroker.com Limits & Quotas) | `zai-org/GLM-5.3-Flash` (1M), `deepseek-ai/DeepSeek-V4-Flash-0731`, `MiniMaxAI/MiniMax-M2.7` |
 | [Moark (Gitee AI)](https://free-llm.com/provider/moark) | `https://api.moark.com/v1` | phone number | Not published | `deepseek-v4-flash-0731`, `GLM-5.3-Flash`, `qwen3.8-27b` |
-| [Sail Research](https://free-llm.com/provider/sail-research) | `https://api.sailresearch.com/v1` | credit card | $5 free credits every month (payment method attached) / Mon… · Not published for Free plan (most relaxed on flex window) | `moonshotai/Kimi-K3`, `zai-org/GLM-5.3`, `zai-org/GLM-5.3-Flash`, `deepseek-ai/DeepSeek-V4.1-Flash-1017` |
-| [IBM watsonx.ai (Lite plan)](https://free-llm.com/provider/ibm-watsonx) | `https://us-south.ml.cloud.ibm.com/ml/v1/text/chat?version=2025-02-11` (not OpenAI-compatible) | credit card | About 2 requests/second (Lite) | `ibm/granite-4-h-small` (131K), `meta-llama/llama-3-3-70b-instruct` (131K), `meta-llama/llama-4-maverick-17b-128e-instruct-fp8` (131K), `openai/gpt-oss-120b` (131K) |
-| [AxForge](https://free-llm.com/provider/axforge) | `https://api.axforge.ai/v1` | credit card | 120 calls/minute per key for each kind of call; 1 concurren… | `qwen3.8-27b` (262K), `qwen3.8-flash-next` (500K), `glm-5.3-flash` (500K), `mimo-v2.6-flash` (262K) |
 
-## One-time trial credits (25)
+| [Heli](https://getheli.ru/free) | `https://getheli.ru/v1` | email verification | 10 RPM, 100 requests/day per account; 12 free chat models | `z-ai/glm-5.3:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`, `google/gemma-4-31b-it:free` |
+| [NagaAI](https://naga.ac/) | `https://api.naga.ac/v1` | account/API key | 10 RPM, 100 requests/day per account; only zero-price chat models listed | `z-ai/glm-5.3:free`, `nvidia/nemotron-3.5-lightning:free`, `moonshotai/kimi-k2` |
+## One-time trial credits (23)
 
 | Provider | Base URL | Needs | Limits / credits | Example free models |
 |:---|:---|:---|:---|:---|
@@ -116,8 +116,6 @@ Fields per provider: `base_url`, `category` (permanent / renewable / trial_credi
 | [Upstage](https://free-llm.com/provider/upstage) | `https://api.upstage.ai/v1` | free account (email sign-up) | $10 sign-up credit (announced by Upstage; not shown on the … · Per-second limits by usage tier (see upstage.ai/pricing) | — |
 | [Volcengine Ark (ByteDance Doubao)](https://free-llm.com/provider/volcengine-ark) | `https://ark.cn-beijing.volces.com/api/v3` | phone number | Up to 500 RPM and 1M TPM for the listed models (not guarant… | `doubao-seed-2-1-pro-260915` (1024K), `doubao-seed-2-1-turbo-260628` (256K), `doubao-seed-evolving` (1024K) |
 | [Sarvam AI](https://free-llm.com/provider/sarvam-ai) | `https://api.sarvam.ai/v1` | phone number | INR 100 free credits on signup / One-time; credits do not e… · Not published (higher on Enterprise) | `sarvam-105b`, `sarvam-105b-conversations` |
-| [Cerebras](https://free-llm.com/provider/cerebras) | `https://api.cerebras.ai/v1` | credit card | $5 after adding a verified payment method (expires after 30… · 5 RPM, 30K uncached / 90K total TPM, 1M tokens per hour and… | `gpt-oss-120b` (128K), `qwen-3.8-27b` (128K) |
-| [Tencent Cloud TokenHub](https://free-llm.com/provider/tencent-tokenhub) | `https://tokenhub-intl.tencentcloudmaas.com/v1` | credit card | 1M free tokens per language model, once per account per mod… · Not published | — |
 
 ## Free-LLM Router: all free keys behind one endpoint
 

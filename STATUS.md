@@ -15,17 +15,14 @@ Checked every day by [free-llm.com](https://free-llm.com/status). Last run: **20
 | [Agnes AI](https://free-llm.com/provider/agnes-ai) | Endpoint | 🟢 API online | 100% (22 d) | 257 ms | API online (asks for a key) |
 | [AI Horde (OpenAI-compatible front)](https://free-llm.com/provider/ai-horde) | Endpoint | 🟢 API online | 100% (22 d) | 4567 ms | Public model list: 2 of 4 listed models not found (koboldcpp/Qwen3-4B, koboldcpp/Rocinante-XL-16B-v1) |
 | [AIHubMix (free models)](https://free-llm.com/provider/aihubmix) | Endpoint | 🟢 API online | 100% (22 d) | 229 ms | Public model list: 1 of 8 listed models not found (coding-kimi-k3-free) |
-| [Aion Labs](https://free-llm.com/provider/aion-labs) | Endpoint | 🟢 API online | 100% (22 d) | 266 ms | Public model list: all 3 listed models present |
 | [AMD Radeon Cloud (Token Factory)](https://free-llm.com/provider/amd-radeon-cloud-china) | Endpoint | 🟢 API online | 100% (22 d) | 908 ms | API online (asks for a key) |
 | [AMD Token Lab](https://free-llm.com/provider/amd-token-lab) | Endpoint | 🟢 API online | 100% (22 d) | 1016 ms | API online (asks for a key) |
 | [Architect Inference](https://free-llm.com/provider/architect-inference) | Endpoint | 🟢 API online | 100% (10 d) | 844 ms | Public model list: all 5 listed models present |
-| [AxForge](https://free-llm.com/provider/axforge) | Endpoint | 🟢 API online | 100% (22 d) | 236 ms | API online (asks for a key) |
 | [Baichuan AI](https://free-llm.com/provider/baichuan) | Endpoint | 🟢 API online | 100% (22 d) | 713 ms | API online (asks for a key) |
 | [Baseten](https://free-llm.com/provider/baseten) | Endpoint | 🟢 API online | 100% (22 d) | 223 ms | API online (asks for a key) |
 | [BazaarLink](https://free-llm.com/provider/bazaarlink) | Endpoint | 🟢 API online | 100% (22 d) | 1682 ms | Public model list: 1 of 4 listed models not found (deepseek/deepseek-v4-flash-0731free:free) |
 | [BF16](https://free-llm.com/provider/bf16) | Endpoint | 🟢 API online | 100% (12 d) | 708 ms | Public model list: 1 of 7 listed models not found (bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw) |
 | [Bytez](https://free-llm.com/provider/bytez) | Endpoint | 🟢 API online | 100% (22 d) | 194 ms | API online (asks for a key) |
-| [Cerebras](https://free-llm.com/provider/cerebras) | Endpoint | 🟢 API online | 100% (22 d) | 197 ms | API online (asks for a key) |
 | [CheapLLM](https://free-llm.com/provider/cheapllm) | Endpoint | 🟢 API online | 100% (22 d) | 101 ms | Public model list: all 1 listed models present |
 | [Cloudflare Workers AI](https://free-llm.com/provider/cloudflare-workers-ai) | Endpoint | 🟢 API online | 100% (22 d) | 269 ms | API online (asks for a key) |
 | [Cohere](https://free-llm.com/provider/cohere) | Endpoint | 🟢 API online | 100% (22 d) | 227 ms | API online (asks for a key) |
@@ -52,7 +49,6 @@ Checked every day by [free-llm.com](https://free-llm.com/status). Last run: **20
 | [Moark (Gitee AI)](https://free-llm.com/provider/moark) | Endpoint | 🟢 API online | 100% (22 d) | 1926 ms | Public model list: all 3 listed models present |
 | [ModelScope](https://free-llm.com/provider/modelscope) | Endpoint | 🟢 API online | 100% (22 d) | 1417 ms | Public model list: all 21 listed models present |
 | [NLP Cloud](https://free-llm.com/provider/nlp-cloud) | Endpoint | 🟢 API online | 100% (22 d) | 184 ms | API online (HTTP 404) |
-| [Nous Portal](https://free-llm.com/provider/nous-portal) | Endpoint | 🟢 API online | 100% (22 d) | 271 ms | Public model list: 4 of 4 listed models not found (upstage/solar-mini4:free, stepfun/step-3.7-flash:free, qwen/qwen4-max:free) |
 | [Novita AI](https://free-llm.com/provider/novita-ai) | Endpoint | 🟢 API online | 100% (22 d) | 257 ms | Public model list: 1 of 3 listed models not found (meta-llama/llama-3.3-70b-instruct) |
 | [NVIDIA NIM](https://free-llm.com/provider/nvidia-nim) | Endpoint | 🟢 API online | 100% (22 d) | 98 ms | Public model list: 3 of 16 listed models not found (mistralai/mistral-large-4-1t-a52b, google/gemma-4-31b-it, meta/muse-glimmer-30b) |
 | [OpenTyphoon (Typhoon API)](https://free-llm.com/provider/opentyphoon) | Endpoint | 🟢 API online | 100% (22 d) | 414 ms | API online (public model list) |
@@ -66,14 +62,12 @@ Checked every day by [free-llm.com](https://free-llm.com/status). Last run: **20
 | [Requesty](https://free-llm.com/provider/requesty) | Endpoint | 🟢 API online | 100% (22 d) | 202 ms | Public model list: 4 of 8 listed models not found (novita/ling-3.1-flash, nvidia/muse-glimmer-30b, mistral/leanstral-1-5) |
 | [Routeway](https://free-llm.com/provider/routeway) | Endpoint | 🟢 API online | 100% (22 d) | 86 ms | Public model list: 1 of 1 listed models not found (minimax-m3.1-flash:free) |
 | [Runcrate (free inference)](https://free-llm.com/provider/runcrate) | Endpoint | 🟢 API online | 100% (22 d) | 198 ms | Public model list: all 2 listed models present |
-| [Sail Research](https://free-llm.com/provider/sail-research) | Endpoint | 🟢 API online | 100% (22 d) | 517 ms | API online (asks for a key) |
 | [Sarvam AI](https://free-llm.com/provider/sarvam-ai) | Endpoint | 🟢 API online | 100% (22 d) | 338 ms | Public model list: all 2 listed models present |
 | [Scaleway Generative APIs](https://free-llm.com/provider/scaleway) | Endpoint | 🟢 API online | 100% (22 d) | 90 ms | API online (asks for a key) |
 | [SEA-LION API](https://free-llm.com/provider/sea-lion) | Endpoint | 🟢 API online | 100% (22 d) | 313 ms | API online (asks for a key) |
 | [SenseNova (SenseTime)](https://free-llm.com/provider/sensenova) | Endpoint | 🟢 API online | 100% (22 d) | 1000 ms | API online (asks for a key) |
 | [SiliconFlow](https://free-llm.com/provider/siliconflow) | Endpoint | 🟢 API online | 100% (22 d) | 847 ms | API online (asks for a key) |
 | [SimpleLLM](https://free-llm.com/provider/simplellm) | Endpoint | 🟢 API online | 100% (22 d) | 123 ms | API online (asks for a key) |
-| [Tencent Cloud TokenHub](https://free-llm.com/provider/tencent-tokenhub) | Endpoint | 🟢 API online | 100% (22 d) | 657 ms | API online (asks for a key) |
 | [Token Harbor](https://free-llm.com/provider/token-harbor) | Endpoint | 🟢 API online | 100% (22 d) | 253 ms | API online (asks for a key) |
 | [UncensoredLabs](https://free-llm.com/provider/uncensoredlabs) | Endpoint | 🟢 API online | 100% (17 d) | 290 ms | Public model list: 3 of 8 listed models not found (deepseek-v4.1-flash-fast, deepseek-v4.1-flash-1017-abliterated, deepseek-v4.1-flash-abliterated-fast) |
 | [Upstage](https://free-llm.com/provider/upstage) | Endpoint | 🟢 API online | 100% (22 d) | 757 ms | API online (asks for a key) |
