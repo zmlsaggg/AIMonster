@@ -14,10 +14,10 @@ Use Claude Code, Codex, Cursor, OpenCode, Aider, Open WebUI or your own code on 
 </div>
 
 ```powershell
-irm https://free-llm.com/install.ps1 | iex          # Windows (PowerShell)
+irm https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.ps1 | iex          # Windows (PowerShell)
 ```
 ```bash
-curl -fsSL https://free-llm.com/install.sh | sh     # macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.sh | sh     # macOS / Linux
 ```
 
 <sub>That's the whole install: no admin rights, and no Node.js to set up (the installer brings a private copy when you have none). It shows a first answer from a free model before asking for anything, then the router runs at <code>http://localhost:4000</code>. Already have Node.js 18+? <code>npx github:nejib1/Free-LLM</code> works too.</sub>
