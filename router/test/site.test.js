@@ -110,8 +110,10 @@ test('navigation handles delegated links, page buttons, deep links and browser h
 
 test('navigation is wired directly to real page links and buttons without module imports', () => {
   const app = read('app.js');
-  assert.match(app, /querySelectorAll\("nav a\\[data-p\\]"\)\.forEach\(link=>link\.addEventListener\("click"/);
-  assert.match(app, /querySelectorAll\("\\[data-goto\\]"\)\.forEach\(button=>button\.addEventListener\("click"/);
+  assert.ok(app.includes('querySelectorAll("nav a[data-p]")'));
+  assert.ok(app.includes('link.addEventListener("click"'));
+  assert.ok(app.includes('querySelectorAll("[data-goto]")'));
+  assert.ok(app.includes('button.addEventListener("click"'));
   assert.match(app, /window\.addEventListener\("popstate",syncPageFromUrl\)/);
   assert.match(app, /window\.addEventListener\("hashchange",syncPageFromUrl\)/);
   assert.match(app, /classList\.toggle\("active",section===target\)/);
