@@ -48,7 +48,7 @@
     state.config = {
       preset: elements.providerPreset.value,
       base: baseUrl(),
-      model: elements.defaultModel.value.trim() || "auto",
+      model: elements.defaultModel.value.trim() || (elements.providerPreset.value === "router" ? "auto" : elements.providerPreset.value === "openrouter" ? "openrouter/auto" : ""),
       rememberKey: elements.rememberKey.checked
     };
     state.key = elements.apiKey.value.trim();
@@ -199,12 +199,22 @@
     }
   }
   function populateModelSelect() {
-    const selected = elements.chatModel.value || elements.defaultModel.value || "auto";
+    const preset = elements.providerPreset.value;
+    const supportsAuto = preset === "router" || preset === "openrouter";
+    const fallback = preset === "router" ? "auto" : preset === "openrouter" ? "openrouter/auto" : "";
+    const selected = elements.defaultModel.value.trim() || fallback;
     elements.chatModel.replaceChildren();
-    const auto = document.createElement("option");
-    auto.value = "auto";
-    auto.textContent = "auto · smart routing";
-    elements.chatModel.appendChild(auto);
+    if (supportsAuto) {
+      const auto = document.createElement("option");
+      auto.value = fallback;
+      auto.textContent = fallback + (preset === "router" ? " · smart routing" : " · automatic routing");
+      elements.chatModel.appendChild(auto);
+    } else {
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Select a model…";
+      elements.chatModel.appendChild(placeholder);
+    }
     state.models.forEach((model) => {
       if (!model.id) return;
       const option = document.createElement("option");
@@ -212,7 +222,20 @@
       option.textContent = model.id;
       elements.chatModel.appendChild(option);
     });
-    elements.chatModel.value = Array.from(elements.chatModel.options).some((o) => o.value === selected) ? selected : (elements.defaultModel.value || "auto");
+    if (selected && !Array.from(elements.chatModel.options).some((o) => o.value === selected)) {
+      const manual = document.createElement("option");
+      manual.value = selected;
+      manual.textContent = selected + " · manual";
+      elements.chatModel.appendChild(manual);
+    }
+    if (selected && Array.from(elements.chatModel.options).some((o) => o.value === selected)) {
+      elements.chatModel.value = selected;
+    } else if (!supportsAuto && state.models.length) {
+      elements.chatModel.value = state.models[0].id;
+      elements.defaultModel.value = state.models[0].id;
+    } else {
+      elements.chatModel.value = fallback;
+    }
   }
   function renderModels() {
     const list = $("modelList");
@@ -348,7 +371,14 @@
     elements.promptInput.value = "";
     elements.promptInput.style.height = "auto";
     renderMessages();
-    const model = elements.chatModel.value || elements.defaultModel.value || "auto";
+    const model = elements.chatModel.value || elements.defaultModel.value.trim();
+    if (!model) {
+      state.messages.pop();
+      renderMessages();
+      showResult("Load the provider's models and select one before sending a message.", "error");
+      navigate("settings");
+      return;
+    }
     const assistantText = appendMessage("assistant", "", "GENERATING", true);
     state.loading = true;
     elements.sendButton.disabled = true;
@@ -455,7 +485,10 @@
     if (!preset) return;
     elements.apiBase.value = preset.base;
     elements.defaultModel.value = preset.model || "";
+    state.models = [];
     saveSettings();
+    populateModelSelect();
+    renderModels();
   }
   function bindEvents() {
     document.querySelectorAll("[data-page]").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.page)));
@@ -490,8 +523,16 @@
       elements.promptInput.style.height = Math.min(elements.promptInput.scrollHeight, 180) + "px";
     });
     elements.chatModel.addEventListener("change", () => { elements.defaultModel.value = elements.chatModel.value; saveSettings(); });
-    elements.apiBase.addEventListener("change", saveSettings);
-    elements.defaultModel.addEventListener("change", saveSettings);
+    elements.apiBase.addEventListener("change", () => {
+      state.models = [];
+      saveSettings();
+      populateModelSelect();
+      renderModels();
+    });
+    elements.defaultModel.addEventListener("change", () => {
+      saveSettings();
+      populateModelSelect();
+    });
     elements.apiKey.addEventListener("change", saveSettings);
     elements.rememberKey.addEventListener("change", saveSettings);
     document.addEventListener("keydown", (event) => {

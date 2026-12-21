@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const root = path.resolve('site');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -17,6 +18,7 @@ test('GitHub Pages site ships the browser workspace and its static assets', () =
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /app\.js/);
   assert.match(html, /styles\.css/);
+  assert.doesNotThrow(() => execFileSync(process.execPath, ["--check", path.join(root, "app.js")]));
   assert.ok(fs.statSync(path.join(root, 'assets', 'free-monster.png')).size > 1000);
   assert.ok(fs.statSync(path.join(root, 'assets', 'favicon.svg')).size > 100);
 });
