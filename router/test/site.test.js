@@ -152,7 +152,7 @@ test('Models page can persist custom Router model chains from the browser', () =
   assert.match(app, /adminEndpoint\("chains"\)/);
   assert.match(app, /method:"POST"/);
   assert.match(app, /method:"DELETE"/);
-  assert.match(app, /"auto:"\+chain\.name/);
+  assert.ok(app.includes('"chain:"+chain.name'));
   assert.match(app, /state\.customChains\.forEach/);
 });
 
