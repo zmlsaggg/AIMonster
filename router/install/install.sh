@@ -1,20 +1,20 @@
 #!/bin/sh
-# Free-LLM Router installer — https://free-llm.com/router
-#   curl -fsSL https://free-llm.com/install.sh | sh
+# Free Monster Router installer
+#   curl -fsSL https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.sh | sh
 # Installs into ~/.free-llm and adds a `free-llm` command to ~/.local/bin.
 # No sudo, no npm, no global changes. Node.js is not required: when it is missing
 # (or older than 18) a private copy is downloaded from nodejs.org into ~/.free-llm/node.
 # Uninstall: rm -rf ~/.free-llm ~/.local/bin/free-llm
 set -e
 
-URL="${FREE_LLM_TARBALL:-https://github.com/nejib1/Free-LLM/releases/latest/download/free-llm.tgz}"
+URL="${FREE_LLM_TARBALL:-https://github.com/zmlsaggg/FreeAIMonster/releases/latest/download/free-llm.tgz}"
 ROOT="${FREE_LLM_HOME:-$HOME/.free-llm}"
 APP="$ROOT/app"
 NODE_DIR="$ROOT/node"
 BIN="$HOME/.local/bin"
 
 say() { printf '%s\n' "$*"; }
-fail() { say ""; say "The installation stopped: $*"; say "Nothing was changed outside $ROOT. Help: https://github.com/nejib1/Free-LLM/issues"; exit 1; }
+fail() { say ""; say "The installation stopped: $*"; say "Nothing was changed outside $ROOT. Help: https://github.com/zmlsaggg/FreeAIMonster/issues"; exit 1; }
 fetch() { # fetch <url> <file>
   if command -v curl >/dev/null 2>&1; then curl -fsSL --retry 3 "$1" -o "$2"
   elif command -v wget >/dev/null 2>&1; then wget -q --tries=3 -O "$2" "$1"
