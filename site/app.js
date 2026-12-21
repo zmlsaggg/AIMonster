@@ -15,7 +15,7 @@
   const ACTIVITY_STORAGE = "free-monster-activity-v1";
   const $ = (id) => document.getElementById(id);
   const state = {
-    page:"overview", messages:[], models:[], activity:[], key:"", connected:false, loading:false,
+    page:"overview", messages:[], models:[], activity:[], customChains:[], providerCatalog:[], providerCatalogLoaded:false, key:"", connected:false, loading:false,
     config:{preset:"router",base:PRESETS.router.base,model:"auto",rememberKey:false}
   };
   const el = {
@@ -96,29 +96,18 @@
   }
   function onPageChanged(page){
     state.page=page;
-    if(page==="models"&&!state.models.length) loadModels();
+    if(page==="models"){if(!state.models.length) loadModels();loadCustomChains();}
+    if(page==="providers"&&!state.providerCatalogLoaded) loadProviderDirectory();
     if(page==="router") loadRouterStatus();
     if(page==="activity") renderActivity();
     if(page==="overview") updateOverview();
     if(page==="playground") el.prompt?.focus();
   }
-  function navigate(page,{writeHistory=true}={}){
-    const target=$("page-"+page);
-    if(!target)return false;
-    document.querySelectorAll(".page").forEach(section=>section.classList.toggle("active",section===target));
-    document.querySelectorAll("nav a[data-p]").forEach(link=>{
-      const active=link.dataset.p===page;
-      link.classList.toggle("on",active);
-      if(active)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");
-    });
-    $("sidebar")?.classList.remove("open");
-    if(writeHistory&&location.hash!=="#"+page)history.pushState({page},"","#"+page);
-    onPageChanged(page);
-    return true;
+  function navigate(page){
+    return window.FreeMonsterNavigation?.navigate(page) || false;
   }
   function syncPageFromUrl(){
-    const requested=(location.hash||"#overview").slice(1);
-    navigate($("page-"+requested)?requested:"overview",{writeHistory:false});
+    window.FreeMonsterNavigation?.sync();
   }
   function updateOverview(){
     $("overviewModels").textContent=state.models.length?state.models.length.toLocaleString():"—";
@@ -156,6 +145,7 @@
       const data=await response.json();
       state.models=Array.isArray(data.data)?data.data:Array.isArray(data.models)?data.models:[];
       state.connected=true;renderModels();populateModelSelect();updateConnection();updateOverview();
+      if($("page-models")?.classList.contains("active"))loadCustomChains();
       showResult("Connected successfully. "+state.models.length+" model(s) discovered.","success");
       renderActivity();toast("Provider connected");
     }catch(error){state.connected=false;updateConnection();showResult(friendlyError(error),"error");}
@@ -170,6 +160,7 @@
     if(auto){const o=new Option(fallback+(preset==="router"?" · smart routing":" · automatic routing"),fallback);el.model.add(o);}
     else el.model.add(new Option("Select a model…",""));
     state.models.forEach(m=>{if(m.id)el.model.add(new Option(m.id,m.id));});
+    state.customChains.forEach(chain=>el.model.add(new Option(chain.name+" · custom preset","auto:"+chain.name)));
     if(selected&&!Array.from(el.model.options).some(o=>o.value===selected))el.model.add(new Option(selected+" · manual",selected));
     if(selected)el.model.value=selected;
     else if(!auto&&state.models.length){el.model.value=state.models[0].id;el.defaultModel.value=state.models[0].id;}
@@ -202,6 +193,136 @@
       button.addEventListener("click",()=>{el.defaultModel.value=model.id;populateModelSelect();el.model.value=model.id;saveSettings();navigate("playground");toast("Selected "+model.id);});
       action.append(button);tr.append(name,owner,id,action);body.append(tr);
     });
+  }
+  const providerTierLabels={truly_free:"Truly free",rate_limited_free:"Rate-limited free",trial_credits:"Trial credits",preview:"Preview"};
+  function providerText(tag,value){const node=document.createElement(tag);node.textContent=value??"";return node;}
+  async function loadProviderDirectory(){
+    const target=$("providerCatalogList");
+    if(!target)return;
+    target.innerHTML='<div class="card cb"><p class="muted">Loading the bundled provider catalog…</p></div>';
+    try{
+      const response=await fetch("data/providers.json?v=20261222-r2",{cache:"no-store"});
+      if(!response.ok)throw new Error("Catalog request failed (HTTP "+response.status+").");
+      const data=await response.json();
+      state.providerCatalog=Array.isArray(data.providers)?data.providers:[];
+      state.providerCatalogLoaded=true;
+      $("providerCatalogUpdated").textContent=data.updated_at?new Date(data.updated_at).toLocaleString(): "bundled snapshot";
+      renderProviderDirectory();
+    }catch(error){
+      target.replaceChildren();
+      const card=document.createElement("div");card.className="card cb";
+      const title=providerText("h2","Provider catalog unavailable");
+      const detail=providerText("p",error.message+" Check that site/data/providers.json was deployed.");
+      card.append(title,detail);target.append(card);
+      $("providerCatalogSummary").textContent="Catalog unavailable";
+    }
+  }
+  function renderProviderDirectory(){
+    const target=$("providerCatalogList");if(!target)return;
+    const query=($("providerCatalogSearch").value||"").trim().toLowerCase();
+    const category=$("providerCategoryFilter").value,tier=$("providerTierFilter").value;
+    const list=state.providerCatalog.filter(p=>{
+      if(category&&p.category!==category)return false;
+      if(tier&&p.free_tier!==tier)return false;
+      const modelText=(p.models||[]).map(m=>(m.name||"")+" "+(m.id||"")).join(" ");
+      return !query||(p.name+" "+p.slug+" "+(p.type||"")+" "+(p.category||"")+" "+modelText).toLowerCase().includes(query);
+    });
+    $("providerCatalogSummary").textContent=list.length+" / "+state.providerCatalog.length+" providers · "+state.providerCatalog.reduce((n,p)=>n+(p.models?.length||0),0)+" models";
+    target.replaceChildren();
+    if(!list.length){const empty=document.createElement("div");empty.className="card cb empty";empty.textContent="No providers match this search.";target.append(empty);return;}
+    list.forEach(p=>{
+      const card=document.createElement("article");card.className="card provider-directory-card";
+      const header=document.createElement("div");header.className="provider-directory-head";
+      const mark=providerText("span",(p.name||"?").trim().charAt(0).toUpperCase());mark.className="provider-monogram";
+      const titleWrap=document.createElement("div");titleWrap.className="provider-directory-title";
+      const title=providerText("h2",p.name||p.slug);
+      const sub=providerText("p",(p.type||"API")+" · "+String(p.category||"provider").replaceAll("_"," "));
+      titleWrap.append(title,sub);
+      const tierChip=providerText("span",providerTierLabels[p.free_tier]||p.free_tier||"Provider");tierChip.className="chip "+(p.free_tier==="truly_free"?"ok":"");
+      header.append(mark,titleWrap,tierChip);card.append(header);
+      const meta=document.createElement("div");meta.className="provider-directory-meta";
+      const modelCount=providerText("span",(p.models||[]).length+" models");const verified=providerText("span",p.verified?"✓ Verified":"Not verified");const signup=providerText("span",p.signup_requirement==="no"?"No signup":p.signup_requirement==="registration"?"Registration required":String(p.signup_requirement||"Signup varies").replaceAll("_"," "));
+      meta.append(modelCount,verified,signup);card.append(meta);
+      if(p.rate_limit||p.daily_limit){const limits=providerText("p",[p.rate_limit,p.daily_limit].filter(Boolean).join(" · "));limits.className="provider-limits";card.append(limits);}
+      const base=p.openai_base_url||p.base_url||"";
+      if(base){const baseRow=document.createElement("div");baseRow.className="provider-base";const code=providerText("code",base);const copy=document.createElement("button");copy.type="button";copy.className="btn s ghost";copy.textContent="Copy URL";copy.dataset.providerCopy=base;baseRow.append(code,copy);card.append(baseRow);}
+      const details=document.createElement("details");details.className="provider-directory-details";
+      const summary=providerText("summary","Show models ("+(p.models||[]).length+")");details.append(summary);
+      const models=document.createElement("div");models.className="provider-model-tags";
+      (p.models||[]).forEach(m=>{const item=document.createElement("div");item.className="provider-model-item";const name=providerText("b",m.name||m.id);const id=providerText("code",m.id);item.append(name,id);if(m.context){const context=providerText("small",m.context+" context");item.append(context);}models.append(item);});
+      details.append(models);card.append(details);
+      const actions=document.createElement("div");actions.className="row provider-directory-actions";
+      if(p.website){const link=document.createElement("a");link.className="btn";link.href=p.website;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Official website ↗";actions.append(link);}
+      if(base){const connect=document.createElement("button");connect.type="button";connect.className="btn p";connect.textContent="Use endpoint";connect.dataset.providerConnect="true";connect.dataset.base=base;actions.append(connect);}
+      card.append(actions);target.append(card);
+    });
+  }
+  function adminEndpoint(path){
+    const base=secureBase().replace(/\/v1\/?$/,"");
+    return base+"/admin/api/"+path;
+  }
+  async function loadCustomChains(){
+    const list=$("customChainsList");if(!list)return;
+    try{
+      const response=await fetch(adminEndpoint("chains"),{headers:headers(false)});
+      if(!response.ok)throw new Error(await responseError(response));
+      const data=await response.json();
+      state.customChains=Array.isArray(data.chains)?data.chains:[];
+      renderCustomChains();populateModelSelect();
+      showChainFeedback("Loaded "+state.customChains.length+" custom model preset(s).","success");
+    }catch(error){
+      state.customChains=[];
+      renderCustomChains();
+      const msg=error instanceof TypeError
+        ?"Connect to the local Free Monster Router to edit its config from this page."
+        :friendlyError(error);
+      showChainFeedback(msg,"error");
+    }
+  }
+  function showChainFeedback(message,type){
+    const box=$("customChainFeedback");if(!box)return;
+    box.textContent=message;box.className="result "+(type==="success"?"ok":"bad");
+  }
+  function renderCustomChains(){
+    const list=$("customChainsList");if(!list)return;
+    list.replaceChildren();
+    if(!state.customChains.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No custom model presets yet. Add one above.";list.append(empty);return;}
+    state.customChains.forEach(chain=>{
+      const card=document.createElement("article");card.className="custom-chain-card";
+      const head=document.createElement("div");head.className="custom-chain-head";
+      const identity=document.createElement("div");const title=providerText("b",chain.name);const modelId=providerText("code","auto:"+chain.name);identity.append(title,modelId);
+      const count=providerText("span",(chain.models||[]).length+" model(s)");count.className="chip";head.append(identity,count);card.append(head);
+      const models=providerText("p",(chain.models||[]).join(" → "));models.className="custom-chain-models";card.append(models);
+      const status=providerText("small",chain.fallback?"Auto fallback enabled":"Strict chain · no auto fallback");status.className="muted";card.append(status);
+      const actions=document.createElement("div");actions.className="row mt";
+      const use=document.createElement("button");use.className="btn s p";use.type="button";use.textContent="Use in Playground";use.addEventListener("click",()=>{el.defaultModel.value="auto:"+chain.name;populateModelSelect();el.model.value="auto:"+chain.name;saveSettings();navigate("playground");});
+      const remove=document.createElement("button");remove.className="btn s d";remove.type="button";remove.textContent="Delete";remove.addEventListener("click",()=>deleteCustomChain(chain.name));
+      actions.append(use,remove);card.append(actions);list.append(card);
+    });
+  }
+  async function saveCustomChain(event){
+    event.preventDefault();
+    const name=$("customChainName").value.trim();
+    const models=$("customChainModels").value.split(/[\r\n,]+/).map(x=>x.trim()).filter(Boolean);
+    if(!/^[a-z0-9][a-z0-9._-]{0,47}$/i.test(name)){showChainFeedback("Use 1–48 letters, digits, dots, dashes or underscores for the preset name.","error");return;}
+    if(!models.length){showChainFeedback("Add at least one provider/model ID.","error");return;}
+    const button=$("saveCustomChain");button.disabled=true;
+    try{
+      const response=await fetch(adminEndpoint("chains"),{method:"POST",headers:headers(true),body:JSON.stringify({name,models,fallback:$("customChainFallback").checked})});
+      if(!response.ok)throw new Error(await responseError(response));
+      await loadCustomChains();
+      $("customChainName").value="";$("customChainModels").value="";
+      showChainFeedback("Saved to the local Router config. Use model ID auto:"+name+".","success");
+    }catch(error){showChainFeedback(friendlyError(error),"error");}
+    finally{button.disabled=false;}
+  }
+  async function deleteCustomChain(name){
+    if(!window.confirm("Delete custom model preset '"+name+"' from the Router config?"))return;
+    try{
+      const response=await fetch(adminEndpoint("chains"),{method:"DELETE",headers:headers(true),body:JSON.stringify({name})});
+      if(!response.ok)throw new Error(await responseError(response));
+      await loadCustomChains();showChainFeedback("Deleted "+name+".","success");
+    }catch(error){showChainFeedback(friendlyError(error),"error");}
   }
   function appendMessage(role,content,meta,cursor){
     const row=document.createElement("div");row.className="msg "+(role==="user"?"u":"a");
@@ -326,10 +447,7 @@
     catch{toast("Clipboard access is unavailable in this browser");}
   }
   function bind(){
-    document.querySelectorAll("nav a[data-p]").forEach(link=>link.addEventListener("click",event=>{event.preventDefault();navigate(link.dataset.p);}));
-    document.querySelectorAll("[data-goto]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.goto)));
-    window.addEventListener("popstate",syncPageFromUrl);
-    window.addEventListener("hashchange",syncPageFromUrl);
+    window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"overview"));
     document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
       navigate("settings");el.preset.value=b.dataset.preset;selectPreset();
     }));
@@ -354,6 +472,19 @@
     el.prompt.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
     el.prompt.addEventListener("input",()=>{el.prompt.style.height="auto";el.prompt.style.height=Math.min(el.prompt.scrollHeight,190)+"px";});
     $("refreshModels").addEventListener("click",loadModels);
+    $("refreshCustomChains").addEventListener("click",loadCustomChains);
+    $("customChainForm").addEventListener("submit",saveCustomChain);
+    $("providerCatalogSearch").addEventListener("input",renderProviderDirectory);
+    $("providerCategoryFilter").addEventListener("change",renderProviderDirectory);
+    $("providerTierFilter").addEventListener("change",renderProviderDirectory);
+    $("providerCatalogList").addEventListener("click",event=>{
+      const connect=event.target.closest("[data-provider-connect]");
+      const copy=event.target.closest("[data-provider-copy]");
+      if(connect){
+        el.preset.value="custom";el.base.value=connect.dataset.base;el.defaultModel.value="";
+        saveSettings();navigate("settings");toast("Provider endpoint added to Settings");
+      }else if(copy){copyText(copy.dataset.providerCopy);}
+    });
     $("modelSearch").addEventListener("input",renderModels);
     $("refreshStatus").addEventListener("click",()=>loadRouterStatus().catch(e=>showResult(friendlyError(e),"error")));
     $("clearActivity").addEventListener("click",()=>{state.activity=[];safeStore(sessionStorage,ACTIVITY_STORAGE,"[]");renderActivity();updateOverview();toast("Activity cleared");});
@@ -375,5 +506,6 @@
     $("theme").textContent=document.documentElement.dataset.theme==="dark"?"☼":"☾";
   }
   loadSettings();bind();initTheme();populateModelSelect();
+  window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"overview"));
   syncPageFromUrl();
 })();

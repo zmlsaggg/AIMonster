@@ -24,7 +24,8 @@ test('Pages app uses the original Free Monster dashboard navigation and sections
   assert.ok(css.includes('.composer textarea{min-height:54px;max-height:190px;resize:vertical;font-size:15px;line-height:1.5}'));
   assert.ok(html.includes('assets/free-monster.png'));
   assert.match(html, /Content-Security-Policy/);
-  assert.ok(html.includes('<script defer src="app.js"></script>'));
+  assert.match(html, /<script defer src="navigation-runtime\.js\?v=[^"]+"><\/script>/);
+  assert.match(html, /<script defer src="app\.js\?v=[^"]+"><\/script>/);
   assert.doesNotMatch(read('app.js'), /from ["']\.\/navigation\.js["']/);
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'app.js')]));
   assert.doesNotThrow(() => JSON.parse(read('manifest.webmanifest')));
@@ -126,4 +127,48 @@ test('sidebar uses inline Lucide-style SVG icons instead of Unicode glyph placeh
   assert.equal((nav.match(/class="navico"><svg/g) || []).length, 9);
   assert.doesNotMatch(nav, /class="navico">[^<]/);
   assert.match(read('styles.css'), /\.navico svg\{display:block;width:19px;height:19px/);
+});
+
+
+test('page navigation has an independent classic-script runtime before the application bundle', () => {
+  const html = read('index.html');
+  const runtime = read('navigation-runtime.js');
+  assert.ok(html.indexOf('navigation-runtime.js') < html.indexOf('app.js'));
+  assert.match(runtime, /document\.addEventListener\("click"/);
+  assert.match(runtime, /\.closest\?\.\("a\[data-p\], \[data-goto\]"\)/);
+  assert.match(runtime, /window\.addEventListener\("popstate"/);
+  assert.match(runtime, /window\.addEventListener\("hashchange"/);
+  assert.match(runtime, /classList\.toggle\("active"/);
+  assert.match(runtime, /free-monster:navigate/);
+});
+
+test('provider directory is bundled and served from the Pages site', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const data = JSON.parse(read('data/providers.json'));
+  assert.match(html, /id="providerCatalogList"/);
+  assert.match(html, /id="providerCatalogSearch"/);
+  assert.match(app, /fetch\("data\/providers\.json/);
+  assert.equal(data.providers.length, data.provider_count);
+  assert.equal(data.providers.reduce((n,p)=>n+(p.models||[]).length,0), data.model_count);
+  assert.doesNotMatch(html, /href="https:\/\/free-llm\.com"/);
+});
+
+test('Models page can persist custom Router model chains from the browser', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  assert.match(html, /id="customChainForm"/);
+  assert.match(html, /id="customChainName"/);
+  assert.match(html, /id="customChainModels"/);
+  assert.match(app, /adminEndpoint\("chains"\)/);
+  assert.match(app, /method:"POST"/);
+  assert.match(app, /method:"DELETE"/);
+  assert.match(app, /"auto:"\+chain\.name/);
+  assert.match(app, /state\.customChains\.forEach/);
+});
+
+test('navigation icons are white outline SVGs with no black fill', () => {
+  const css = read('styles.css');
+  assert.match(css, /stroke:#f4fff1!important/);
+  assert.match(css, /fill:none!important/);
 });
