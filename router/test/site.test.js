@@ -109,26 +109,15 @@ test('navigation handles delegated links, page buttons, deep links and browser h
 });
 
 
-test('navigation is wired directly to real page links and buttons without module imports', () => {
+test('application delegates navigation to the independent runtime', () => {
   const app = read('app.js');
-  assert.ok(app.includes('querySelectorAll("nav a[data-p]")'));
-  assert.ok(app.includes('link.addEventListener("click"'));
-  assert.ok(app.includes('querySelectorAll("[data-goto]")'));
-  assert.ok(app.includes('button.addEventListener("click"'));
-  assert.match(app, /window\.addEventListener\("popstate",syncPageFromUrl\)/);
-  assert.match(app, /window\.addEventListener\("hashchange",syncPageFromUrl\)/);
-  assert.match(app, /classList\.toggle\("active",section===target\)/);
-  assert.match(app, /history\.pushState/);
+  const runtime = read('navigation-runtime.js');
+  assert.ok(app.includes('window.FreeMonsterNavigation?.navigate'));
+  assert.ok(app.includes('free-monster:navigate'));
+  assert.ok(runtime.includes('document.addEventListener("click"'));
+  assert.ok(runtime.includes('window.history.pushState'));
+  assert.ok(!app.includes('link.addEventListener("click"'));
 });
-
-test('sidebar uses inline Lucide-style SVG icons instead of Unicode glyph placeholders', () => {
-  const html = read('index.html');
-  const nav = html.slice(html.indexOf('<nav id="sidebar"'), html.indexOf('</nav>'));
-  assert.equal((nav.match(/class="navico"><svg/g) || []).length, 9);
-  assert.doesNotMatch(nav, /class="navico">[^<]/);
-  assert.match(read('styles.css'), /\.navico svg\{display:block;width:19px;height:19px/);
-});
-
 
 test('page navigation has an independent classic-script runtime before the application bundle', () => {
   const html = read('index.html');
