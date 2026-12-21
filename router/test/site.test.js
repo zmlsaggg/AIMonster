@@ -148,7 +148,7 @@ test('Models page can persist custom Router model chains from the browser', () =
   const app = read('app.js');
   assert.match(html, /id="customChainForm"/);
   assert.match(html, /id="customChainName"/);
-  assert.match(html, /id="customChainModels"/);
+  assert.match(html, /id="customChainModels"/);\n  assert.match(html, /chain:my-coding-model/);
   assert.match(app, /adminEndpoint\("chains"\)/);
   assert.match(app, /method:"POST"/);
   assert.match(app, /method:"DELETE"/);

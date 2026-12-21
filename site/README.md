@@ -18,7 +18,7 @@ The website calls `http://127.0.0.1:4000/v1`. The Router stays bound to loopback
 
 ## Custom model presets
 
-Open **Models → Your model presets** while connected to the local Router. Enter a preset name and one or more `provider/model` IDs. Saving calls the Router's authenticated `/admin/api/chains` endpoint and stores the chain in the Router's `~/.free-llm/config.json`. Use the resulting model ID `auto:<name>` in the Playground or compatible clients. Chains can be edited by saving the same name again or deleted in the UI.
+Open **Models → Your model presets** while connected to the local Router. Enter a preset name and one or more `provider/model` IDs. Saving calls the Router's authenticated `/admin/api/chains` endpoint and stores the chain in the Router's `~/.free-llm/config.json`. Use the resulting model ID `chain:<name>` in the Playground or compatible clients. Chains can be edited by saving the same name again or deleted in the UI.
 
 ## What works
 

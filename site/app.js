@@ -71,7 +71,7 @@
     safeStore(localStorage,STORAGE,JSON.stringify(state.config));
     safeStore(sessionStorage,KEY_STORAGE,state.key);
     if(state.config.rememberKey&&state.key) safeStore(localStorage,KEY_STORAGE,state.key); else {try{localStorage.removeItem(KEY_STORAGE);}catch{}}
-    if(old.base!==state.config.base||old.preset!==state.config.preset||oldKey!==state.key){state.connected=false;state.models=[];populateModelSelect();}
+    if(old.base!==state.config.base||old.preset!==state.config.preset||oldKey!==state.key){state.connected=false;state.models=[];state.customChains=[];renderCustomChains();populateModelSelect();}
     updateConnection();
     updateOverview();
   }
@@ -160,7 +160,7 @@
     if(auto){const o=new Option(fallback+(preset==="router"?" · smart routing":" · automatic routing"),fallback);el.model.add(o);}
     else el.model.add(new Option("Select a model…",""));
     state.models.forEach(m=>{if(m.id)el.model.add(new Option(m.id,m.id));});
-    state.customChains.forEach(chain=>el.model.add(new Option(chain.name+" · custom preset","auto:"+chain.name)));
+    state.customChains.forEach(chain=>el.model.add(new Option(chain.name+" · custom preset","chain:"+chain.name)));
     if(selected&&!Array.from(el.model.options).some(o=>o.value===selected))el.model.add(new Option(selected+" · manual",selected));
     if(selected)el.model.value=selected;
     else if(!auto&&state.models.length){el.model.value=state.models[0].id;el.defaultModel.value=state.models[0].id;}
@@ -253,7 +253,7 @@
       details.append(models);card.append(details);
       const actions=document.createElement("div");actions.className="row provider-directory-actions";
       if(p.website){const link=document.createElement("a");link.className="btn";link.href=p.website;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Official website ↗";actions.append(link);}
-      if(base){const connect=document.createElement("button");connect.type="button";connect.className="btn p";connect.textContent="Use endpoint";connect.dataset.providerConnect="true";connect.dataset.base=base;actions.append(connect);}
+      if(base&&p.openai_compatible!==false){const connect=document.createElement("button");connect.type="button";connect.className="btn p";connect.textContent="Use endpoint";connect.dataset.providerConnect="true";connect.dataset.base=base;actions.append(connect);}
       card.append(actions);target.append(card);
     });
   }
@@ -290,12 +290,12 @@
     state.customChains.forEach(chain=>{
       const card=document.createElement("article");card.className="custom-chain-card";
       const head=document.createElement("div");head.className="custom-chain-head";
-      const identity=document.createElement("div");const title=providerText("b",chain.name);const modelId=providerText("code","auto:"+chain.name);identity.append(title,modelId);
+      const identity=document.createElement("div");const title=providerText("b",chain.name);const modelId=providerText("code","chain:"+chain.name);identity.append(title,modelId);
       const count=providerText("span",(chain.models||[]).length+" model(s)");count.className="chip";head.append(identity,count);card.append(head);
       const models=providerText("p",(chain.models||[]).join(" → "));models.className="custom-chain-models";card.append(models);
       const status=providerText("small",chain.fallback?"Auto fallback enabled":"Strict chain · no auto fallback");status.className="muted";card.append(status);
       const actions=document.createElement("div");actions.className="row mt";
-      const use=document.createElement("button");use.className="btn s p";use.type="button";use.textContent="Use in Playground";use.addEventListener("click",()=>{el.defaultModel.value="auto:"+chain.name;populateModelSelect();el.model.value="auto:"+chain.name;saveSettings();navigate("playground");});
+      const use=document.createElement("button");use.className="btn s p";use.type="button";use.textContent="Use in Playground";use.addEventListener("click",()=>{el.defaultModel.value="chain:"+chain.name;populateModelSelect();el.model.value="chain:"+chain.name;saveSettings();navigate("playground");});
       const remove=document.createElement("button");remove.className="btn s d";remove.type="button";remove.textContent="Delete";remove.addEventListener("click",()=>deleteCustomChain(chain.name));
       actions.append(use,remove);card.append(actions);list.append(card);
     });
