@@ -15,8 +15,8 @@ test('Pages app uses the original Free Monster dashboard navigation and sections
   }
   assert.match(html, /class="app"/);
   assert.match(html, /class="hero/);
-  assert.match(html, /class="kpi"/);
-  assert.match(html, /class="chatwrap/);
+  assert.match(html, /class="[^"]*\bkpi\b/);
+  assert.match(html, /class="[^"]*\bchatwrap\b/);
   const css = read('styles.css');
   assert.match(css, /\.ph h1\{font-size:30px/);
   assert.match(css, /\.kpi b\{font-size:27px/);
