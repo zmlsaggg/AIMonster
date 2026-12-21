@@ -20,7 +20,7 @@ irm https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install
 curl -fsSL https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.sh | sh     # macOS / Linux
 ```
 
-<sub>That's the whole install: no admin rights, and no Node.js to set up (the installer brings a private copy when you have none). It shows a first answer from a free model before asking for anything, then the router runs at <code>http://localhost:4000</code>. Already have Node.js 18+? <code>npx github:nejib1/Free-LLM</code> works too.</sub>
+<sub>That's the whole install: no admin rights, and no Node.js to set up (the installer brings a private copy when you have none). It shows a first answer from a free model before asking for anything, then the router runs at <code>http://localhost:4000</code>. Already have Node.js 18+? <code>npx github:zmlsaggg/FreeAIMonster</code> works too.</sub>
 
 ---
 
