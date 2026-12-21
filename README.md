@@ -1,6 +1,6 @@
-<h1 align="center">Free Monster — Free AI APIs and One Smart Router</h1>
+<h1 align="center">AI Monster — Free AI APIs and One Smart Router</h1>
 
-<p align="center"><img src="assets/free-monster-banner.svg" alt="Free Monster — AI Router" width="100%"></p>
+<p align="center"><img src="assets/free-monster-banner.svg" alt="AI Monster — AI Router" width="100%"></p>
 <!--STATS:START-->
   <p align="center"><strong>500+ free LLM models from 89 free API providers</strong> — find, compare &amp; configure free models in seconds, plus 9 local/self-hosted tools for unlimited private use.</p>
 <!--STATS:END-->
@@ -31,7 +31,7 @@ Free LLM APIs come and go every week: a model is retired, a free tier starts ask
 - 🔎 **Find**: which providers give free access, to which models, with what limits
 - 💳 **Know the catch**: every entry says whether you need a card, a phone number, an email, or nothing at all
 - 🟢 **Use it**: base URLs, ready-to-run code for each provider, and setups for Claude Code, Codex, Cursor and OpenCode
-- 🔁 **Never hit a wall**: the [Free Monster Router](#-free-llm-router-many-small-free-plans-one-big-one) stacks all your free keys behind one address
+- 🔁 **Never hit a wall**: the [AI Monster Router](#-free-llm-router-many-small-free-plans-one-big-one) stacks all your free keys behind one address
 - 🤖 **Plug it into your stack**: [starters for 15 frameworks](code-examples/frameworks/) (LangChain, CrewAI, Vercel AI SDK, n8n…), an [Agent Skill](skills/free-llm-apis/SKILL.md) for Claude and other agents, and the [whole dataset as JSON](data/providers.json)
 - 🧩 **Build on it**: [10 free AI apps](apps/), one short file each (chat with a PDF, web research agent, Telegram bot, code review, YouTube summarizer, voice notes…)
 - 📡 **Check it works today**: every provider is tested daily, see [STATUS.md](STATUS.md) or [free-llm.com/status](https://free-llm.com/status)
@@ -44,7 +44,7 @@ Free LLM APIs come and go every week: a model is retired, a free tier starts ask
 - [🚀 Start here: the best free picks right now](#-start-here-the-best-free-picks-right-now)
 - [🧠 Free models available from the most providers](#-free-models-available-from-the-most-providers)
 - [📰 What changed recently](#-what-changed-recently)
-- [Free Monster Router: many small free plans, one big one](#-free-llm-router-many-small-free-plans-one-big-one)
+- [AI Monster Router: many small free plans, one big one](#-free-llm-router-many-small-free-plans-one-big-one)
 - [Quick start: first request in 30 seconds](#quick-start-first-request-in-30-seconds)
 - [Coding assistants on free models](#coding-assistants-on-free-models)
 - [Provider directory](#provider-directory)
@@ -142,7 +142,7 @@ free-llm                                # guided setup, then open http://localho
 free-llm setup claude                   # Claude Code on free models (also: codex, opencode, aider)
 ```
 
-<p align="center"><a href="router/README.md"><img src="router/docs/dashboard.png" width="760" alt="Free Monster Router dashboard"></a></p>
+<p align="center"><a href="router/README.md"><img src="router/docs/dashboard.png" width="760" alt="AI Monster Router dashboard"></a></p>
 
 - **Nothing to sign up for to try it**: no account, no credit card, and while a provider answers without an account (shown on [free-llm.com/router](https://free-llm.com/router)) it works with no API key at all. Free keys only make it faster.
 - **One address, every free key**: OpenAI, Anthropic Messages, Codex Responses, Ollama and MCP APIs
@@ -488,7 +488,7 @@ Not always. Some free models, especially on aggregators, may log or train on inp
 <details>
 <summary><strong>What happens when I hit the limit?</strong></summary>
 
-The API returns HTTP `429 Too Many Requests` until the window resets (per minute, per day or per month, depending on the provider). Retrying with backoff, switching to another provider that serves the same model, or using the [Free Monster Router](#-free-llm-router-many-small-free-plans-one-big-one) keeps things running.
+The API returns HTTP `429 Too Many Requests` until the window resets (per minute, per day or per month, depending on the provider). Retrying with backoff, switching to another provider that serves the same model, or using the [AI Monster Router](#-free-llm-router-many-small-free-plans-one-big-one) keeps things running.
 </details>
 
 <details>
@@ -543,7 +543,7 @@ Free-LLM/
 ├── skills/free-llm-apis/      ← Agent Skill for Claude and other agents
 ├── apps/                      ← 10 free AI apps, one short file each
 ├── STATUS.md                  ← Daily live check of every provider
-├── router/                    ← Free Monster Router (source, tests, docs)
+├── router/                    ← AI Monster Router (source, tests, docs)
 ├── package.json · Dockerfile  ← Install or run the router
 ├── CHANGELOG.md               ← Router release notes
 ├── CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md · SUPPORT.md
@@ -608,7 +608,7 @@ Every contribution we use is credited: your name here and in [CONTRIBUTORS.md](C
 ## Links and support
 
 - 🌐 [free-llm.com](https://free-llm.com) · 🧠 [Free models](https://free-llm.com/models) · 🆚 [Compare](https://free-llm.com/compare) · 📚 [Guides](https://free-llm.com/guides/) · 📰 [Changelog](https://free-llm.com/changelog) ([RSS](https://free-llm.com/changelog-feed))
-- 🧩 [JSON catalog](https://free-llm.com/catalog.json) · 🟢 [Free Monster Router](https://free-llm.com/router) · ➕ [Submit a provider](https://free-llm.com/submit) · 🏆 [Hall of Fame](https://free-llm.com/hall-of-fame)
+- 🧩 [JSON catalog](https://free-llm.com/catalog.json) · 🟢 [AI Monster Router](https://free-llm.com/router) · ➕ [Submit a provider](https://free-llm.com/submit) · 🏆 [Hall of Fame](https://free-llm.com/hall-of-fame)
 - 💬 Questions and ideas: [GitHub Discussions](https://github.com/nejib1/Free-LLM/discussions) · 🐛 Bugs and corrections: [issues](https://github.com/nejib1/Free-LLM/issues/new/choose) ([which form?](SUPPORT.md)) · 🔒 Security: [SECURITY.md](SECURITY.md) · 🤝 [Code of conduct](CODE_OF_CONDUCT.md)
 - 🤝 Sponsor the project: [how it works](https://free-llm.com/advertise). Sponsors are always labelled and never change a ranking.
 
