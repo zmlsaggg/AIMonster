@@ -45,6 +45,9 @@
     return out;
   }
   function saveSettings() {
+    const previousBase = state.config.base;
+    const previousPreset = state.config.preset;
+    const previousKey = state.key;
     state.config = {
       preset: elements.providerPreset.value,
       base: baseUrl(),
@@ -60,7 +63,8 @@
     } catch (error) {
       showResult("This browser does not allow local storage. Settings will last only for this session.", "error");
     }
-    updateConnection(false);
+    const connectionChanged = previousBase !== state.config.base || previousPreset !== state.config.preset || previousKey !== state.key;
+    updateConnection(connectionChanged ? false : state.connected);
   }
   function loadSettings() {
     try {
