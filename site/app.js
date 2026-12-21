@@ -312,7 +312,7 @@
       if(!response.ok)throw new Error(await responseError(response));
       await loadCustomChains();
       $("customChainName").value="";$("customChainModels").value="";
-      showChainFeedback("Saved to the local Router config. Use model ID auto:"+name+".","success");
+      showChainFeedback("Saved to the local Router config. Use model ID chain:"+name+".","success");
     }catch(error){showChainFeedback(friendlyError(error),"error");}
     finally{button.disabled=false;}
   }
