@@ -201,6 +201,11 @@ export function usageToday(p, m) {
   return today().by_model[`${p}/${m}`]?.requests || 0;
 }
 
+export function tokensToday(p, m) {
+  const usage = today().by_model[`${p}/${m}`];
+  return (usage?.tokens_in || 0) + (usage?.tokens_out || 0);
+}
+
 export function learnedMaxTokens(p, m) {
   return S.models[mk(p, m)]?.max_tokens || null;
 }
@@ -322,7 +327,8 @@ export function recordFailure(p, m, k, kind, { message = '', retryAfterMs = null
 export function recordRateHeaders(p, k, headers) {
   const get = (n) => headers.get(n);
   const rem = get('x-ratelimit-remaining-requests') ?? get('x-ratelimit-remaining') ?? get('ratelimit-remaining');
-  if (rem == null) return;
+  const remTokens = get('x-ratelimit-remaining-tokens') ?? get('ratelimit-remaining-tokens');
+  if (rem == null && remTokens == null) return;
   const reset = get('x-ratelimit-reset-requests') ?? get('x-ratelimit-reset') ?? get('ratelimit-reset');
   const kf = keyFacts(p, k);
   let resetMs = null;
@@ -335,10 +341,13 @@ export function recordRateHeaders(p, k, headers) {
       if (m) resetMs = m.reduce((a, x) => { const n = parseFloat(x); return a + (x.endsWith('ms') ? n : x.endsWith('h') ? n * 3600e3 : x.endsWith('m') ? n * 60e3 : n * 1e3); }, 0);
     }
   }
+  const limitRequests = Number(get('x-ratelimit-limit-requests') ?? get('x-ratelimit-limit') ?? NaN);
+  const limitTokens = Number(get('x-ratelimit-limit-tokens') ?? get('ratelimit-limit-tokens') ?? NaN);
   kf.rl = {
-    remaining_requests: Number(rem),
-    limit_requests: Number(get('x-ratelimit-limit-requests') ?? get('x-ratelimit-limit') ?? NaN) || null,
-    remaining_tokens: Number(get('x-ratelimit-remaining-tokens') ?? NaN) || null,
+    remaining_requests: rem == null ? null : Number(rem),
+    limit_requests: Number.isFinite(limitRequests) && limitRequests > 0 ? limitRequests : null,
+    remaining_tokens: remTokens == null ? null : Number(remTokens),
+    limit_tokens: Number.isFinite(limitTokens) && limitTokens > 0 ? limitTokens : null,
     reset_at: now() + (resetMs ?? 60e3),
     seen_at: now(),
   };

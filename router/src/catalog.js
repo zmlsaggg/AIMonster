@@ -8,9 +8,13 @@ import { catalogUserAgent, modelKey } from './util.js';
 import { installMethod, updateInfo } from './update.js';
 import { fetchVia, proxyFor } from './proxy.js';
 import * as st from './state.js';
+import { FREELLMAPI_CATALOG_URL, FREELLMPool_CATALOG_URL, mergeCatalogSources, parseFreellmpoolToml, verifyFreeLlmApiCatalog } from './catalog-sources.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SNAPSHOT = path.join(HERE, '..', 'catalog.snapshot.json');
+const LOCAL_CATALOG = path.join(HERE, '..', 'catalog.local.json');
+const POOL_CACHE = path.join(PATHS.home, 'freellmpool.providers.toml');
+const FREELLMAPI_CACHE = path.join(PATHS.home, 'freellmapi.catalog.json');
 const MIRROR = 'https://raw.githubusercontent.com/nejib1/Free-LLM/main/router/catalog.snapshot.json';
 
 // ---------- quality heuristics (a prior; live measurements take over with use) ----------
@@ -90,6 +94,7 @@ let current = null;
 let lastFetchAttempt = 0;
 let lastError = null;
 let inFlight = null;
+let supplementalStatus = { freellmpool: 'not loaded', freellmapi: 'not loaded', local: 'not loaded' };
 // Automatic refreshes are at least this far apart, whatever calls them.
 const MIN_FETCH_GAP_MS = 60e3;
 
@@ -113,6 +118,98 @@ async function fetchJson(url, proxy = null) {
 
 function readFileJson(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
+}
+
+function cachedSupplementals() {
+  if (process.env.FREE_LLM_NO_SUPPLEMENTAL === '1') return { local: null, poolText: '', freeLlmApi: null };
+  const local = readFileJson(LOCAL_CATALOG);
+  let poolText = '';
+  try {
+    const stat = fs.statSync(POOL_CACHE);
+    if (Date.now() - stat.mtimeMs <= 14 * 24 * 3600e3) poolText = fs.readFileSync(POOL_CACHE, 'utf8');
+  } catch { /* no recent pool cache yet */ }
+  let freeLlmApi = null;
+  const cachedApi = readFileJson(FREELLMAPI_CACHE);
+  const cachedAt = Date.parse(cachedApi?.cached_at || '');
+  if (cachedApi?.body_base64 && cachedApi?.signature && Number.isFinite(cachedAt) && Date.now() - cachedAt <= 45 * 24 * 3600e3) {
+    try {
+      freeLlmApi = verifyFreeLlmApiCatalog(Buffer.from(cachedApi.body_base64, 'base64'), cachedApi.signature);
+    } catch { /* stale or invalid cache is never trusted */ }
+  }
+  return { local, poolText, freeLlmApi };
+}
+
+async function refreshSupplementals(cfg) {
+  const fallback = cachedSupplementals();
+  if (process.env.FREE_LLM_NO_SUPPLEMENTAL === '1') {
+    supplementalStatus = { local: 'disabled', freellmpool: 'disabled', freellmapi: 'disabled', errors: [] };
+    return fallback;
+  }
+  const status = {
+    local: fallback.local ? 'bundled' : 'missing',
+    freellmpool: fallback.poolText ? 'cache' : 'unavailable',
+    freellmapi: fallback.freeLlmApi ? 'verified cache' : 'unavailable',
+    freellmapi_version: fallback.freeLlmApi?.version || null,
+    freellmpool_models: fallback.poolText ? parseFreellmpoolToml(fallback.poolText).reduce((n, p) => n + p.models.length, 0) : 0,
+    freellmapi_models: fallback.freeLlmApi?.models?.length || 0,
+    errors: [],
+  };
+  fs.mkdirSync(PATHS.home, { recursive: true, mode: 0o700 });
+
+  const poolJob = (async () => {
+    try {
+      const response = await fetchVia(proxyFor(cfg, null), FREELLMPool_CATALOG_URL, {
+        headers: { 'user-agent': catalogUserAgent(installMethod()), accept: 'text/plain' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const text = await response.text();
+      if (!text || text.length > 512 * 1024) throw new Error('invalid or oversized provider catalog');
+      const parsed = parseFreellmpoolToml(text);
+      if (!parsed.length) throw new Error('no valid provider entries in TOML catalog');
+      fs.writeFileSync(POOL_CACHE, text, { mode: 0o600 });
+      fallback.poolText = text;
+      status.freellmpool = 'live';
+      status.freellmpool_models = parsed.reduce((n, p) => n + p.models.length, 0);
+    } catch (error) {
+      status.errors.push(`freellmpool: ${error.message}`);
+    }
+  })();
+
+  const apiJob = (async () => {
+    try {
+      const response = await fetchVia(proxyFor(cfg, null), FREELLMAPI_CATALOG_URL, {
+        headers: { 'user-agent': catalogUserAgent(installMethod()), accept: 'application/json' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      const signature = response.headers.get('x-catalog-signature');
+      const payload = verifyFreeLlmApiCatalog(bytes, signature);
+      fs.writeFileSync(FREELLMAPI_CACHE, JSON.stringify({ cached_at: new Date().toISOString(), body_base64: bytes.toString('base64'), signature }), { mode: 0o600 });
+      fallback.freeLlmApi = payload;
+      status.freellmapi = 'live (signature verified)';
+      status.freellmapi_version = payload.version;
+      status.freellmapi_models = payload.models.length;
+    } catch (error) {
+      status.errors.push(`freellmapi: ${error.message}`);
+    }
+  })();
+
+  await Promise.all([poolJob, apiJob]);
+  if (fallback.poolText && status.freellmpool !== 'live') status.freellmpool_models = parseFreellmpoolToml(fallback.poolText).reduce((n, p) => n + p.models.length, 0);
+  supplementalStatus = status;
+  return fallback;
+}
+
+function applySupplementals(raw, source, supplements) {
+  const result = mergeCatalogSources(raw, supplements);
+  supplementalStatus = {
+    ...supplementalStatus,
+    ...result.counts,
+    freellmapi_version: result.catalog.free_llmapi_version || supplementalStatus.freellmapi_version || null,
+  };
+  return buildIndex(result.catalog, source);
 }
 
 /** A catalog entry that says it is no longer free (forward-compatible flags). */
@@ -159,6 +256,11 @@ export function buildIndex(raw, source) {
         kind: m.kind || 'chat',
         vision: Boolean(m.vision),
         ctx: m.context_tokens || null,
+        rpm: posInt(m.rpm),
+        rpd: posInt(m.rpd),
+        tpm: posInt(m.tpm),
+        tpd: posInt(m.tpd),
+        source: m.source || null,
         // Optional capability fields; null = not stated (the router learns them with use).
         tools: boolOrNull(m.tools ?? m.tool_calling ?? m.function_calling),
         maxOutput: posInt(m.max_output_tokens ?? m.max_output),
@@ -175,6 +277,7 @@ export function buildIndex(raw, source) {
     source,
     updatedAt: raw.updated_at || null,
     generatedAt: raw.generated_at || null,
+    supplementalVersion: raw.supplemental_version || null,
     router: raw.router && typeof raw.router === 'object' ? raw.router : null,
     loadedAt: new Date().toISOString(),
     providers,
@@ -190,8 +293,9 @@ export async function loadCatalog(cfg, { force = false } = {}) {
   if (!current) {
     const cached = readFileJson(PATHS.catalog);
     const snap = readFileJson(SNAPSHOT);
-    if (cached) current = buildIndex(cached, 'cache');
-    else if (snap) current = buildIndex(snap, 'bundled snapshot');
+    const supplements = cachedSupplementals();
+    if (cached) current = applySupplementals(cached, 'cache', supplements);
+    else if (snap) current = applySupplementals(snap, 'bundled snapshot', supplements);
   }
   const maxAge = refreshHours(cfg) * 3600e3;
   let age = Infinity;
@@ -221,9 +325,17 @@ async function fetchCatalog(cfg) {
   for (const url of urls) {
     try {
       const raw = await fetchJson(url, proxyFor(cfg, null));
-      fs.writeFileSync(PATHS.catalog, JSON.stringify(raw));
+      const supplements = await refreshSupplementals(cfg);
+      const mergeResult = mergeCatalogSources(raw, supplements);
+      const merged = mergeResult.catalog;
+      fs.writeFileSync(PATHS.catalog, JSON.stringify(merged));
       const prev = current;
-      current = buildIndex(raw, url.includes('free-llm.com') ? 'free-llm.com (live)' : url === MIRROR ? 'GitHub mirror' : 'custom catalog');
+      current = buildIndex(merged, url.includes('free-llm.com') ? 'free-llm.com (live)' : url === MIRROR ? 'GitHub mirror' : 'custom catalog');
+      supplementalStatus = {
+        ...supplementalStatus,
+        ...mergeResult.counts,
+        freellmapi_version: merged.free_llmapi_version || supplementalStatus.freellmapi_version || null,
+      };
       // Only the primary catalog decides what is retired: the mirror can lag behind.
       if (url !== MIRROR) {
         const names = {};
@@ -254,6 +366,7 @@ export function catalogStatus() {
     retired: st.retiredList().length,
     last_fetch_attempt: lastFetchAttempt ? new Date(lastFetchAttempt).toISOString() : null,
     last_error: lastError,
+    supplemental: supplementalStatus,
   };
 }
 
@@ -266,9 +379,10 @@ export function routerUpdate() {
 export function startCatalogRefresh(cfg, onUpdate) {
   const every = refreshHours(cfg) * 3600e3;
   const t = setInterval(async () => {
-    const before = current?.generatedAt;
+    const before = `${current?.generatedAt || ''}|${current?.supplementalVersion || ''}`;
     await refreshCatalog(cfg);
-    if (current?.generatedAt !== before && onUpdate) onUpdate(current);
+    const after = `${current?.generatedAt || ''}|${current?.supplementalVersion || ''}`;
+    if (after !== before && onUpdate) onUpdate(current);
   }, every);
   t.unref();
   return t;

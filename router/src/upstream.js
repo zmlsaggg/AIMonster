@@ -121,6 +121,20 @@ export function buildBody(req, target, opts = {}) {
     for (const t of body.tools) t.function.parameters = sanitizeSchema(t.function.parameters);
   }
   if (slug === 'groq-cloud' && /qwen3/i.test(target.model.id) && req.reasoning_effort === undefined) body.reasoning_effort = 'none';
+  if (slug === 'experiential') {
+    const modelId = String(target.model.id).toLowerCase();
+    const fixedSampling = new Set([
+      'claude-fable-5', 'claude-opus-5', 'claude-sonnet-5',
+      'claude-opus-4.6', 'claude-opus-4.7', 'claude-opus-4.8', 'claude-sonnet-4.6',
+    ]);
+    if (fixedSampling.has(modelId)) {
+      delete body.temperature;
+      delete body.top_p;
+    } else if (modelId.startsWith('claude-') && body.temperature !== undefined && body.top_p !== undefined) {
+      // Experiential Claude routes reject temperature and top_p when supplied together.
+      delete body.top_p;
+    }
+  }
   return body;
 }
 

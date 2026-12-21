@@ -167,6 +167,7 @@ Send one of these as the **model name**:
 | `auto:vision` | models that read images |
 | `auto:reasoning` | thinking / reasoning models first |
 | `auto:spread` | rotate across providers to stretch free quotas |
+| `auto:quota` | prefer the route with the most observed remaining request/token budget |
 | `auto:fusion` | asks **3 different models**, then merges the best answer |
 | `deepseek-v4-flash` | that model, on whichever provider serves it for free (falls back to `auto`) |
 | `groq-cloud/openai/gpt-oss-120b` | this provider + model first (falls back to `auto`) |

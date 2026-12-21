@@ -12,6 +12,7 @@ import { startHttpProxy, startSocks5, TEST_KEY, TEST_CERT } from './proxies.js';
 
 process.env.FREE_LLM_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'free-llm-feat-'));
 process.env.FREE_LLM_NO_ENV_IMPORT = '1';
+process.env.FREE_LLM_NO_SUPPLEMENTAL = '1';
 
 const { stripAnsi, collapseRepeats, trimText, trimToolOutputs, TRIM_DEFAULTS } = await import('../src/trim.js');
 const { parseDailyLimit, usageReport } = await import('../src/usage.js');

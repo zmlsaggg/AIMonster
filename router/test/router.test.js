@@ -9,6 +9,7 @@ import { startMock } from './mock-provider.js';
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'free-llm-test-'));
 process.env.FREE_LLM_HOME = HOME;
 process.env.FREE_LLM_NO_ENV_IMPORT = '1';
+process.env.FREE_LLM_NO_SUPPLEMENTAL = '1';
 process.env.HOME = HOME; // setup tests write agent configs here
 
 let mock;
