@@ -22,6 +22,10 @@ import { readJson, sendJson, HttpError, VERSION, uid } from './util.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DASHBOARD = path.join(HERE, '..', 'public', 'dashboard.html');
 const I18N_DIR = path.join(HERE, '..', 'public', 'i18n');
+const BRAND_ASSETS = new Map([
+  ['/brand/free-monster.png', { file: path.join(HERE, '..', 'public', 'brand', 'free-monster.png'), type: 'image/png' }],
+  ['/brand/favicon.svg', { file: path.join(HERE, '..', 'public', 'brand', 'favicon.svg'), type: 'image/svg+xml; charset=utf-8' }],
+]);
 /** Dashboard languages: router/public/i18n/<code>.json, each with a "_name" (native name). */
 function dashboardLangs() {
   const langs = { en: 'English' };
@@ -383,6 +387,19 @@ export async function startServer({ port, host, quiet } = {}) {
         return;
       }
       if (p === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+      const brandAsset = BRAND_ASSETS.get(p);
+      if (brandAsset && req.method === 'GET') {
+        let body;
+        try { body = fs.readFileSync(brandAsset.file); } catch { return sendJson(res, 404, { error: 'brand asset not found' }); }
+        res.writeHead(200, {
+          'content-type': brandAsset.type,
+          'content-length': body.length,
+          'cache-control': 'public, max-age=86400',
+          'x-content-type-options': 'nosniff',
+        });
+        res.end(body);
+        return;
+      }
       const lang = p.match(/^\/i18n\/([a-z]{2}(?:-[A-Z]{2})?)\.json$/);
       if (lang && req.method === 'GET') {
         let body;

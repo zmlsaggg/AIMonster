@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚡ Free-LLM Router
+# Free Monster Router
 
 **All the free AI APIs behind one address. If one is busy, the next one answers — instantly.**
 
@@ -28,7 +28,7 @@ curl -fsSL https://free-llm.com/install.sh | sh     # macOS / Linux
 
 Dozens of companies give away AI for free: Google, Groq, NVIDIA, Cloudflare, Cohere… But each free plan is **small** (a few requests per minute, a daily cap) and each one has its **own key, own address, own rules**. When a free plan runs out in the middle of your work, your tool just stops.
 
-**Free-LLM Router puts them all behind one address.** Your app talks to the router as if it were OpenAI or Anthropic. For every request, the router:
+**Free Monster Router puts them all behind one address.** Your app talks to the router as if it were OpenAI or Anthropic. For every request, the router:
 
 1. picks the best free model that is **up right now** (quality, speed, quota left);
 2. if that provider is slow, down or out of quota, **switches to the next one instantly** — your app never sees the error;
@@ -38,13 +38,13 @@ Dozens of companies give away AI for free: Google, Groq, NVIDIA, Cloudflare, Coh
  Claude Code / Codex / Cursor / your app
                   │   one address, one key
                   ▼
-        ⚡ Free-LLM Router  (on your computer)
+        🟢 Free Monster Router  (on your computer)
      ┌──────┬──────┬───────┬──────────┬─────────┐
      ▼      ▼      ▼       ▼          ▼         ▼
   Gemini  Groq  OpenRouter  NVIDIA  Cohere  …60+ more
 ```
 
-<p align="center"><img src="docs/dashboard.png" width="820" alt="Free-LLM Router playground: a coding question answered by a free model, then a second answer after the router switched provider on its own"></p>
+<p align="center"><img src="../assets/free-monster-banner.svg" width="820" alt="Free Monster — AI Router"></p>
 
 ### The big advantage
 
@@ -228,7 +228,7 @@ Then send `chain:mycode` as the model name (or `auto:mycode`, as long as no buil
 
 **Saves your free context**
 
-- Coding agents send whole build logs and test runs back as tool results. Outputs above 24 KB keep their first and last 8 KB with a clear `[… N lines trimmed by Free-LLM Router …]` marker (twice as much room for the latest turn), ANSI colour codes are removed and repeated lines collapsed. Only tool results are touched, never what you typed. Saved bytes appear in *Activity*. Turn it off or change the limit in Settings (`"trim_tool_outputs": { "enabled": false }`).
+- Coding agents send whole build logs and test runs back as tool results. Outputs above 24 KB keep their first and last 8 KB with a clear `[… N lines trimmed by Free Monster Router …]` marker (twice as much room for the latest turn), ANSI colour codes are removed and repeated lines collapsed. Only tool results are touched, never what you typed. Saved bytes appear in *Activity*. Turn it off or change the limit in Settings (`"trim_tool_outputs": { "enabled": false }`).
 - `free-llm usage` and the dashboard show tokens and requests per provider and model per day, and today's use and pace against each free tier's published daily limit.
 
 **Compatibility fixes you don't have to think about**
@@ -335,7 +335,7 @@ The router is small (plain Node.js, no dependencies, no build step) and easy to 
 
 <!--ROUTERCONTRIB:START-->
 <table>
-  <tr><td align="center" valign="top" width="14%"><a href="https://github.com/octo-patch"><img src="https://avatars.githubusercontent.com/u/266937838?v=4&s=80" width="64" height="64" alt="octo-patch"><br><sub><b>octo-patch</b></sub></a><br><sub title="MiniMax-M3.1-Flash in auto:reasoning routes, with a regression test">⚡ Router <a href="https://github.com/nejib1/Free-LLM/issues/40">#40</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/tridev-tej"><img src="https://avatars.githubusercontent.com/u/188414140?v=4&s=80" width="64" height="64" alt="tridev-tej"><br><sub><b>tridev-tej</b></sub></a><br><sub title="--json output for status, models and providers, with a CLI test">⚡ Router <a href="https://github.com/nejib1/Free-LLM/issues/43">#43</a> <a href="https://github.com/nejib1/Free-LLM/issues/45">#45</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/pvnpll"><img src="https://avatars.githubusercontent.com/u/279043762?v=4&s=80" width="64" height="64" alt="pvnpll"><br><sub><b>pvnpll</b></sub></a><br><sub title="SSH tunnel tip in doctor, status and dashboard">⚡ Router <a href="https://github.com/nejib1/Free-LLM/issues/46">#46</a> <a href="https://github.com/nejib1/Free-LLM/issues/50">#50</a></sub></td></tr>
+  <tr><td align="center" valign="top" width="14%"><a href="https://github.com/octo-patch"><img src="https://avatars.githubusercontent.com/u/266937838?v=4&s=80" width="64" height="64" alt="octo-patch"><br><sub><b>octo-patch</b></sub></a><br><sub title="MiniMax-M3.1-Flash in auto:reasoning routes, with a regression test">🟢 Router <a href="https://github.com/nejib1/Free-LLM/issues/40">#40</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/tridev-tej"><img src="https://avatars.githubusercontent.com/u/188414140?v=4&s=80" width="64" height="64" alt="tridev-tej"><br><sub><b>tridev-tej</b></sub></a><br><sub title="--json output for status, models and providers, with a CLI test">🟢 Router <a href="https://github.com/nejib1/Free-LLM/issues/43">#43</a> <a href="https://github.com/nejib1/Free-LLM/issues/45">#45</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/pvnpll"><img src="https://avatars.githubusercontent.com/u/279043762?v=4&s=80" width="64" height="64" alt="pvnpll"><br><sub><b>pvnpll</b></sub></a><br><sub title="SSH tunnel tip in doctor, status and dashboard">🟢 Router <a href="https://github.com/nejib1/Free-LLM/issues/46">#46</a> <a href="https://github.com/nejib1/Free-LLM/issues/50">#50</a></sub></td></tr>
 </table>
 <!--ROUTERCONTRIB:END-->
 
