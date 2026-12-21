@@ -28,6 +28,7 @@ test('browser app does not contain baked-in provider credentials', () => {
   assert.match(app, /sessionStorage/);
   assert.match(app, /localStorage/);
   assert.match(app, /Authorization = "Bearer "/);
+  assert.match(app, /HTTP is allowed only for localhost/);
   assert.doesNotMatch(app, /sk-[A-Za-z0-9]{20,}/);
 });
 

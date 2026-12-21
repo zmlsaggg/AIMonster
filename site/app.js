@@ -152,11 +152,21 @@
   function persistChat() {
     try { sessionStorage.setItem(SESSION, JSON.stringify(state.messages.slice(-40))); } catch (_) {}
   }
-  function endpoint(path) {
+  function validatedBase() {
     const base = baseUrl();
     if (!base) throw new Error("Add an API base URL in Settings.");
-    return base + path;
+    let parsed;
+    try { parsed = new URL(base); } catch (_) { throw new Error("Enter a valid absolute API URL."); }
+    const localHosts = ["localhost", "127.0.0.1", "[::1]"];
+    if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && localHosts.includes(parsed.hostname))) {
+      throw new Error("Use HTTPS for remote APIs; HTTP is allowed only for localhost.");
+    }
+    if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+      throw new Error("Do not put credentials, query parameters or fragments in the API URL.");
+    }
+    return base;
   }
+  function endpoint(path) { return validatedBase() + path; }
   async function responseError(response) {
     let detail = "HTTP " + response.status;
     try {
@@ -415,7 +425,7 @@
     const container = $("routerStatus");
     container.innerHTML = '<div class="empty-panel wide-empty"><strong>Checking Router…</strong><p>Requesting status from the connected Free Monster Router.</p></div>';
     try {
-      const base = baseUrl().replace(/\/v1\/?$/, "");
+      const base = validatedBase().replace(/\/v1\/?$/, "");
       if (!base) throw new Error("Connect to a Free Monster Router first.");
       const response = await fetch(base + "/admin/api/status", { headers: headers(false) });
       if (!response.ok) throw new Error(await responseError(response));
@@ -502,6 +512,7 @@
       elements.promptInput.focus();
       elements.promptInput.dispatchEvent(new Event("input"));
     }));
+    document.querySelector(".brand").addEventListener("click", (event) => { event.preventDefault(); navigate("chat"); });
     $("openSettings").addEventListener("click", () => navigate("settings"));
     $("mobileMenu").addEventListener("click", () => $("sidebar").classList.toggle("open"));
     $("providerPreset").addEventListener("change", selectPreset);
