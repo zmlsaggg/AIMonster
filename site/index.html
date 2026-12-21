@@ -11,9 +11,9 @@
 <meta name="description" content="Free Monster — one green-powered workspace for free AI models and smart routing.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=20261222-r2">
-<script defer src="navigation-runtime.js?v=20261222-r2"></script>
-<script defer src="app.js?v=20261222-r2"></script>
+<link rel="stylesheet" href="styles.css?v=20261222-r3">
+<script defer src="navigation-runtime.js?v=20261222-r3"></script>
+<script defer src="app.js?v=20261222-r3"></script>
 </head>
 <body>
 <div class="app">
@@ -33,7 +33,7 @@
   <a class="nl" href="#models" data-p="models"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span><span>Models</span><span class="count hide" id="nmodels"></span></a>
   <a class="nl" href="#activity" data-p="activity"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><span>Activity</span></a>
   <a class="nl" href="#router" data-p="router"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 12h.01M11 12h.01M15 12h.01M7 16h10M12 8V4m-4 0 4-3 4 3"/></svg></span><span>Router status</span></a>
-  <a class="nl" href="#agent" data-p="agent"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12m0-12.72-2.12 2.12m-8.48 8.48-2.12 2.12"/><circle cx="12" cy="12" r="4"/></svg></span><span>Agent</span><span class="count">Soon</span></a>
+  <a class="nl" href="#agent" data-p="agent"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12m0-12.72-2.12 2.12m-8.48 8.48-2.12 2.12"/><circle cx="12" cy="12" r="4"/></svg></span><span>Agent</span></a>
 
   <div class="navlabel">Configure</div>
   <a class="nl" href="#settings" data-p="settings"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.9z"/></svg></span><span>Settings</span></a>
@@ -108,7 +108,7 @@
       <div class="cb"><div class="grid g3">
         <button class="feature-card" data-goto="playground"><span>◉</span><b>Playground</b><small>Talk to models with streaming replies and model selection.</small><em>Open playground →</em></button>
         <button class="feature-card" data-goto="models"><span>▦</span><b>Model directory</b><small>Discover the models exposed by the endpoint you connected.</small><em>Browse models →</em></button>
-        <button class="feature-card" data-goto="agent"><span>✳</span><b>Agent workspace</b><small>OpenCode integration with isolated browser workspaces is planned.</small><em>View roadmap →</em></button>
+        <button class="feature-card" data-goto="agent"><span>✳</span><b>Agent workspace</b><small>OpenCode workspace setup and local runtime connection.</small><em>View roadmap →</em></button>
       </div></div>
     </div>
   </section>
@@ -193,18 +193,18 @@
   <section class="page" id="page-activity">
     <header class="ph"><div><h1>Activity</h1><p>Requests made from this browser session. This history is not uploaded to Free Monster.</p></div><button class="btn d" id="clearActivity">Clear activity</button></header>
     <div class="grid g4 mb">
-      <div class="card kpi"><span class="ic">↗</span><div><b id="activityTotal">0</b><span>requests</span></div></div>
-      <div class="card kpi"><span class="ic">✓</span><div><b id="activityOk">0</b><span>successful</span></div></div>
-      <div class="card kpi"><span class="ic">!</span><div><b id="activityFailed">0</b><span>failed</span></div></div>
-      <div class="card kpi"><span class="ic">⌁</span><div><b id="activityModels">0</b><span>models used</span></div></div>
+      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></span><div><b id="activityTotal">0</b><span>requests</span></div></div>
+      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><div><b id="activityOk">0</b><span>successful</span></div></div>
+      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></span><div><b id="activityFailed">0</b><span>failed</span></div></div>
+      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/></svg></span><div><b id="activityModels">0</b><span>models used</span></div></div>
     </div>
     <div class="card"><div class="ch"><div><h2>Recent requests</h2><p>Most recent activity first.</p></div></div><div class="tw"><table><thead><tr><th>Time</th><th>Model</th><th>Result</th><th>Duration</th></tr></thead><tbody id="activityList"><tr><td colspan="4"><div class="empty">No requests in this session yet.</div></td></tr></tbody></table></div></div>
   </section>
 
   <section class="page" id="page-agent">
-    <header class="ph"><div><h1>Agent workspace</h1><p>OpenCode-powered project work from the browser.</p></div><span class="chip warn">Backend required</span></header>
-    <div class="hero"><div class="in"><div><span class="live">ROADMAP / AGENT</span><h2>Give it a task.<br>Review every change.</h2><p>The planned browser agent will work in isolated project workspaces, connect to Free Monster Router, show file diffs and ask before applying sensitive actions.</p></div><div class="agent-status"><div class="chip warn">Not enabled in this static release</div><h3>Planned workflow</h3><div class="check"><span class="n">1</span><div><b>Choose a project</b><span>Upload a project archive or connect a GitHub repository.</span></div></div><div class="check"><span class="n">2</span><div><b>Describe the task</b><span>Use auto:coding or a model of your choice.</span></div></div><div class="check"><span class="n">3</span><div><b>Review the patch</b><span>Inspect changed files, logs and tests before exporting.</span></div></div></div></div></div>
-    <div class="notice mt"><b>Why isn't it running yet?</b><p>GitHub Pages is static hosting. OpenCode and shell commands need a separate backend with isolated workspaces, per-user permissions and resource limits. The interface will not fake execution until that backend exists.</p></div>
+    <header class="ph"><div><h1>Agent workspace</h1><p>Connect a local Agent runtime and manage project work from the browser.</p></div><span class="chip ac">Local runtime</span></header>
+    <div class="hero"><div class="in"><div><span class="live">AGENT / LOCAL RUNTIME</span><h2>Give it a task.<br>Review every change.</h2><p>The browser interface needs a local execution service for project files and commands. The static Pages site cannot execute terminal commands on your computer.</p></div><div class="agent-status"><div class="chip ac">Runtime setup</div><h3>Workflow</h3><div class="check"><span class="n">1</span><div><b>Choose a project</b><span>Upload a project archive or connect a GitHub repository.</span></div></div><div class="check"><span class="n">2</span><div><b>Describe the task</b><span>Use auto:coding or a model of your choice.</span></div></div><div class="check"><span class="n">3</span><div><b>Review the patch</b><span>Inspect changed files, logs and tests before exporting.</span></div></div></div></div></div>
+    <div class="notice mt"><b>Runtime requirement</b><p>GitHub Pages is static hosting. OpenCode and shell commands need a separate backend with isolated workspaces, per-user permissions and resource limits. The interface will not fake execution until that backend exists.</p></div>
   </section>
 
   <section class="page" id="page-router">
@@ -250,13 +250,20 @@
         </div>
       </div>
       <aside class="grid settings-aside">
-        <div class="card"><div class="ch"><h2>Local app backend</h2></div><div class="cb">
-          <p class="small muted">The Pages site is the interface. The Router runs on your computer and handles model discovery, chat, routing and provider keys.</p>
-          <div class="field"><code>npm run local-app</code><button class="btn s ghost copy-literal" data-copy-text="npm run local-app">Copy</button></div>
-          <p class="xs muted mt">Run this in the repository folder (Node.js 18.17+). Then open <a href="http://127.0.0.1:4000/" target="_blank" rel="noopener noreferrer">the local Router dashboard</a>, copy its API key, and paste it above.</p>
+        <div class="card local-backend-card"><div class="ch"><div><h2>Local Router backend</h2><p>Check, install and connect the app running on this computer.</p></div><span class="chip" id="localBackendBadge">Not checked</span></div><div class="cb">
+          <p class="small muted">Free Monster on GitHub Pages cannot start software on your computer. This button checks whether the local Router is already running and shows the exact install/start command if it is missing.</p>
+          <button class="btn p" id="enableLocalBackend" type="button">Check and connect local backend</button>
+          <div class="result hide" id="localBackendResult" role="status" aria-live="polite"></div>
+          <div class="local-backend-guide hide" id="localBackendGuide">
+            <h3 id="localGuideTitle">Install Free Monster Router</h3>
+            <ol class="setup-steps"><li>Copy the install command for your operating system and run it in a terminal.</li><li>Start the Router with the second command.</li><li>Open the local dashboard, copy its API key, paste it into the API key field above, then press <b>Test connection</b>.</li></ol>
+            <span class="label">Install command</span><div class="field"><code id="localInstallCommand"></code><button class="btn s ghost" id="copyLocalInstall" type="button">Copy</button></div>
+            <span class="label mt">Start command</span><div class="field"><code id="localStartCommand">free-llm start --host 127.0.0.1 --open</code><button class="btn s ghost" id="copyLocalStart" type="button">Copy</button></div>
+            <p class="xs muted mt">Alternative if you already cloned this repository: <code>npm run local-app</code> (requires Node.js 18.17+ and running from the repository folder).</p>
+            <a class="btn mt" href="http://127.0.0.1:4000/" target="_blank" rel="noopener noreferrer">Open local Router dashboard ↗</a>
+          </div>
           <div class="field mt"><code>http://127.0.0.1:4000/v1</code><button class="btn s ghost copy-literal" data-copy-text="http://127.0.0.1:4000/v1">Copy</button></div>
-          <button class="btn p mt" data-preset="router">Use local backend</button>
-          <p class="xs muted mt">On first connection Chrome may ask permission to access your local network. The browser sends API calls to 127.0.0.1, not to GitHub Pages.</p>
+          <p class="xs muted mt">The website contacts 127.0.0.1 directly. Your browser may ask permission for local-network access.</p>
         </div></div>
         <div class="card"><div class="ch"><h2>Using a provider directly?</h2></div><div class="cb"><p class="small muted">Choose a preset or enter a custom OpenAI-compatible endpoint. Load its models before sending a chat request.</p><button class="btn mt" data-goto="providers">Browse free providers →</button></div></div>
         <div class="notice"><b>Security</b><p>Never use a private API key on a shared device. Remote API URLs must use HTTPS. The website has no secret vault and does not proxy your requests.</p></div>
