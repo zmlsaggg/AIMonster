@@ -1,6 +1,6 @@
 <div align="center">
 
-# Free Monster Router
+# AI Monster Router
 
 **All the free AI APIs behind one address. If one is busy, the next one answers — instantly.**
 
@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/inst
 
 Dozens of companies give away AI for free: Google, Groq, NVIDIA, Cloudflare, Cohere… But each free plan is **small** (a few requests per minute, a daily cap) and each one has its **own key, own address, own rules**. When a free plan runs out in the middle of your work, your tool just stops.
 
-**Free Monster Router puts them all behind one address.** Your app talks to the router as if it were OpenAI or Anthropic. For every request, the router:
+**AI Monster Router puts them all behind one address.** Your app talks to the router as if it were OpenAI or Anthropic. For every request, the router:
 
 1. picks the best free model that is **up right now** (quality, speed, quota left);
 2. if that provider is slow, down or out of quota, **switches to the next one instantly** — your app never sees the error;
@@ -38,13 +38,13 @@ Dozens of companies give away AI for free: Google, Groq, NVIDIA, Cloudflare, Coh
  Claude Code / Codex / Cursor / your app
                   │   one address, one key
                   ▼
-        🟢 Free Monster Router  (on your computer)
+        🟢 AI Monster Router  (on your computer)
      ┌──────┬──────┬───────┬──────────┬─────────┐
      ▼      ▼      ▼       ▼          ▼         ▼
   Gemini  Groq  OpenRouter  NVIDIA  Cohere  …60+ more
 ```
 
-<p align="center"><img src="../assets/free-monster-banner.svg" width="820" alt="Free Monster — AI Router"></p>
+<p align="center"><img src="../assets/free-monster-banner.svg" width="820" alt="AI Monster — AI Router"></p>
 
 ### The big advantage
 
@@ -228,7 +228,7 @@ Then send `chain:mycode` as the model name (or `auto:mycode`, as long as no buil
 
 **Saves your free context**
 
-- Coding agents send whole build logs and test runs back as tool results. Outputs above 24 KB keep their first and last 8 KB with a clear `[… N lines trimmed by Free Monster Router …]` marker (twice as much room for the latest turn), ANSI colour codes are removed and repeated lines collapsed. Only tool results are touched, never what you typed. Saved bytes appear in *Activity*. Turn it off or change the limit in Settings (`"trim_tool_outputs": { "enabled": false }`).
+- Coding agents send whole build logs and test runs back as tool results. Outputs above 24 KB keep their first and last 8 KB with a clear `[… N lines trimmed by AI Monster Router …]` marker (twice as much room for the latest turn), ANSI colour codes are removed and repeated lines collapsed. Only tool results are touched, never what you typed. Saved bytes appear in *Activity*. Turn it off or change the limit in Settings (`"trim_tool_outputs": { "enabled": false }`).
 - `free-llm usage` and the dashboard show tokens and requests per provider and model per day, and today's use and pace against each free tier's published daily limit.
 
 **Compatibility fixes you don't have to think about**
