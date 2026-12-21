@@ -121,6 +121,7 @@ function readFileJson(file) {
 }
 
 function cachedSupplementals() {
+  if (process.env.FREE_LLM_NO_SUPPLEMENTAL === '1') return { local: null, poolText: '', freeLlmApi: null };
   const local = readFileJson(LOCAL_CATALOG);
   let poolText = '';
   try {
@@ -140,6 +141,10 @@ function cachedSupplementals() {
 
 async function refreshSupplementals(cfg) {
   const fallback = cachedSupplementals();
+  if (process.env.FREE_LLM_NO_SUPPLEMENTAL === '1') {
+    supplementalStatus = { local: 'disabled', freellmpool: 'disabled', freellmapi: 'disabled', errors: [] };
+    return fallback;
+  }
   const status = {
     local: fallback.local ? 'bundled' : 'missing',
     freellmpool: fallback.poolText ? 'cache' : 'unavailable',
