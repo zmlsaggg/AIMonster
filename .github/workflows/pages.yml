@@ -1,4 +1,4 @@
-name: Deploy Free Monster website
+name: Deploy AI Monster website
 
 on:
   push:
