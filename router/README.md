@@ -81,22 +81,22 @@ The router asks for your API keys, so here is exactly what happens to them:
 ### 1 · Install and run
 
 ```bash
-npx github:nejib1/Free-LLM          # try it now
+npx github:zmlsaggg/FreeAIMonster          # try it now
 # or install the `free-llm` command permanently:
-npm install -g github:nejib1/Free-LLM
+npm install -g github:zmlsaggg/FreeAIMonster
 ```
 
 <details><summary>Other ways: one-line installer, Docker, Windows</summary>
 
 ```bash
 # macOS / Linux one-liner (no sudo; brings its own Node.js when you have none)
-curl -fsSL https://free-llm.com/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.sh | sh
 
 # Windows (PowerShell)
-irm https://free-llm.com/install.ps1 | iex
+irm https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.ps1 | iex
 
 # Docker
-docker build -t free-llm https://github.com/nejib1/Free-LLM.git
+docker build -t free-llm https://github.com/zmlsaggg/FreeAIMonster.git
 docker run -d --name free-llm -p 4000:4000 -v free-llm:/data free-llm
 docker logs free-llm      # shows your router key
 ```
