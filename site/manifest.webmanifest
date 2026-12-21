@@ -1,0 +1,13 @@
+{
+  "name": "Free Monster AI Workspace",
+  "short_name": "Free Monster",
+  "description": "Chat with AI models through your own provider connections.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080c09",
+  "theme_color": "#080c09",
+  "icons": [
+    { "src": "assets/free-monster.png", "sizes": "any", "type": "image/png" }
+  ]
+}
