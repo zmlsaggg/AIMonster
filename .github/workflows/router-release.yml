@@ -1,0 +1,66 @@
+name: Publish Free Monster Router release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "router/**"
+      - "package.json"
+      - "LICENSE"
+      - "CHANGELOG.md"
+      - "THIRD_PARTY_NOTICES.md"
+      - ".github/workflows/router-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: free-monster-router-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test Router
+        run: npm test
+
+      - name: Build release archive
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          npm pack --pack-destination dist
+          VERSION="$(node -p "require('./package.json').version")"
+          ARCHIVE="free-llm-${VERSION}.tgz"
+          test -f "dist/${ARCHIVE}"
+          cp "dist/${ARCHIVE}" dist/free-llm.tgz
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "archive=${ARCHIVE}" >> "$GITHUB_OUTPUT"
+          tar -tzf dist/free-llm.tgz | grep -q '^package/router/bin/free-llm.js$'
+          tar -tzf dist/free-llm.tgz | grep -q '^package/router/src/server.js$'
+
+      - name: Publish latest GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: router-v${{ steps.package.outputs.version }}-${{ github.run_number }}
+          name: Free Monster Router ${{ steps.package.outputs.version }} (build ${{ github.run_number }})
+          body: |
+            Automated Free Monster Router build from the `main` branch of [zmlsaggg/FreeAIMonster](https://github.com/zmlsaggg/FreeAIMonster).
+
+            Installers download this archive from this repository's latest release.
+          files: |
+            dist/free-llm.tgz
+            dist/${{ steps.package.outputs.archive }}
+          make_latest: true
+          generate_release_notes: true
