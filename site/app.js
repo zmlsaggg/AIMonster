@@ -467,7 +467,10 @@
     el.preset.value="router";selectPreset();
     const guide=$("localBackendGuide"),result=$("localBackendResult"),badge=$("localBackendBadge"),button=$("enableLocalBackend");
     const isWindows=/Windows/i.test(navigator.userAgent||navigator.platform||"");
-    const install=isWindows?"irm https://free-llm.com/install.ps1 | iex":"curl -fsSL https://free-llm.com/install.sh | sh";
+    const platform=String(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent||"");
+    const install=/Windows/i.test(platform)
+      ?"irm https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.ps1 | iex"
+      :"curl -fsSL https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.sh | sh";
     $("localInstallCommand").textContent=install;
     guide.classList.remove("hide");
     $("localGuideTitle").textContent="Install and start Free Monster Router";
