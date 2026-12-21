@@ -14,19 +14,43 @@
     "router/catalog.snapshot.json",
     "router/README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "router/catalog.local.json",
+    "router/UPSTREAM_SOURCES.md",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "engines": {
     "node": ">=18.17"
   },
   "scripts": {
     "start": "node router/bin/free-llm.js start",
-    "test": "node --test router/test/router.test.js router/test/features.test.js router/test/filters.test.js router/test/completion.test.js router/test/i18n.test.js router/test/limits.test.js"
+    "test": "node --test router/test/router.test.js router/test/features.test.js router/test/filters.test.js router/test/completion.test.js router/test/i18n.test.js router/test/limits.test.js router/test/catalog-sources.test.js router/test/quota.test.js router/test/upstream-quirks.test.js"
   },
-  "keywords": ["llm", "free", "openai", "anthropic", "router", "gateway", "proxy", "claude-code", "codex", "cursor", "groq", "gemini", "openrouter", "failover", "free-llm-api"],
+  "keywords": [
+    "llm",
+    "free",
+    "openai",
+    "anthropic",
+    "router",
+    "gateway",
+    "proxy",
+    "claude-code",
+    "codex",
+    "cursor",
+    "groq",
+    "gemini",
+    "openrouter",
+    "failover",
+    "free-llm-api"
+  ],
   "homepage": "https://free-llm.com/router",
-  "repository": { "type": "git", "url": "git+https://github.com/nejib1/Free-LLM.git" },
-  "bugs": { "url": "https://github.com/nejib1/Free-LLM/issues" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nejib1/Free-LLM.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nejib1/Free-LLM/issues"
+  },
   "author": "Free-LLM (https://free-llm.com)",
   "license": "MIT"
 }

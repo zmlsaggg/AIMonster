@@ -20,6 +20,7 @@ export const PROFILES = {
   'auto:vision': 'Only models that read images',
   'auto:reasoning': 'Reasoning / thinking models first',
   'auto:spread': 'Spread load across providers to stretch free quotas',
+  'auto:quota': 'Prefer routes with the most remaining free-tier quota',
   'auto:fusion': 'Ask 3 different models, then merge the best answer (no tools)',
 };
 
@@ -239,6 +240,33 @@ function speedScore(h) {
   return 1 / (1 + ms / 1500);
 }
 
+function quotaHeadroom(t) {
+  const observed = st.keyRate(t.provider.slug, t.key.id)?.rl;
+  const now = Date.now();
+  if (observed && Number.isFinite(observed.seen_at) && now - observed.seen_at <= 5 * 60e3) {
+    const headroom = [];
+    if (Number.isFinite(observed.remaining_requests)) {
+      const cap = observed.limit_requests > 0 ? observed.limit_requests : Math.max(50, observed.remaining_requests);
+      headroom.push(Math.max(0, Math.min(1, observed.remaining_requests / cap)));
+    }
+    if (Number.isFinite(observed.remaining_tokens) && observed.limit_tokens > 0) {
+      headroom.push(Math.max(0, Math.min(1, observed.remaining_tokens / observed.limit_tokens)));
+    }
+    if (headroom.length) return Math.min(...headroom);
+  }
+  const staticHeadroom = [];
+  if (t.model.rpd > 0) {
+    staticHeadroom.push(1 - st.usageToday(t.provider.slug, t.model.id) / t.model.rpd);
+  }
+  if (t.model.tpd > 0) {
+    staticHeadroom.push(1 - st.tokensToday(t.provider.slug, t.model.id) / t.model.tpd);
+  }
+  if (staticHeadroom.length) return Math.max(0, Math.min(1, ...staticHeadroom));
+  // With no published/provider-reported limit, prefer a route that this router
+  // has used less today, but do not treat it as having an unlimited quota.
+  return 1 / (1 + st.usageToday(t.provider.slug, t.model.id) / 50);
+}
+
 function score(t, profile, strategy, req) {
   const h = st.health(t.provider.slug, t.model.id, t.key.id);
   const r = h.reliability;
@@ -254,6 +282,7 @@ function score(t, profile, strategy, req) {
     case 'reasoning': s = (m.reasoning ? 40 : 0) + m.quality * r * r; break;
     case 'vision': s = (m.vision ? 50 : -100) + m.quality * r * r; break;
     case 'spread': s = (m.quality * r * r) / (1 + st.usageToday(t.provider.slug, m.id) / 40); break;
+    case 'quota': s = m.quality * r * r * (0.6 + 0.4 * sp) * (0.2 + 0.8 * quotaHeadroom(t)); break;
     default: s = m.quality * r * r * (0.6 + 0.4 * sp); // balanced
   }
   if (t.key.anonymous) s *= 0.45; // guest access: slower, stricter limits — keyed providers first
@@ -263,7 +292,7 @@ function score(t, profile, strategy, req) {
   return s;
 }
 
-function rank(targets, plan, cfg, req) {
+export function rankTargets(targets, plan, cfg, req) {
   const profile = plan.profile || 'auto';
   const chainName = profile.startsWith('auto:') ? profile.slice(5) : null;
   const chain = (chainName && cfg.profiles?.[chainName]) || (profile === 'auto' && cfg.strategy === 'order' ? cfg.chain : null);
@@ -435,13 +464,13 @@ export async function* runChat(cfg, req, ctx = {}) {
   let ordered = [];
   if (plan.exact) {
     const exactIds = new Set(plan.exact.map((t) => t.id));
-    ordered = rank(list.filter((t) => exactIds.has(t.id)), { profile: 'auto:fast' }, cfg, req);
+    ordered = rankTargets(list.filter((t) => exactIds.has(t.id)), { profile: 'auto:fast' }, cfg, req);
   } else if (plan.chain) {
     ordered = chainOrder(plan.chainModels, list, req);
   }
   if (plan.profile && !(plan.pinned && !cfg.fallback_to_auto)) {
     const seen = new Set(ordered.map((t) => t.id));
-    ordered = ordered.concat(rank(list.filter((t) => !seen.has(t.id)), plan, cfg, req));
+    ordered = ordered.concat(rankTargets(list.filter((t) => !seen.has(t.id)), plan, cfg, req));
   }
   const stickyId = st.getSticky(req._sticky);
   if (stickyId) {
@@ -656,7 +685,7 @@ export async function collect(gen) {
 
 async function* runFusion(cfg, req, ctx, all, log, started) {
   const { list } = eligible(all, req);
-  const ranked = rank(list, { profile: 'auto:smart' }, cfg, req);
+  const ranked = rankTargets(list, { profile: 'auto:smart' }, cfg, req);
   // 3 drafts from different providers and different model families.
   const picks = [];
   const fam = (t) => t.model.key.split('-').slice(0, 2).join('-');

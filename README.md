@@ -1,621 +1,342 @@
-<h1 align="center">Free-LLM — Every Free LLM API in One Place</h1>
-<!--STATS:START-->
-  <p align="center"><strong>500+ free LLM models from 89 free API providers</strong> — find, compare &amp; configure free models in seconds, plus 9 local/self-hosted tools for unlimited private use.</p>
-<!--STATS:END-->
+<div align="center">
 
-<p align="center">
-  <a href="https://free-llm.com" target="_blank" rel="noopener"><strong>🌐 Live directory: free-llm.com</strong></a> ·
-  <a href="https://free-llm.com/models" target="_blank" rel="noopener">Free models</a> ·
-  <a href="https://free-llm.com/router" target="_blank" rel="noopener">⚡ Router</a> ·
-  <a href="https://free-llm.com/integrations" target="_blank" rel="noopener">Integrations</a> ·
-  <a href="https://free-llm.com/guides" target="_blank" rel="noopener">Guides</a> ·
-  <a href="https://free-llm.com/changelog" target="_blank" rel="noopener">Changelog</a> ·
-  <a href="https://free-llm.com/submit" target="_blank" rel="noopener">Submit a provider</a>
-</p>
+# ⚡ Free-LLM Router
 
-<p align="center">
-  <a href="https://free-llm.com" target="_blank" rel="noopener"><img alt="Website" src="https://img.shields.io/badge/Website-free--llm.com-blue?style=for-the-badge" /></a>
-  <a href="https://github.com/nejib1/Free-LLM/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/nejib1/Free-LLM?style=for-the-badge&color=f5b301" /></a>
-  <a href="https://github.com/nejib1/Free-LLM/commits/main"><img alt="Data updated" src="https://img.shields.io/github/last-commit/nejib1/Free-LLM?style=for-the-badge&label=data%20updated&color=2ea44f" /></a>
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" /></a>
-</p>
+**All the free AI APIs behind one address. If one is busy, the next one answers — instantly.**
 
-<p align="center">
-  🌐 <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a>
-</p>
+Use Claude Code, Codex, Cursor, OpenCode, Aider, Open WebUI or your own code on **free** models from Google Gemini, Groq, OpenRouter, NVIDIA, Cloudflare, Cohere and 60+ other providers — without juggling keys, limits and errors.
 
-Free LLM APIs come and go every week: a model is retired, a free tier starts asking for a card, a trial quietly ends. This repository tracks all of it. Every table below is **rebuilt every night from the [free-llm.com](https://free-llm.com) database**, where each provider is checked against its own pricing page, docs or public model list. What you read here is what works today.
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../LICENSE)
+![Node 18+](https://img.shields.io/badge/node-18%2B-brightgreen)
+![Zero dependencies](https://img.shields.io/badge/dependencies-0-blue)
+[![Live catalog](https://img.shields.io/badge/catalog-free--llm.com-orange)](https://free-llm.com)
 
-- 🔎 **Find**: which providers give free access, to which models, with what limits
-- 💳 **Know the catch**: every entry says whether you need a card, a phone number, an email, or nothing at all
-- ⚡ **Use it**: base URLs, ready-to-run code for each provider, and setups for Claude Code, Codex, Cursor and OpenCode
-- 🔁 **Never hit a wall**: the [Free-LLM Router](#-free-llm-router-many-small-free-plans-one-big-one) stacks all your free keys behind one address
-- 🤖 **Plug it into your stack**: [starters for 15 frameworks](code-examples/frameworks/) (LangChain, CrewAI, Vercel AI SDK, n8n…), an [Agent Skill](skills/free-llm-apis/SKILL.md) for Claude and other agents, and the [whole dataset as JSON](data/providers.json)
-- 🧩 **Build on it**: [10 free AI apps](apps/), one short file each (chat with a PDF, web research agent, Telegram bot, code review, YouTube summarizer, voice notes…)
-- 📡 **Check it works today**: every provider is tested daily, see [STATUS.md](STATUS.md) or [free-llm.com/status](https://free-llm.com/status)
+</div>
 
-> ⭐ **If this list saves you time, star the repo.** It is how other developers find it, and it keeps the list maintained.
-
-<details>
-<summary><strong>Contents</strong></summary>
-
-- [🚀 Start here: the best free picks right now](#-start-here-the-best-free-picks-right-now)
-- [🧠 Free models available from the most providers](#-free-models-available-from-the-most-providers)
-- [📰 What changed recently](#-what-changed-recently)
-- [⚡ Free-LLM Router: many small free plans, one big one](#-free-llm-router-many-small-free-plans-one-big-one)
-- [Quick start: first request in 30 seconds](#quick-start-first-request-in-30-seconds)
-- [Coding assistants on free models](#coding-assistants-on-free-models)
-- [Provider directory](#provider-directory)
-- [Quick reference: base URLs and API keys](#quick-reference-base-urls-and-api-keys)
-- [How this list stays accurate](#how-this-list-stays-accurate)
-- [FAQ](#faq)
-- [Guides](#guides)
-- [Code examples](#code-examples)
-- [🤖 For AI agents and apps: Agent Skill and JSON feed](#-for-ai-agents-and-apps-agent-skill-and-json-feed)
-- [Contributing](#contributing)
-- [🙌 Contributors](#-contributors)
-- [Links and support](#links-and-support)
-
-</details>
-
----
-
-## 🚀 Start here: the best free picks right now
-
-Not sure where to begin? One good option for each common need. The rows come from live data: if a provider stops being free, the next best one takes its place on the next nightly sync.
-
-<!--TOPPICKS:START-->
-| If you want… | Use | Free limits | Free models |
-|:---|:---|:---|:---|
-| Best all-rounder (long context, images) | **[Google AI Studio](https://free-llm.com/provider/google-ai-studio)**<br><sub>🟢 No card</sub> | ⏱️ Varies by model (per-model limits are now shown only inside AI Studio)<br>📅 Varies by model (shown in AI Studio). Free: Gemini 4 Hydrogen, Gemini…<br><sub>[details →](https://free-llm.com/provider/google-ai-studio)</sub> | Gemini 3.8 Flash, Gemini 3 Flash Preview, Gemini 3.1 Flash-Lite |
-| Fastest responses | **[Groq](https://free-llm.com/provider/groq-cloud)**<br><sub>🟢 No card</sub> | ⏱️ 30 RPM; 8K TPM on most chat models (varies by model)<br>📅 1,000 requests/day and 200K tokens/day on gpt-oss / Qwen (varies by m…<br><sub>[details →](https://free-llm.com/provider/groq-cloud)</sub> | GPT-OSS 120B, Qwen3.8 27B, GPT-OSS 20B |
-| Many free models behind one key | **[OpenRouter](https://free-llm.com/provider/openrouter)**<br><sub>🟢 No card</sub> | ⏱️ 20 requests/minute<br>📅 50 requests/day (up to 1000 with $10 topup) | Gemma 4 31B IT, Gemma 4 26B A4B IT, Nemotron 3.5 Super VL |
-| Large open models (GLM, Mistral Large, Nemotron) | **[NVIDIA NIM](https://free-llm.com/provider/nvidia-nim)**<br><sub>📱 Phone check</sub> | ⏱️ ~40 RPM (varies per model, not published) | GLM-5.3 Flash, Gemma 4 31B IT, MiniMax M3.1 Flash |
-| Try it with no account at all | **[Kilo AI Gateway](https://free-llm.com/provider/kilo-gateway)**<br><sub>🟢 No card</sub> | ⏱️ 200 requests/hour per IP on free models (anonymous use allowed)<br>📅 Default free models only | Nemotron 3.5 Super VL, Nemotron 3 Ultra 550B A55B, Nemotron 3.5 Lightning |
-| Claude Code (native Anthropic endpoint) | **[Z.AI (GLM)](https://free-llm.com/provider/z-ai)**<br><sub>✉️ Email sign-up</sub> | ⏱️ ~1 request/second (Flash models)<br>📅 ~1,000 requests/day (Flash tier) | GLM-4.6V-Flash (vision), GLM-4.5-Flash, GLM-4.7-Flash |
-| Text, image and speech models in one free plan | **[Cloudflare Workers AI](https://free-llm.com/provider/cloudflare-workers-ai)**<br><sub>🟢 No card</sub> | ⏱️ Varies by model<br>📅 10,000 neurons/day | GPT OSS 120B, Qwen3.8 27B, Gemma 4 26B A4B |
-| Hosted in the EU | **[OVH AI Endpoints](https://free-llm.com/provider/ovh-ai)**<br><sub>✉️ Email sign-up</sub> | ⏱️ 2 RPM per IP per model (anonymous, free); 400 RPM with a key (pay-as-…<br><sub>[details →](https://free-llm.com/provider/ovh-ai)</sub> | GPT OSS 120B, Qwen3.8 27B, Gemma 4 26B A4B |
-| Unlimited and private (runs on your computer) | **[Ollama](https://free-llm.com/provider/ollama)**<br><sub>🟢 No card</sub> | No limits: your hardware is the limit | GPT-OSS 120B, Qwen3.8 27B, GPT-OSS 20B |
-<!--TOPPICKS:END-->
-
-**Sign-up legend:** 🟢 no card · ✉️ email sign-up · 📱 phone verification
-
----
-
-## 🧠 Free models available from the most providers
-
-The same open model is often free at several providers. If one of them rate-limits you or drops the model, switch to another with the same model ID family. 🟢 = no card needed there.
-
-<!--TOPMODELS:START-->
-| Model | Free on | Where to start | Context |
-|:---|:---|:---|:---|
-| **[GPT-OSS 120B](https://free-llm.com/free-models/gpt-oss-120b)** | 17 providers | [Groq](https://free-llm.com/provider/groq-cloud) 🟢 · [Cloudflare Workers AI](https://free-llm.com/provider/cloudflare-workers-ai) 🟢 · [Inferbase](https://free-llm.com/provider/inferbase) 🟢<br><sub>[all 17 →](https://free-llm.com/free-models/gpt-oss-120b)</sub> | 131K |
-| **[GLM 5.3 Flash](https://free-llm.com/free-models/glm-5.3-flash)** | 15 providers | [OrcaRouter](https://free-llm.com/provider/orcarouter) 🟢 · [Pollinations.ai](https://free-llm.com/provider/pollinations-ai) 🟢 · [NVIDIA NIM](https://free-llm.com/provider/nvidia-nim)<br><sub>[all 15 →](https://free-llm.com/free-models/glm-5.3-flash)</sub> | 1M |
-| **[DeepSeek V4.1 Flash](https://free-llm.com/free-models/deepseek-v4.1-flash)** | 13 providers | [OrcaRouter](https://free-llm.com/provider/orcarouter) 🟢 · [ModelScope](https://free-llm.com/provider/modelscope) · [Zro (MoonMath)](https://free-llm.com/provider/zro)<br><sub>[all 13 →](https://free-llm.com/free-models/deepseek-v4.1-flash)</sub> | 1M |
-| **[Qwen3.8 27B](https://free-llm.com/free-models/qwen3.8-27b)** | 12 providers | [Groq](https://free-llm.com/provider/groq-cloud) 🟢 · [Cloudflare Workers AI](https://free-llm.com/provider/cloudflare-workers-ai) 🟢 · [OVH AI Endpoints](https://free-llm.com/provider/ovh-ai)<br><sub>[all 12 →](https://free-llm.com/free-models/qwen3.8-27b)</sub> | 131K |
-| **[Gemma 4 31B IT](https://free-llm.com/free-models/gemma-4-31b)** | 11 providers | [OpenRouter](https://free-llm.com/provider/openrouter) 🟢 · [Google AI Studio](https://free-llm.com/provider/google-ai-studio) 🟢 · [Requesty](https://free-llm.com/provider/requesty) 🟢<br><sub>[all 11 →](https://free-llm.com/free-models/gemma-4-31b)</sub> | 262K |
-| **[Gemma 4 26B A4B IT](https://free-llm.com/free-models/gemma-4-26b)** | 9 providers | [OpenRouter](https://free-llm.com/provider/openrouter) 🟢 · [Google AI Studio](https://free-llm.com/provider/google-ai-studio) 🟢 · [Cloudflare Workers AI](https://free-llm.com/provider/cloudflare-workers-ai) 🟢<br><sub>[all 9 →](https://free-llm.com/free-models/gemma-4-26b)</sub> | 262K |
-| **[GLM 4.7 Flash](https://free-llm.com/free-models/glm-4.7-flash)** | 8 providers | [Cloudflare Workers AI](https://free-llm.com/provider/cloudflare-workers-ai) 🟢 · [Z.AI (GLM)](https://free-llm.com/provider/z-ai) · [ModelScope](https://free-llm.com/provider/modelscope)<br><sub>[all 8 →](https://free-llm.com/free-models/glm-4.7-flash)</sub> | 131K |
-| **[GLM 5.3](https://free-llm.com/free-models/glm-5.3)** | 7 providers | [LLMTR](https://free-llm.com/provider/llmtr) · [Baseten](https://free-llm.com/provider/baseten) 🟢 · [BF16](https://free-llm.com/provider/bf16) 🟢<br><sub>[all 7 →](https://free-llm.com/free-models/glm-5.3)</sub> | 512K |
-| **[DeepSeek V4 Flash](https://free-llm.com/free-models/deepseek-v4-flash)** | 6 providers | [OrcaRouter](https://free-llm.com/provider/orcarouter) 🟢 · [Pollinations.ai](https://free-llm.com/provider/pollinations-ai) 🟢 · [Inferbase](https://free-llm.com/provider/inferbase) 🟢<br><sub>[all 6 →](https://free-llm.com/free-models/deepseek-v4-flash)</sub> | 1M |
-| **[GPT-OSS 20B](https://free-llm.com/free-models/gpt-oss-20b)** | 6 providers | [Groq](https://free-llm.com/provider/groq-cloud) 🟢 · [Cloudflare Workers AI](https://free-llm.com/provider/cloudflare-workers-ai) 🟢 · [Pollinations.ai](https://free-llm.com/provider/pollinations-ai) 🟢<br><sub>[all 6 →](https://free-llm.com/free-models/gpt-oss-20b)</sub> | 131K |
-| **[Llama 3.3 70B Instruct](https://free-llm.com/free-models/llama-3.3-70b)** | 6 providers | [Cloudflare Workers AI](https://free-llm.com/provider/cloudflare-workers-ai) 🟢 · [OVH AI Endpoints](https://free-llm.com/provider/ovh-ai) · [Vercel AI Gateway](https://free-llm.com/provider/vercel-ai-gateway)<br><sub>[all 6 →](https://free-llm.com/free-models/llama-3.3-70b)</sub> | 24K |
-| **[DeepSeek V4 Flash 0731](https://free-llm.com/free-models/deepseek-v4-flash-0731)** | 5 providers | [ModelScope](https://free-llm.com/provider/modelscope) · [BazaarLink](https://free-llm.com/provider/bazaarlink) · [Gonka Broker](https://free-llm.com/provider/gonka-broker)<br><sub>[all 5 →](https://free-llm.com/free-models/deepseek-v4-flash-0731)</sub> | — |
-<!--TOPMODELS:END-->
-
-**→ All free models, searchable by name, context and vision: [free-llm.com/models](https://free-llm.com/models)**
-
----
-
-## 📰 What changed recently
-
-<!--WHATSNEW:START-->
-- `2026-12-20` ⛔ **[Inception Labs](https://free-llm.com/provider/inception-labs)** — free tier ended
-- `2026-12-20` ⛔ **[Hyperbolic](https://free-llm.com/provider/hyperbolic)** — free tier ended
-- `2026-12-20` 🆕 **[Hackrouter](https://free-llm.com/provider/hackrouter)** — new free provider
-- `2026-12-19` 🆕 **[Poixe AI](https://free-llm.com/provider/poixe-aipoixe-ai)** — new free provider
-- `2026-12-19` ➕ **[Google AI Studio](https://free-llm.com/provider/google-ai-studio)** — free models added: Gemini Helium
-- `2026-12-18` ➕ **[Inferaft](https://free-llm.com/provider/inferaft)** — free models added: DeepSeek V4.1 Flash
-- `2026-12-17` ➕ **[Inpherio](https://free-llm.com/provider/inpherio)** — free models added: gemma4:e4b
-- `2026-12-14` 🆕 **[GrexLabs](https://free-llm.com/provider/grexlabs)** — new free provider
-- `2026-12-11` 🆕 **[Inola](https://free-llm.com/provider/inola)** — new free provider
-- `2026-12-11` 🆕 **[Architect Inference](https://free-llm.com/provider/architect-inference)** — new free provider
-- `2026-12-11` ➖ **[Runcrate (free inference)](https://free-llm.com/provider/runcrate)** — no longer free: GLM 5.3 Flash, DeepSeek V4.1 Flash
-- `2026-12-10` 🆕 **[Vaaya](https://free-llm.com/provider/vaaya)** — new free provider
-
-**→ Full history: [FREE-TIER-CHANGELOG.md](FREE-TIER-CHANGELOG.md) · [free-llm.com/changelog](https://free-llm.com/changelog) · [RSS](https://free-llm.com/changelog-feed)**
-<!--WHATSNEW:END-->
-
----
-
-## ⚡ Free-LLM Router: many small free plans, one big one
-
-Every provider above gives a *small* free plan, each with its own key and limits. The router stacks them: your app or coding agent talks to **one** OpenAI- and Anthropic-compatible address on your computer, and every request goes to a free model that is up right now. When one provider is busy or out of quota, the next one answers.
-
+```powershell
+irm https://free-llm.com/install.ps1 | iex          # Windows (PowerShell)
+```
 ```bash
-irm https://free-llm.com/install.ps1 | iex        # Windows (PowerShell)
-curl -fsSL https://free-llm.com/install.sh | sh    # macOS / Linux
-# no Node.js to set up, no admin rights; with Node.js 18+: npm install -g github:nejib1/Free-LLM
-free-llm                                # guided setup, then open http://localhost:4000
-free-llm setup claude                   # Claude Code on free models (also: codex, opencode, aider)
+curl -fsSL https://free-llm.com/install.sh | sh     # macOS / Linux
 ```
 
-<p align="center"><a href="router/README.md"><img src="router/docs/dashboard.png" width="760" alt="Free-LLM Router dashboard"></a></p>
-
-- **Nothing to sign up for to try it**: no account, no credit card, and while a provider answers without an account (shown on [free-llm.com/router](https://free-llm.com/router)) it works with no API key at all. Free keys only make it faster.
-- **One address, every free key**: OpenAI, Anthropic Messages, Codex Responses, Ollama and MCP APIs
-- **Self-updating**: the provider list follows free-llm.com the same day, so dead offers drop out on their own
-- **Local and private**: runs on your machine, keys are stored encrypted and only ever sent to their own provider, no account, no telemetry, zero dependencies
-
-**→ [How it works](router/README.md)** · [free-llm.com/router](https://free-llm.com/router) · [Release notes](CHANGELOG.md)
+<sub>That's the whole install: no admin rights, and no Node.js to set up (the installer brings a private copy when you have none). It shows a first answer from a free model before asking for anything, then the router runs at <code>http://localhost:4000</code>. Already have Node.js 18+? <code>npx github:nejib1/Free-LLM</code> works too.</sub>
 
 ---
 
-## Quick start: first request in 30 seconds
+## The idea, in plain words
 
-Most providers expose an **OpenAI-compatible endpoint**, so any SDK or tool that takes a base URL and an API key works: swap those two values and keep your code. The example uses Groq (no card, about 30 requests a minute and 1,000 a day); [get a key](https://console.groq.com/keys) first.
+Dozens of companies give away AI for free: Google, Groq, NVIDIA, Cloudflare, Cohere… But each free plan is **small** (a few requests per minute, a daily cap) and each one has its **own key, own address, own rules**. When a free plan runs out in the middle of your work, your tool just stops.
 
-<details open>
-<summary><strong>Python</strong></summary>
+**Free-LLM Router puts them all behind one address.** Your app talks to the router as if it were OpenAI or Anthropic. For every request, the router:
+
+1. picks the best free model that is **up right now** (quality, speed, quota left);
+2. if that provider is slow, down or out of quota, **switches to the next one instantly** — your app never sees the error;
+3. learns from every answer (speed, failures, rate limits), so it gets smarter the more you use it.
+
+```
+ Claude Code / Codex / Cursor / your app
+                  │   one address, one key
+                  ▼
+        ⚡ Free-LLM Router  (on your computer)
+     ┌──────┬──────┬───────┬──────────┬─────────┐
+     ▼      ▼      ▼       ▼          ▼         ▼
+  Gemini  Groq  OpenRouter  NVIDIA  Cohere  …60+ more
+```
+
+<p align="center"><img src="docs/dashboard.png" width="820" alt="Free-LLM Router playground: a coding question answered by a free model, then a second answer after the router switched provider on its own"></p>
+
+### The big advantage
+
+> **Many small free plans, stacked together, behave like one big free plan — that never goes down.**
+
+- 🆓 **Free, for real.** Open source (MIT). No premium tier, no account, no telemetry.
+- 📡 **Always up to date — the same day, for everyone.** The list of free providers and models comes live from [free-llm.com](https://free-llm.com), checked by hand against official sources and refreshed automatically every few hours. New free model this morning → in your router this afternoon. No paywall, no 30-day delay.
+- 🚀 **Running in a minute.** One command installs it, a guided setup shows where to get the best free keys (most need no credit card), tests each one, and connects your tools. 2–3 keys already give you dozens of strong models.
+- 🔌 **One command per tool.** `free-llm setup claude` — Claude Code now runs on free models. Same for Codex, OpenCode, Aider; ready-made recipes for Cursor, Cline, Roo, Kilo, Continue, Zed, JetBrains, Open WebUI, LibreChat…
+- 🔒 **100% local and private.** Your keys stay on your computer, encrypted, and each one is only ever sent to its own provider — [details below](#-is-it-safe-yes--100-local-and-private).
+- 🪶 **Tiny.** Zero dependencies, a download under 300 KB, Node 18+ (the installer brings a private copy when you have none). No Docker required (but supported).
+
+---
+
+## 🔒 Is it safe? Yes — 100% local and private
+
+The router asks for your API keys, so here is exactly what happens to them:
+
+| | |
+|:---|:---|
+| 🏠 **Runs on your computer** | It's a small program on your own machine (listening on `localhost` only, by default). There is no Free-LLM server in the middle. |
+| 🔐 **Keys stored only on your computer** | In `~/.free-llm/config.json`, encrypted with AES-256-GCM. Never uploaded anywhere — not to free-llm.com, not to any cloud. No account to create. |
+| 🎯 **Each key goes only to its own provider** | Your Groq key is only ever sent to `api.groq.com`, your Gemini key only to Google, and so on. Each key is **locked** to its provider's address the first time it's used: if that address ever changed, the router would refuse to send the key and warn you. |
+| 🙈 **No telemetry, no tracking** | Your prompts and answers go straight from your computer to the provider. The only other download is the public list of free models ([catalog.json](https://free-llm.com/catalog.json)) — that request carries no identifier, only the router version, the operating system family, the Node.js major version and how the router was installed, so a broken installer or release can be spotted (`FREE_LLM_UA=minimal` sends the version alone). The same file tells the router when a newer version is out. |
+| 🔎 **Open source, MIT** | Every line is here. Every network call is in [`src/upstream.js`](src/upstream.js) (providers) and [`src/catalog.js`](src/catalog.js) (public catalog) — check them, or watch the traffic yourself. |
+| 🧹 **Easy to remove** | Delete a key from the dashboard or with `free-llm keys remove`. Uninstall = delete `~/.free-llm`. |
+
+> Tip: you can revoke any key at any time on the provider's website — the router simply moves on to your other free providers.
+
+---
+
+## Get started
+
+### 1 · Install and run
+
+```bash
+npx github:nejib1/Free-LLM          # try it now
+# or install the `free-llm` command permanently:
+npm install -g github:nejib1/Free-LLM
+```
+
+<details><summary>Other ways: one-line installer, Docker, Windows</summary>
+
+```bash
+# macOS / Linux one-liner (no sudo; brings its own Node.js when you have none)
+curl -fsSL https://free-llm.com/install.sh | sh
+
+# Windows (PowerShell)
+irm https://free-llm.com/install.ps1 | iex
+
+# Docker
+docker build -t free-llm https://github.com/nejib1/Free-LLM.git
+docker run -d --name free-llm -p 4000:4000 -v free-llm:/data free-llm
+docker logs free-llm      # shows your router key
+```
+</details>
+
+### 2 · Add a few free keys (1 minute each)
+
+The guided setup suggests the best providers and opens the right page. Or later:
+
+```bash
+free-llm providers                      # best free providers, with sign-up links
+free-llm keys add groq gsk_xxx          # paste a key — tested immediately
+```
+
+…or simply open the dashboard at **http://localhost:4000** → *Free keys* → paste.
+
+| Good first picks | Sign-up | Why |
+|:---|:---|:---|
+| [Google AI Studio](https://free-llm.com/provider/google-ai-studio) | 🟢 no card | Gemini models, big context, images |
+| [Groq](https://free-llm.com/provider/groq-cloud) | 🟢 no card | extremely fast |
+| [OpenRouter](https://free-llm.com/provider/openrouter) | 🟢 no card | many `:free` models in one key |
+| [NVIDIA](https://free-llm.com/provider/nvidia-nim) · [Cloudflare](https://free-llm.com/provider/cloudflare-workers-ai) · [Cohere](https://free-llm.com/provider/cohere) | 📱/🟢 | strong open models, generous limits |
+
+The more keys you add, the more capacity and the fewer interruptions. Several keys for the same provider are rotated automatically.
+
+### 3 · Connect your tools
+
+```bash
+free-llm setup claude      # Claude Code   (Opus → auto:smart, Sonnet → auto:coding, Haiku → auto:fast)
+free-llm setup codex       # Codex CLI     → then: codex --profile free-llm
+free-llm setup opencode    # OpenCode
+free-llm setup aider       # Aider
+free-llm setup crush       # Crush
+free-llm launch qwen       # Qwen Code, Goose, Crush: started with the right settings
+free-llm connect           # copy-paste recipes for everything else
+free-llm connect roo       # one tool: cline, roo, kilo, continue, zed, goose, crush, gemini, openwebui, librechat…
+```
+
+Every change is backed up first (`~/.free-llm/backups`) and undone with `--remove`.
+
+Anything else that speaks the OpenAI API:
+
+| Setting | Value |
+|:---|:---|
+| Base URL | `http://localhost:4000/v1` |
+| API key | your router key (shown at start and in the dashboard) |
+| Model | `auto` — or a profile below, or any model id |
 
 ```python
 from openai import OpenAI
-
-client = OpenAI(
-    base_url="https://api.groq.com/openai/v1",
-    api_key="YOUR_GROQ_API_KEY",
-)
-
-reply = client.chat.completions.create(
-    model="openai/gpt-oss-120b",
-    messages=[{"role": "user", "content": "Explain rate limits in one sentence."}],
-)
-print(reply.choices[0].message.content)
+client = OpenAI(base_url="http://localhost:4000/v1", api_key="fllm-…")
+print(client.chat.completions.create(model="auto", messages=[{"role": "user", "content": "Hi!"}]).choices[0].message.content)
 ```
-</details>
 
-<details>
-<summary><strong>JavaScript / TypeScript</strong></summary>
+---
 
-```js
-import OpenAI from "openai";
+## Choose how it picks: profiles
 
-const client = new OpenAI({
-  baseURL: "https://api.groq.com/openai/v1",
-  apiKey: process.env.GROQ_API_KEY,
-});
+Send one of these as the **model name**:
 
-const reply = await client.chat.completions.create({
-  model: "openai/gpt-oss-120b",
-  messages: [{ role: "user", content: "Explain rate limits in one sentence." }],
-});
-console.log(reply.choices[0].message.content);
-```
-</details>
+| Model name | What you get |
+|:---|:---|
+| `auto` | best overall for this request (your default strategy) |
+| `auto:coding` | strongest coding models first — for agents |
+| `auto:smart` | most capable first, speed second |
+| `auto:fast` | lowest latency first — chat, autocomplete |
+| `auto:long` | largest context windows first |
+| `auto:vision` | models that read images |
+| `auto:reasoning` | thinking / reasoning models first |
+| `auto:spread` | rotate across providers to stretch free quotas |
+| `auto:quota` | prefer the route with the most observed remaining request/token budget |
+| `auto:fusion` | asks **3 different models**, then merges the best answer |
+| `deepseek-v4-flash` | that model, on whichever provider serves it for free (falls back to `auto`) |
+| `groq-cloud/openai/gpt-oss-120b` | this provider + model first (falls back to `auto`) |
+| `chain:mycode` | **your own fallback chain**: these models in exactly this order (see below) |
 
-<details>
-<summary><strong>curl</strong></summary>
+A specific model or `provider/model` is a **preference, not a guarantee**: if it is rate-limited, down or fails before any text is sent, the router answers with another free model so your app keeps working. The dashboard’s *Recent requests* table shows which model actually answered (“Answered by”). To get an error instead of a substitute, turn off *“If the exact model asked for is unavailable, use another free model”* in Settings (`"fallback_to_auto": false` in `~/.free-llm/config.json`). As with any streaming API, check the final event (`response.completed` or `response.failed`), not only the HTTP 200 that opens the stream.
+
+Unknown names (`claude-sonnet-4-5`, `gpt-5-codex`…) are mapped to a sensible profile, so tools work out of the box. You can change the mapping in Settings.
+
+### Your own fallback chains
+
+Prefer to decide the order yourself? Name a chain and use it as the model:
 
 ```bash
-curl https://api.groq.com/openai/v1/chat/completions \
-  -H "Authorization: Bearer $GROQ_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model": "openai/gpt-oss-120b", "messages": [{"role": "user", "content": "Hello!"}]}'
+free-llm chain add mycode groq-cloud/openai/gpt-oss-120b cerebras/qwen-3-coder-480b openrouter/qwen/qwen3-coder:free
+free-llm chain list          # each model with its status right now (ready, busy, no key, retired…)
+free-llm chain rm mycode
 ```
-</details>
 
-**Switching provider** = change `base_url`, the key and the model ID. All three are in the [Quick reference](#quick-reference-base-urls-and-api-keys) and on each provider's page. When you get an HTTP `429`, you hit the free limit: wait for the window to reset, or fall back to another provider ([guide](https://free-llm.com/guides/free-llm-fallback-system)), or let the [router](#-free-llm-router-many-small-free-plans-one-big-one) do it for you.
+Then send `chain:mycode` as the model name (or `auto:mycode`, as long as no built-in profile has that name: `auto:coding` stays the built-in one). The router tries the models strictly in that order, then, when all of them are busy, falls back to normal routing. Add `--no-fallback` to get an error instead (or `"chain_fallback": false` for every chain). Chains can also be edited in the dashboard (*Settings → Fallback chains*) or in `~/.free-llm/config.json`:
 
----
-
-## Coding assistants on free models
-
-| Tool | How | Guide |
-|:---|:---|:---|
-| **Claude Code** | Needs the Anthropic Messages API: use a provider with a native Anthropic endpoint (OpenRouter, Z.AI, FreeInference, local Ollama), a LiteLLM proxy, or `free-llm setup claude` | [`claude-code.md`](code-examples/claude-code.md) |
-| **Codex CLI** | Add a provider to `~/.codex/config.toml` with `wire_api = "chat"` | [`codex.md`](code-examples/codex.md) |
-| **Cursor** | Settings → Models → override the OpenAI base URL, add the model ID | [`cursor.md`](code-examples/cursor.md) |
-| **OpenCode** | `/connect`, or an environment variable per provider | [`opencode.md`](code-examples/opencode.md) |
-
-Agent sessions send many requests in a row, so a 20–30 requests/minute plan throttles quickly. Pick a fast provider (Groq, NVIDIA NIM), spread the load with the router, or run a local model.
+```json
+"chains": {
+  "mycode": ["groq-cloud/openai/gpt-oss-120b", "cerebras/qwen-3-coder-480b"],
+  "strict": { "models": ["mistral-ai/devstral-2"], "fallback": false }
+}
+```
 
 ---
 
-## Provider directory
+## What's inside
 
-Three kinds of free access, kept apart because they behave very differently over time. Each provider name links to its page on free-llm.com, with every free model, the exact limits, setup steps and community notes.
+**APIs it speaks** — so almost every tool just works:
 
-### ⚡ Permanent free tiers
-
-Ongoing free access with rate limits; nothing runs out, the quota resets.
-
-<!--TABLE:PERMANENT:START-->
-| Provider · sign-up | Free limits | Key models |
+| Surface | Endpoint | Used by |
 |:---|:---|:---|
-| **[Google AI Studio](https://free-llm.com/provider/google-ai-studio)**<br><sub>🟢 No card</sub> | ⏱️ Varies by model (per-model limits are now shown only inside AI Studio)<br>📅 Varies by model (shown in AI Studio). Free: Gemini 4 Hydrogen, Gemini 3.x Flash / Flash-Lite a…<br>🗓️ Free of charge<br><sub>[details →](https://free-llm.com/provider/google-ai-studio)</sub> | Gemini 3.8 Flash, Gemini 3 Flash Preview, Gemini 3.1 Flash-Lite, Gemini 3.5 Flash-Lite |
-| **[Groq](https://free-llm.com/provider/groq-cloud)**<br><sub>🟢 No card</sub> | ⏱️ 30 RPM; 8K TPM on most chat models (varies by model)<br>📅 1,000 requests/day and 200K tokens/day on gpt-oss / Qwen (varies by model)<br>🗓️ Free Forever | GPT-OSS 120B, Qwen3.8 27B, GPT-OSS 20B, Whisper Large v3 |
-| **[NVIDIA NIM](https://free-llm.com/provider/nvidia-nim)**<br><sub>📱 Phone check</sub> | ⏱️ ~40 RPM (varies per model, not published) | GLM-5.3 Flash, Gemma 4 31B IT, MiniMax M3.1 Flash, Nemotron 3.5 Super VL |
-| **[Cloudflare Workers AI](https://free-llm.com/provider/cloudflare-workers-ai)**<br><sub>🟢 No card</sub> | ⏱️ Varies by model<br>📅 10,000 neurons/day<br>🗓️ ~300,000 neurons/month | GPT OSS 120B, Qwen3.8 27B, Gemma 4 26B A4B, GLM 4.7 Flash |
-| **[Cohere](https://free-llm.com/provider/cohere)**<br><sub>🟢 No card</sub> | ⏱️ 20 requests/minute<br>📅 1,000 API calls/month (trial key)<br>🗓️ 1,000 API calls/month (trial key, non-commercial) | Command A (111B), Command A Vision, Command A Reasoning, Command R+ (08-2024) |
-| **[Z.AI (GLM)](https://free-llm.com/provider/z-ai)**<br><sub>✉️ Email sign-up</sub> | ⏱️ ~1 request/second (Flash models)<br>📅 ~1,000 requests/day (Flash tier)<br>🗓️ Free tier ongoing, subject to change | GLM-4.6V-Flash (vision), GLM-4.5-Flash, GLM-4.7-Flash |
-| **[Kilo AI Gateway](https://free-llm.com/provider/kilo-gateway)**<br><sub>🟢 No card</sub> | ⏱️ 200 requests/hour per IP on free models (anonymous use allowed)<br>📅 Default free models only<br>🗓️ Free plan, no expiry | Nemotron 3.5 Super VL, Nemotron 3 Ultra 550B A55B, Nemotron 3.5 Lightning, Glyph Cluster (stealth) |
-| **[OVH AI Endpoints](https://free-llm.com/provider/ovh-ai)**<br><sub>✉️ Email sign-up</sub> | ⏱️ 2 RPM per IP per model (anonymous, free); 400 RPM with a key (pay-as-you-go)<br>🗓️ Beta Access | GPT OSS 120B, Qwen3.8 27B, Gemma 4 26B A4B, Llama 3.3 70B Instruct |
-| **[ModelScope](https://free-llm.com/provider/modelscope)**<br><sub>📱 Phone check</sub> | ⏱️ Concurrency limited dynamically according to platform load<br>📅 Counted in Magicubes: about 0.5, 1 or 2 per call depending on model size<br>🗓️ Free, no billing | DeepSeek V4.1 Flash (1017), DeepSeek V4.1 Flash, Qwen3.8 27B, GLM-4.7 Flash |
-| **[FreeInference](https://free-llm.com/provider/freeinference)**<br><sub>✉️ Email sign-up</sub> | ⏱️ Not published ("generous quota"; HTTP 429 when rate-limited)<br>📅 No published daily cap | DeepSeek V4 Flash, Qwen3.6 35B A3B, BGE-M3 (embeddings) |
-| **[SiliconFlow](https://free-llm.com/provider/siliconflow)**<br><sub>📱 Phone check</sub> | ⏱️ Fixed limits on free models, shown in the console after login<br>📅 Not published on the public site<br>🗓️ Free models available after identity verification | Qwen3.5 4B, GLM-Z1 9B, Qwen2.5 7B Instruct, Xing4.0 29B A4B |
-| **[Zhipu BigModel (China)](https://free-llm.com/provider/zhipu-bigmodel)**<br><sub>📱 Phone check</sub> | ⏱️ Low concurrency on free Flash models (GLM-4.7-Flash reported at 1 concurrent request) | GLM-4.7-Flash, GLM-4.5-Flash, GLM-4-Flash-250414, GLM-4.6V-Flash (vision) |
-| **[GrexLabs](https://free-llm.com/provider/grexlabs)**<br><sub>🟢 No card</sub> | ⏱️ Unlimited (fair use)<br>📅 No daily counter | Auto (free pick), NVIDIA Nemotron 3 Ultra 550B A55B, DeepSeek V4, Moonshot Kimi K4 |
-| **[Pollinations.ai](https://free-llm.com/provider/pollinations-ai)**<br><sub>🟢 No card</sub> | ⏱️ API key required (anonymous access removed); no card<br>📅 Free usage paid from Quest Pollen earned in the dashboard<br>🗓️ Free usage is paid from Quest Pollen earned in the dashboard | GLM 5.3 Flash, GPT-OSS 20B, DeepSeek V4 Flash, Mistral Large 3 |
-| **[Vaaya](https://free-llm.com/provider/vaaya)**<br><sub>🟢 No card</sub> | ⏱️ 30 requests per minute<br>📅 200,000 tokens per day, shared across free models<br>🗓️ No separate monthly limit stated | GPT-OSS 120B, Gemma 4 26B, DeepSeek V4 Flash, GPT-OSS 20B |
-| **[AI Horde (OpenAI-compatible front)](https://free-llm.com/provider/ai-horde)**<br><sub>🟢 No card</sub> | ⏱️ Queue-based; anonymous requests have the lowest priority, registered users earn kudos for prio…<br>📅 No fixed cap (volunteer capacity)<br><sub>[details →](https://free-llm.com/provider/ai-horde)</sub> | L3 8B Stheno v3.2, Qwen3 4B, Llama 3.2 1B Instruct, Rocinante XL 16B |
-| **[NLP Cloud](https://free-llm.com/provider/nlp-cloud)**<br><sub>🟢 No card</sub> | ⏱️ Variable, very limited throughput; 2 parallel requests<br>📅 See provider<br>🗓️ Free plan ($0) | GPT-OSS 120B, Fine-tuned LLaMA 3.3 70B, ChatDolphin |
-| **[Plugsky](https://free-llm.com/provider/plugsky)**<br><sub>🟢 No card</sub> | ⏱️ 30 RPM<br>📅 500 requests/day (about 100/day for accounts created from 2 Nov 2026)<br>🗓️ Free plan, no card, 2 API keys | plugsky-micro, plugsky-lite |
-| **[LLM.kiwi](https://free-llm.com/provider/llm-kiwi)**<br><sub>✉️ Email sign-up</sub> | ⏱️ Baseline rate limits (figures not published) | MiniMax M3, Nemotron 3 Ultra, Auto router, Nemotron 3 Super |
-| **[SEA-LION API](https://free-llm.com/provider/sea-lion)**<br><sub>✉️ Email sign-up</sub> | ⏱️ 10 requests/minute per user (increase on request: sealion@aisingapore.org) | Qwen SEA-LION v4.5 27B Instruct, Llama SEA-LION v3.5 70B Reasoning, SEA-Guard (safety), SEA-LION Embedding 600M |
-| **[Agnes AI](https://free-llm.com/provider/agnes-ai)**<br><sub>✉️ Email sign-up</sub> | ⏱️ About 30 RPM per account (video 2 RPM), per third-party listings | Agnes 3.0 Flash, Agnes 2.5 Flash, Agnes Image 2.1 Flash (image) |
-| **[Kado](https://free-llm.com/provider/kado)**<br><sub>✉️ Email sign-up</sub> | ⏱️ 60 requests/min and 5 concurrent requests per end user<br>📅 1,000 requests per end user per UTC day (routed to overflow after 200)<br>🗓️ $0 managed tier; workspace-level circuit breakers also apply | Kado Standard (DeepSeek-V4.1-Flash-1017), Kado Overflow (DeepSeek-V4-Flash) |
-| **[OpenTyphoon (Typhoon API)](https://free-llm.com/provider/opentyphoon)**<br><sub>✉️ Email sign-up</sub> | ⏱️ 5 requests/second, 200 RPM (text models); 20 RPM for OCR<br>📅 No daily cap published | Typhoon 2.5 30B A3B Instruct, Typhoon OCR 1.5 |
-| **[Mixlayer](https://free-llm.com/provider/mixlayer)**<br><sub>✉️ Email sign-up</sub> | ⏱️ Per-organization, per-model RPM/TPM (values shown in console only) | Qwen3.5 4B (free) |
-| **[Routeway](https://free-llm.com/provider/routeway)**<br><sub>✉️ Email sign-up</sub> | ⏱️ 5 RPM on :free models<br>📅 200 requests/day<br>🗓️ Starter plan free, shared queue | MiniMax M3.1 Flash (free) |
-| **[iFlytek Spark Lite](https://free-llm.com/provider/iflytek-spark)**<br><sub>📱 Phone check</sub> | ⏱️ Not published on the HTTP doc<br>📅 Not published (Lite is free) | Spark Lite |
-| **[SenseNova (SenseTime)](https://free-llm.com/provider/sensenova)**<br><sub>📱 Phone check</sub> | 📅 Not published (\"限时放量\" during public beta) | SenseNova 6.8 Flash Lite |
-| **[ZvenoAI](https://zveno.ai/models/free)**<br><sub>✉️ Email sign-up · no card</sub> | 10 `:free` chat models currently listed at 0 ₽; dynamic limits, no published RPM/day quota<br><sub>[official API docs](https://zveno.ai/docs/api-reference/chat-completions)</sub> | Nemotron 3 Ultra, Nemotron 3.5 Lightning, Nemotron Nano Omni, INTELLECT-4 |
-| **[Cloud.ru Foundation Models](https://cloud.ru/products/evolution-ai-factory/catalog-foundation-models)**<br><sub>Account required · card requirement unconfirmed</sub> | GigaChat-4-708B-A41 Preview currently lists 0 ₽ input/output; quota not published<br><sub>Only this zero-priced preview model is included</sub> | GigaChat/GigaChat-4-708B-A41 (1M) |
-| **[Vireonix](https://vireonix.ai/docs)**<br><sub>🟢 No account or API key</sub> | 20M input tokens/hour and 200K output tokens/hour per IP (auto); fair-use rate limits<br><sub>Do not send sensitive prompts; anonymous public endpoint</sub> | `auto` (1M) |
-<!--TABLE:PERMANENT:END-->
+| OpenAI Chat Completions | `/v1/chat/completions` | OpenAI SDKs, Cursor, Cline, Continue, Open WebUI, LangChain… |
+| OpenAI Responses | `/v1/responses` | Codex CLI (incl. custom tools like `apply_patch`) |
+| Anthropic Messages | `/v1/messages` (+ `count_tokens`) | Claude Code, Anthropic SDKs |
+| Ollama | `/api/chat`, `/api/generate`, `/api/tags`… | Zed, JetBrains, Open WebUI, Obsidian plugins |
+| Embeddings | `/v1/embeddings` | RAG, search |
+| Legacy completions | `/v1/completions` | editor autocomplete |
+| MCP server | `/mcp` | give Claude Code / Cursor / ChatGPT free models as a tool (`ask_free_model`, `second_opinion`) |
 
-### 💰 Renewable credits
+`GET /v1/models?ready=1` lists only the models that can answer right now (key present, not rate-limited, not cooling down). Every model carries what is known about it: `capabilities.tools` / `vision` / `reasoning` (`true`, `false`, or `null` when not known yet; tool support is learned from real tool calls), `context_length` and `max_output_tokens`. Add `all=1` for one entry per `provider/model`.
 
-A free allowance (credits, tokens or neurons) that refills every day or month.
+**Routing that survives free tiers**
 
-<!--TABLE:RENEWABLE:START-->
-| Provider · sign-up | Free limits | Key models |
-|:---|:---|:---|
-| **[OpenRouter](https://free-llm.com/provider/openrouter)**<br><sub>🟢 No card</sub> | 🎁 50 requests/day (up to 1000 with $10 topup)<br>⏱️ 20 requests/minute | Gemma 4 31B IT, Gemma 4 26B A4B IT, Nemotron 3.5 Super VL, Recursive Flint v1.0 (free) |
-| **[Vercel AI Gateway](https://free-llm.com/provider/vercel-ai-gateway)**<br><sub>✉️ Email sign-up</sub> | 🎁 $5/month<br>⏱️ Lower per-model limits than the paid tier (429 on excess) | GPT-OSS 120B, GLM-4.7 Flash, Llama 3.3 70B, MiniMax M3.1 Flash |
-| **[Requesty](https://free-llm.com/provider/requesty)**<br><sub>🟢 No card</sub> | 🎁 200 requests/day (new orgs) / 1,000/day (paying orgs), shared across free models<br>⏱️ 20 RPM on free models (60 RPM for paying orgs) | Gemma 4 31B IT, Nemotron 3.5 Lightning 30B A3B, Nemotron 3 Nano Omni Reasoning, Nemotron 3 Nano 30B A3B |
-| **[Hanzo AI](https://free-llm.com/provider/hanzo)**<br><sub>🟢 No card</sub> | 🎁 50 requests/day (provider's published figure)<br>⏱️ See provider | Nemotron 3.5 Lightning 30B, Nemotron 3 Ultra, Hanzo Zen, Zen Coder |
-| **[OrcaRouter](https://free-llm.com/provider/orcarouter)**<br><sub>🟢 No card</sub> | 🎁 50 requests/day without top-up (Hy4 preview: 250/day), reset at 00:00 UTC<br>⏱️ 10 RPM without top-up (Hy4 preview: 50 RPM) | GLM 5.3 Flash (Free), DeepSeek V4.1 Flash (Free), DeepSeek V4 Flash (Free), Tencent Hy4 preview (Free) |
-| **[Inferbase](https://free-llm.com/provider/inferbase)**<br><sub>🟢 No card</sub> | 🎁 $0.50 of managed model usage per day; 5,000 requests per month<br>⏱️ 100 managed requests per day | GPT-OSS 120B, Gemma 4 31B IT, DeepSeek V4 Flash, Qwen3.6 27B |
-| **[Runcrate (free inference)](https://free-llm.com/provider/runcrate)**<br><sub>🟢 No card</sub> | 🎁 See provider<br>⏱️ See provider | gpt-oss 120B, Qwen3.8 Flash |
-| **[Inola](https://free-llm.com/provider/inola)**<br><sub>🟢 No card</sub> | 🎁 Not specified<br>⏱️ Not specified | Inola Decider Mini |
-| **[MegaNova AI](https://free-llm.com/provider/meganova)**<br><sub>✉️ Email sign-up</sub> | 🎁 Tier 1: 50-500 free-model requests/day (varies by model)<br>⏱️ Tier 1 (free): 20-200 RPM | GLM 4.7 Flash (needs $1 top-up per third-party list), Mistral Small 3.2 24B, L3 8B Stheno v3.2, Manta Pro 1.0 |
-| **[LLMTR](https://free-llm.com/provider/llmtr)**<br><sub>✉️ Email sign-up</sub> | 🎁 Per-model daily allowance (e.g. 200K tokens/day on dated previews)<br>⏱️ Not published; lower allowance in an account's first 24h | DeepSeek V4.1 Flash, Qwen3.8 27B (free), Gemma 4 31B, GLM-5.3 |
-| **[AIHubMix (free models)](https://free-llm.com/provider/aihubmix)**<br><sub>✉️ Email sign-up</sub> | 🎁 100 requests/day and 1M tokens/day per account (500 RPD on some, e.g. glm-4.7-flash-free, codi…<br>⏱️ 5 RPM per account on most *-free routes<br><sub>[details →](https://free-llm.com/provider/aihubmix)</sub> | Gemma 4 31B IT (free), GLM 4.7 Flash (free), Nemotron 3 Ultra 550B A55B (free), Coding GLM 5.3 (free) |
-| **[Poixe AI](https://free-llm.com/provider/poixe-aipoixe-ai)**<br><sub>✉️ Email sign-up</sub> | 🎁 Large group 5 requests/day (20 after a top-up); small group 50 requests/day (1,000 after a top…<br>⏱️ Large-model group: 2 RPM; small-model group: 20 RPM<br><sub>[details →](https://free-llm.com/provider/poixe-aipoixe-ai)</sub> | GPT OSS 120B, GPT OSS 20B, GPT-4o mini, GPT-4.1 mini |
-| **[Inpherio](https://free-llm.com/provider/inpherio)**<br><sub>✉️ Email sign-up</sub> | 🎁 Up to 100 free calls/day across all free models<br>⏱️ Up to 50 calls/hour per model (each model has its own limit); one free request at a time | Qwen3.5 0.8B, Qwen3.5 2B, Granite 3.3 2B, EmbeddingGemma 2 270M |
-| **[AetherComputee](https://free-llm.com/provider/aethercomputee)**<br><sub>✉️ Email sign-up</sub> | 🎁 5M tokens per day (claimed manually in the console); claude-fable-5.2 limited to 20 requests/d…<br>⏱️ 30 RPM, 20-30 concurrent requests<br><sub>[details →](https://free-llm.com/provider/aethercomputee)</sub> | GLM 5.3 Flash, DeepSeek V4.1 Flash, MiMo 2.6 Flash, GPT-6 Luna |
-| **[BazaarLink](https://free-llm.com/provider/bazaarlink)**<br><sub>✉️ Email sign-up</sub> | 🎁 60 weighted units/day (120 with credit), resets 00:00 UTC<br>⏱️ 10 RPM (20 RPM with any credit), 2 concurrent requests | DeepSeek V4 Flash 0731 (free), Nemotron 3.5 Lightning (free), Glyph Cluster (stealth), Qwen3.7 Flash |
-| **[Kiosapi.id](https://free-llm.com/provider/kiosapi)**<br><sub>✉️ Email sign-up</sub> | 🎁 50 requests/day per account shared across free models, reset 07:00 WIB<br>⏱️ 5 requests/minute (free models) | Gemma 4 26B, GLM 4.7 Flash, SEA-LION 27B |
-| **[Token Harbor](https://free-llm.com/provider/token-harbor)**<br><sub>✉️ Email sign-up</sub> | 🎁 Free allowance, resets on a rolling 7-day period<br>⏱️ 60 requests/min and 1,800/hour per account (100/min, 3,000/hour per IP) | DeepSeek V4.1 Flash, MiMo V2.6 Flash, TH-Rudder |
-| **[SimpleLLM](https://free-llm.com/provider/simplellm)**<br><sub>✉️ Email sign-up</sub> | 🎁 Free-model hourly/daily request and token allowances (values per account, not published)<br>⏱️ Account-specific (read via GET /v1/rate-limit) | Llama 3.1 8B Free, Gemma E4B Free |
-| **[CheapLLM](https://free-llm.com/provider/cheapllm)**<br><sub>✉️ Email sign-up</sub> | 🎁 See provider<br>⏱️ No per-key RPM/TPM cap; one request at a time per account | DeepSeek V4.1 Flash 1017 |
-| **[Zro (MoonMath)](https://free-llm.com/provider/zro)**<br><sub>✉️ Email sign-up</sub> | 🎁 Resets every day (Flash models only)<br>⏱️ Daily usage allowance (amount not published) | DeepSeek V4.1 Flash |
-| **[Bytez](https://free-llm.com/provider/bytez)**<br><sub>✉️ Email sign-up</sub> | 🎁 $1 free credits, refreshed every 4 weeks<br>⏱️ 1 concurrent request (open models); 10 requests/second (closed models) | See provider |
-| **[AMD Radeon Cloud (Token Factory)](https://free-llm.com/provider/amd-radeon-cloud-china)**<br><sub>📱 Phone check</sub> | 🎁 Daily cap in points (pts), per account; resets 00:00 UTC+8<br>⏱️ 20 RPM per account, 30 RPM per API key, 120 RPM per IP, 8 concurrent requests per key | GLM-5.3-Flash, DeepSeek-V4.1-Flash, Qwen3.8-27B, Gemma-4-31B-IT |
-| **[Gonka Broker](https://free-llm.com/provider/gonka-broker)**<br><sub>📱 Phone check</sub> | 🎁 Monthly free token grant after SMS verification (does not accumulate)<br>⏱️ Network limits (see docs.gonkabroker.com Limits & Quotas) | GLM-5.3 Flash, DeepSeek V4 Flash 0731, MiniMax M2.7 |
-| **[Moark (Gitee AI)](https://free-llm.com/provider/moark)**<br><sub>📱 Phone check</sub> | 🎁 100 free calls/day per user (free experience access token) | GLM 5.3 Flash, Qwen3.8 27B, DeepSeek V4 Flash 0731 |
-| **[Heli](https://getheli.ru/free)**<br><sub>✉️ Email verification · no card for `:free` models</sub> | 10 RPM and 100 requests/day per account; 12 chat models at 0 ₽<br><sub>[official API docs](https://getheli.ru/docs)</sub> | GLM 5.3, Nemotron 3 Ultra, Gemma 4 31B (all `:free`) |
-| **[NagaAI](https://naga.ac/)**<br><sub>✉️ Account/API key</sub> | 10 RPM and 100 requests/day per account; only models with API-listed zero prices included<br><sub>Free quota is limited; verify before relying on it</sub> | GLM 5.3, Nemotron 3.5 Lightning, Kimi K2 (`:free`/zero-price verified) |
-<!--TABLE:RENEWABLE:END-->
+- Instant failover on rate limits, quota exhaustion, server errors, timeouts, empty answers and silent providers (first-token timeout) — before your app sees anything.
+- Reads `Retry-After` and `x-ratelimit-*` headers to stop *before* hitting a limit; tells per-minute limits from daily quotas.
+- Bad keys are detected and parked; several keys per provider are rotated.
+- Learns each model's real speed, reliability, max output and context — and its tool-calling / image support.
+- Long requests: when a provider says a request is too large, the router retries once with a smaller `max_tokens` if the prompt fits, and otherwise remembers that size for that key (free tiers such as Groq's cap one request far below the model's context window), so the next long request goes straight to a model that can take it.
+- Sticky conversations: a chat stays on the same model (consistent style, better caching).
+- Five strategies: balanced, smart, fast, spread, or your own order — plus named fallback chains (`chain:<name>`).
+- Retired models are dropped automatically: when the live catalog stops listing a model as free, the router stops using it, even if an older cached catalog still lists it (and picks it up again if it comes back). The dashboard shows it as *retired*. A model the provider itself has shut down (`410`, "model deprecated") is parked at once, without waiting for the catalog.
+- Optional outgoing proxy, HTTP(S) or SOCKS5, for all providers or per provider (see the FAQ).
 
-### 🎁 One-time trial credits
+**Saves your free context**
 
-Credits you get once at sign-up; when they are spent, it's over. Good for testing a big model before paying.
+- Coding agents send whole build logs and test runs back as tool results. Outputs above 24 KB keep their first and last 8 KB with a clear `[… N lines trimmed by Free-LLM Router …]` marker (twice as much room for the latest turn), ANSI colour codes are removed and repeated lines collapsed. Only tool results are touched, never what you typed. Saved bytes appear in *Activity*. Turn it off or change the limit in Settings (`"trim_tool_outputs": { "enabled": false }`).
+- `free-llm usage` and the dashboard show tokens and requests per provider and model per day, and today's use and pace against each free tier's published daily limit.
 
-<!--TABLE:TRIAL:START-->
-| Provider · sign-up | Free credit | Key models |
-|:---|:---|:---|
-| **[Scaleway Generative APIs](https://free-llm.com/provider/scaleway)**<br><sub>✉️ Email sign-up</sub> | 🎁 1M tokens (+60 min audio transcription), all serverless models<br>⌛ One-time | GPT-OSS 120B, DeepSeek V4.1 Flash (1017), Qwen3.8 27B, Gemma 4 26B A4B IT |
-| **[Fireworks AI](https://free-llm.com/provider/fireworks-ai)**<br><sub>✉️ Email sign-up</sub> | 🎁 Free starter credit for new accounts (amount no longer stated by Fireworks; historically $1)<br>⌛ One-time | GPT-OSS 120B, GLM 5.3 Flash, DeepSeek V4.1 Flash, GLM 5.3 |
-| **[Qwen (Alibaba)](https://free-llm.com/provider/qwen-alibaba)**<br><sub>✉️ Email sign-up</sub> | 🎁 ~1M tokens per model, 90 days (Singapore; newer models only since Oct 29, 2026)<br>⌛ One-time per model | Qwen3.8 Flash, Qwen3.7 Plus, Qwen3.8 Max, Qwen3.7 Max |
-| **[Novita AI](https://free-llm.com/provider/novita-ai)**<br><sub>✉️ Email sign-up</sub> | 🎁 No automatic sign-up credit; $10 per referral (both sides)<br>⌛ One-time | Qwen3.8 27B, GLM 5.3, Llama 3.3 70B Instruct |
-| **[UncensoredLabs](https://free-llm.com/provider/uncensoredlabs)**<br><sub>🟢 No card</sub> | — | DeepSeek V4.1 Flash 1017, MiniMax M3.1 Flash, Kimi K3.1 Pro, DeepSeek V4.1 Flash 1017 Abliterated |
-| **[Baseten](https://free-llm.com/provider/baseten)**<br><sub>🟢 No card</sub> | — | GPT OSS 120B, GLM 5.3 Flash, DeepSeek V4.1 Flash, GLM 5.3 |
-| **[BF16](https://free-llm.com/provider/bf16)**<br><sub>🟢 No card</sub> | — | DeepSeek V4.1 Flash (Uncensored), DeepSeek V4.1 Flash (Uncensored Fast), GLM-5.3 (Uncensored), Kimi K3.1 Pro (Uncensored) |
-| **[Jina AI (Embeddings / Reader API)](https://free-llm.com/provider/jina-ai)**<br><sub>🟢 No card</sub> | 🎁 Free tokens on an auto-generated key (amount not stated on page)<br>⌛ Keys do not expire | Jina Embeddings v5 Text Small, Jina Embeddings v5 Text Nano, Jina Embeddings v5 Omni Small, Jina Embeddings v3 |
-| **[VLM Run Gateway](https://free-llm.com/provider/vlm-run)**<br><sub>🟢 No card</sub> | 🎁 100 free credits on sign-up (~$1, at $0.01/credit)<br>⌛ One-time, then pay-as-you-go | Qwen3.8 27B, Gemma 4 26B A4B IT, Qwen3.5 0.8B, DiffusionGemma 26B A4B |
-| **[Hackrouter](https://free-llm.com/provider/hackrouter)**<br><sub>✉️ Email sign-up</sub> | — | GLM 5.3 Flash, DeepSeek V4.1 Flash, Kimi K3.1 Pro, DeepSeek V4.1 Flash Uncensored |
-| **[AMD Token Lab](https://free-llm.com/provider/amd-token-lab)**<br><sub>✉️ Email sign-up</sub> | — | DeepSeek-V4.1-Flash, Qwen3.8-27B, Gemma-4-31B-IT, DeepSeek-V4-Flash |
-| **[Regolo.ai](https://free-llm.com/provider/regolo-ai)**<br><sub>✉️ Email sign-up</sub> | 🎁 30-day trial, 1M tokens/day, no card<br>⌛ 30 days | GPT-OSS 120B, Qwen3.8 27B, Gemma 4 31B, GLM-5.2 |
-| **[Voyage AI (embeddings & rerankers)](https://free-llm.com/provider/voyage-ai)**<br><sub>✉️ Email sign-up</sub> | 🎁 First 200M tokens free per model (voyage-4 family, rerank-2.5); 50M on domain models<br>⌛ One-time per account per model | Voyage 4 Large, Voyage 4, Voyage 4 Lite, Voyage Code 3 |
-| **[Architect Inference](https://free-llm.com/provider/architect-inference)**<br><sub>✉️ Email sign-up</sub> | — | GPT OSS 120B, GLM 5.3 Flash, DeepSeek V4.1 Flash, Qwen 3.8 27B |
-| **[Google Vertex AI express mode (Gemini Enterprise Agent Platform)](https://free-llm.com/provider/vertex-ai-express)**<br><sub>✉️ Email sign-up</sub> | 🎁 Free-tier quota access, no billing account<br>⌛ Up to 90 days for new Google Cloud users | Gemini 3.1 Pro Preview, Gemini 3 Flash Preview, Gemini 2.5 Pro, Gemini 2.5 Flash |
-| **[Dahl Inference](https://free-llm.com/provider/dahl-inference)**<br><sub>✉️ Email sign-up</sub> | — | GLM-5.3 Flash, DeepSeek V4 Flash 0731, MiniMax M2.7 |
-| **[Friendli AI](https://free-llm.com/provider/friendli-ai)**<br><sub>✉️ Email sign-up</sub> | 🎁 Trial credits at onboarding (amount not published)<br>⌛ One-time | GLM 5.3 Flash, Gemma 4 31B, GLM-5.1 |
-| **[HPC-AI Model APIs](https://free-llm.com/provider/hpc-ai)**<br><sub>✉️ Email sign-up</sub> | 🎁 $2 free voucher on signup ($4 with an invite code, per third-party list)<br>⌛ One-time | Kimi K2.7 Code |
-| **[Cerebrium](https://free-llm.com/provider/cerebrium)**<br><sub>✉️ Email sign-up</sub> | 🎁 No sign-up credit shown on the pricing page (Hobby plan: free platform, compute billed per sec…<br>⌛ One-time<br><sub>[details →](https://free-llm.com/provider/cerebrium)</sub> | See provider |
-| **[Replicate](https://free-llm.com/provider/replicate)**<br><sub>✉️ Email sign-up</sub> | 🎁 Limited free runs on select models<br>⌛ One-time | See provider |
-| **[Upstage](https://free-llm.com/provider/upstage)**<br><sub>✉️ Email sign-up</sub> | 🎁 $10 sign-up credit (announced by Upstage; not shown on the pricing page, verify)<br>⌛ 3 months | See provider |
-| **[Volcengine Ark (ByteDance Doubao)](https://free-llm.com/provider/volcengine-ark)**<br><sub>📱 Phone check</sub> | — | Doubao Seed 2.1 Pro, Doubao Seed 2.1 Turbo, Doubao Seed Evolving |
-| **[Sarvam AI](https://free-llm.com/provider/sarvam-ai)**<br><sub>📱 Phone check</sub> | 🎁 INR 100 free credits on signup<br>⌛ One-time; credits do not expire (per third-party list) | Sarvam 105B, Sarvam 105B Conversations |
-<!--TABLE:TRIAL:END-->
+**Compatibility fixes you don't have to think about**
 
-### 🖥️ Local and self-hosted: unlimited, private, free forever
+- Translates tool calling between Anthropic, OpenAI-Responses and OpenAI-Chat formats, including streaming.
+- Rescues tool calls that weaker models write as plain text (`<tool_call>{…}</tool_call>`).
+- Moves `<think>…</think>` reasoning out of the visible answer.
+- Retries with simpler parameters when a provider rejects an optional one; adapts `max_tokens` to each model's real limit.
+- Provider quirks handled: Mistral's tool-call ids, Gemini's JSON-schema subset, Cloudflare account ids, OpenRouter attribution…
 
-Run open models on your own computer: no account, no limits other than your hardware, nothing leaves your machine.
+**Dashboard** at `http://localhost:4000` — add and test keys, see which models are ready, chat playground, live activity with every switch the router made, copy-paste recipes for each tool, settings. Available in English, French, Spanish, Chinese (simplified and traditional), Japanese and Korean ([add yours](public/i18n/README.md)).
 
-| Tool | Type | Highlights |
-|:---|:---|:---|
-| [Ollama](https://ollama.com/) | CLI + API | 100+ models, GPU acceleration, OpenAI-compatible endpoint |
-| [LM Studio](https://lmstudio.ai/) | Desktop GUI | Any GGUF model, built-in model browser, offline |
-| [llama.cpp](https://github.com/ggml-org/llama.cpp) | C/C++ engine | Runs any GGUF, minimal dependencies |
-| [GPT4All](https://gpt4all.io/) | Desktop app | CPU-only, no GPU required, open source (no release since Feb 2025) |
-| [Jan.ai](https://jan.ai/) | Desktop app | Privacy-focused, 100% offline ChatGPT alternative |
-| [Off Grid AI Desktop](https://github.com/off-grid-ai/OGAD) | Desktop app | Chat, image generation and file search on local GGUF models, OpenAI-compatible local API, AGPL-3.0 core |
-| [KoboldCpp](https://github.com/LostRuins/koboldcpp) | Single executable | Optimized for creative writing, GGUF |
-| [llamafile](https://github.com/mozilla-ai/llamafile) | Single executable | Multi-platform, combines llama.cpp + Cosmopolitan Libc |
-| [Text Generation WebUI](https://github.com/oobabooga/textgen) | Gradio UI | Highly customizable, advanced local experimentation |
-| [BentoML](https://www.bentoml.com/) | Inference platform | Deploy any AI/ML model anywhere, production-grade |
+**Command line** — `free-llm help`:
 
----
-
-## Quick reference: base URLs and API keys
-
-Every hosted provider that is free today, with the base URL to paste into an OpenAI-compatible client and a direct link to create a key. Easiest sign-ups first.
-
-<!--TABLE:QUICKREF:START-->
-| Provider · sign-up · API key | OpenAI-compatible base URL |
-|:---|:---|
-| **[Google AI Studio](https://free-llm.com/provider/google-ai-studio)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://aistudio.google.com/)</sub> | `https://generativelanguage.googleapis.com/v1beta/openai` |
-| **[OpenRouter](https://free-llm.com/provider/openrouter)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://openrouter.ai/)</sub> | `https://openrouter.ai/api/v1` |
-| **[Groq](https://free-llm.com/provider/groq-cloud)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://console.groq.com/)</sub> | `https://api.groq.com/openai/v1` |
-| **[NVIDIA NIM](https://free-llm.com/provider/nvidia-nim)**<br><sub>📱 Phone check · [🔑&nbsp;Get&nbsp;key](https://build.nvidia.com/explore/discover)</sub> | `https://integrate.api.nvidia.com/v1` |
-| **[Cloudflare Workers AI](https://free-llm.com/provider/cloudflare-workers-ai)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://dash.cloudflare.com/)</sub> | `https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1` |
-| **[Cohere](https://free-llm.com/provider/cohere)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://cohere.com/)</sub> | `https://api.cohere.ai/compatibility/v1` |
-| **[Z.AI (GLM)](https://free-llm.com/provider/z-ai)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://z.ai/)</sub> | `https://api.z.ai/api/paas/v4` |
-| **[Kilo AI Gateway](https://free-llm.com/provider/kilo-gateway)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://kilo.ai/gateway)</sub> | `https://ai-gateway.kilo.ai/api/v1` |
-| **[Scaleway Generative APIs](https://free-llm.com/provider/scaleway)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://console.scaleway.com/generative-api/models)</sub> | `https://api.scaleway.ai/v1` |
-| **[OVH AI Endpoints](https://free-llm.com/provider/ovh-ai)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://endpoints.ai.cloud.ovh.net/)</sub> | `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` |
-| **[Vercel AI Gateway](https://free-llm.com/provider/vercel-ai-gateway)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://vercel.com/ai-gateway)</sub> | `https://ai-gateway.vercel.sh/v1` |
-| **[Fireworks AI](https://free-llm.com/provider/fireworks-ai)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://fireworks.ai/)</sub> | `https://api.fireworks.ai/inference/v1` |
-| **[Qwen (Alibaba)](https://free-llm.com/provider/qwen-alibaba)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://bailian.console.alibabacloud.com/)</sub> | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` |
-| **[ModelScope](https://free-llm.com/provider/modelscope)**<br><sub>📱 Phone check · [🔑&nbsp;Get&nbsp;key](https://modelscope.cn)</sub> | `https://api-inference.modelscope.cn/v1` |
-| **[Requesty](https://free-llm.com/provider/requesty)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://requesty.ai/)</sub> | `https://router.requesty.ai/v1` |
-| **[FreeInference](https://free-llm.com/provider/freeinference)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://freeinference.org)</sub> | `https://freeinference.org/v1` |
-| **[Novita AI](https://free-llm.com/provider/novita-ai)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://novita.ai/)</sub> | `https://api.novita.ai/v3/openai` |
-| **[SiliconFlow](https://free-llm.com/provider/siliconflow)**<br><sub>📱 Phone check · [🔑&nbsp;Get&nbsp;key](https://www.siliconflow.cn/pricing)</sub> | `https://api.siliconflow.cn/v1` |
-| **[Zhipu BigModel (China)](https://free-llm.com/provider/zhipu-bigmodel)**<br><sub>📱 Phone check · [🔑&nbsp;Get&nbsp;key](https://docs.bigmodel.cn/cn/guide/start/model-overview)</sub> | `https://open.bigmodel.cn/api/paas/v4` |
-| **[UncensoredLabs](https://free-llm.com/provider/uncensoredlabs)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://uncensoredlabs.dev/)</sub> | `https://uncensoredlabs.dev/v1` |
-| **[Baseten](https://free-llm.com/provider/baseten)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://www.baseten.co/)</sub> | `https://inference.baseten.co/v1` |
-| **[BF16](https://free-llm.com/provider/bf16)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://bf16.ai/)</sub> | `https://api.bf16.ai/v1` |
-| **[GrexLabs](https://free-llm.com/provider/grexlabs)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://www.grexlabs.in/)</sub> | `https://www.grexlabs.in/api/v1` |
-| **[Hanzo AI](https://free-llm.com/provider/hanzo)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://hanzo.ai/)</sub> | `https://api.hanzo.ai/v1` |
-| **[Jina AI (Embeddings / Reader API)](https://free-llm.com/provider/jina-ai)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://jina.ai/embeddings/)</sub> | `https://api.jina.ai/v1` |
-| **[OrcaRouter](https://free-llm.com/provider/orcarouter)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://www.orcarouter.ai/)</sub> | `https://api.orcarouter.ai/v1` |
-| **[Pollinations.ai](https://free-llm.com/provider/pollinations-ai)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://pollinations.ai)</sub> | `https://gen.pollinations.ai/v1` |
-| **[Vaaya](https://free-llm.com/provider/vaaya)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://vaaya.ai/free-llm-api)</sub> | `https://vaaya.ai/api/llm/v1` |
-| **[VLM Run Gateway](https://free-llm.com/provider/vlm-run)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://docs.vlm.run/gateway/rate-limits)</sub> | `https://gateway.vlm.run/v1/openai` |
-| **[AI Horde (OpenAI-compatible front)](https://free-llm.com/provider/ai-horde)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://aihorde.net)</sub> | `https://oai.aihorde.net/v1` |
-| **[Inferbase](https://free-llm.com/provider/inferbase)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://inferbase.ai)</sub> | `https://api.inferbase.ai/v1` |
-| **[NLP Cloud](https://free-llm.com/provider/nlp-cloud)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://nlpcloud.com/)</sub> | `https://api.nlpcloud.io/v1` |
-| **[Plugsky](https://free-llm.com/provider/plugsky)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://plugsky.com/)</sub> | `https://api.plugsky.com/v1` |
-| **[Runcrate (free inference)](https://free-llm.com/provider/runcrate)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://www.runcrate.ai/inference/free)</sub> | `https://api.runcrate.ai/v1` |
-| **[Inola](https://free-llm.com/provider/inola)**<br><sub>🟢 No card · [🔑&nbsp;Get&nbsp;key](https://inola.ai/)</sub> | `https://api.inola.ai/v1/infer` |
-| **[MegaNova AI](https://free-llm.com/provider/meganova)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://docs.meganova.ai/tiers)</sub> | `https://api.meganova.ai/v1` |
-| **[LLMTR](https://free-llm.com/provider/llmtr)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://llmtr.com/en/terms)</sub> | `https://llmtr.com/v1` |
-| **[AIHubMix (free models)](https://free-llm.com/provider/aihubmix)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://aihubmix.com)</sub> | `https://aihubmix.com/v1` |
-| **[Hackrouter](https://free-llm.com/provider/hackrouter)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://hackrouter.ai/)</sub> | `https://api.hackrouter.ai/v1` |
-| **[Poixe AI](https://free-llm.com/provider/poixe-aipoixe-ai)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://poixe.com/)</sub> | `https://api.poixe.com/v1` |
-| **[AMD Token Lab](https://free-llm.com/provider/amd-token-lab)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://developer.amd.com/member-perks/)</sub> | `https://api.tokenlab.amd.com/v1` |
-| **[Inpherio](https://free-llm.com/provider/inpherio)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://inpherio.co.uk/)</sub> | `https://inpherio.co.uk/v1` |
-| **[Regolo.ai](https://free-llm.com/provider/regolo-ai)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://regolo.ai)</sub> | `https://api.regolo.ai/v1` |
-| **[Voyage AI (embeddings & rerankers)](https://free-llm.com/provider/voyage-ai)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://docs.voyageai.com/docs/pricing)</sub> | `https://api.voyageai.com/v1` |
-| **[AetherComputee](https://free-llm.com/provider/aethercomputee)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://aethercomputee.com/)</sub> | `https://api.aethercomputee.com/v1` |
-| **[Architect Inference](https://free-llm.com/provider/architect-inference)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://architect.co/inference/)</sub> | `https://router.inference.ai.exchange/v1` |
-| **[Google Vertex AI express mode (Gemini Enterprise Agent Platform)](https://free-llm.com/provider/vertex-ai-express)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start/express-mode/overview)</sub> | <sub>native API only — [setup guide](https://free-llm.com/provider/vertex-ai-express)</sub> |
-| **[LLM.kiwi](https://free-llm.com/provider/llm-kiwi)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://llm.kiwi/pricing)</sub> | `https://api.llm.kiwi/v1` |
-| **[BazaarLink](https://free-llm.com/provider/bazaarlink)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://bazaarlink.ai/free)</sub> | `https://api.bazaarlink.ai/v1` |
-| **[SEA-LION API](https://free-llm.com/provider/sea-lion)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://docs.sea-lion.ai/guides/inferencing/api)</sub> | `https://api.sea-lion.ai/v1` |
-| **[Agnes AI](https://free-llm.com/provider/agnes-ai)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://agnes-ai.com)</sub> | `https://apihub.agnes-ai.com/v1` |
-| **[Dahl Inference](https://free-llm.com/provider/dahl-inference)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://inference.dahl.global/)</sub> | `https://inference.dahl.global/v1` |
-| **[Friendli AI](https://free-llm.com/provider/friendli-ai)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://friendli.ai/)</sub> | `https://inference.friendli.ai/v1` |
-| **[Kiosapi.id](https://free-llm.com/provider/kiosapi)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://kiosapi.id/pricing)</sub> | `https://api.kiosapi.id/v1` |
-| **[Token Harbor](https://free-llm.com/provider/token-harbor)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://tokenharbor.ai)</sub> | `https://tokenharbor.ai/v1` |
-| **[Kado](https://free-llm.com/provider/kado)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://kado.so/)</sub> | `https://api.kado.so/v1` |
-| **[OpenTyphoon (Typhoon API)](https://free-llm.com/provider/opentyphoon)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://opentyphoon.ai)</sub> | `https://api.opentyphoon.ai/v1` |
-| **[SimpleLLM](https://free-llm.com/provider/simplellm)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://simplellm.eu/docs/)</sub> | `https://api.simplellm.eu/v1` |
-| **[CheapLLM](https://free-llm.com/provider/cheapllm)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://cheapllm.shop/)</sub> | `https://cheapllm.shop/v1` |
-| **[HPC-AI Model APIs](https://free-llm.com/provider/hpc-ai)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://www.hpc-ai.com/model-apis)</sub> | `https://api.hpc-ai.com/inference/v1` |
-| **[Mixlayer](https://free-llm.com/provider/mixlayer)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://docs.mixlayer.com/credits-and-limits)</sub> | `https://models.mixlayer.ai/v1` |
-| **[Routeway](https://free-llm.com/provider/routeway)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://routeway.ai/)</sub> | `https://api.routeway.ai/v1` |
-| **[Zro (MoonMath)](https://free-llm.com/provider/zro)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://zro.moonmath.ai)</sub> | `https://zro.moonmath.ai/v1` |
-| **[Bytez](https://free-llm.com/provider/bytez)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://docs.bytez.com/model-api/docs/billing)</sub> | `https://api.bytez.com/models/v2/openai/v1` |
-| **[Cerebrium](https://free-llm.com/provider/cerebrium)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://www.cerebrium.ai/)</sub> | <sub>native API only — [setup guide](https://free-llm.com/provider/cerebrium)</sub> |
-| **[Replicate](https://free-llm.com/provider/replicate)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://replicate.com/)</sub> | <sub>native API only — [setup guide](https://free-llm.com/provider/replicate)</sub> |
-| **[Upstage](https://free-llm.com/provider/upstage)**<br><sub>✉️ Email sign-up · [🔑&nbsp;Get&nbsp;key](https://console.upstage.ai/)</sub> | `https://api.upstage.ai/v1` |
-| **[AMD Radeon Cloud (Token Factory)](https://free-llm.com/provider/amd-radeon-cloud-china)**<br><sub>📱 Phone check · [🔑&nbsp;Get&nbsp;key](https://developer.amd.com.cn/radeon/tokenfactory)</sub> | `https://developer.amd.com.cn/radeon/api/v1` |
-| **[Gonka Broker](https://free-llm.com/provider/gonka-broker)**<br><sub>📱 Phone check · [🔑&nbsp;Get&nbsp;key](https://gonkabroker.com)</sub> | `https://proxy.gonkabroker.com/v1` |
-| **[Moark (Gitee AI)](https://free-llm.com/provider/moark)**<br><sub>📱 Phone check · [🔑&nbsp;Get&nbsp;key](https://moark.com/docs/FAQ)</sub> | `https://api.moark.com/v1` |
-| **[Volcengine Ark (ByteDance Doubao)](https://free-llm.com/provider/volcengine-ark)**<br><sub>📱 Phone check · [🔑&nbsp;Get&nbsp;key](https://www.volcengine.com/product/ark)</sub> | `https://ark.cn-beijing.volces.com/api/v3` |
-| **[Sarvam AI](https://free-llm.com/provider/sarvam-ai)**<br><sub>📱 Phone check · [🔑&nbsp;Get&nbsp;key](https://www.sarvam.ai/api-pricing)</sub> | `https://api.sarvam.ai/v1` |
-| **[iFlytek Spark Lite](https://free-llm.com/provider/iflytek-spark)**<br><sub>📱 Phone check · [🔑&nbsp;Get&nbsp;key](https://www.xfyun.cn/doc/spark/HTTP调用文档.html)</sub> | `https://spark-api-open.xf-yun.com/v1` |
-| **[SenseNova (SenseTime)](https://free-llm.com/provider/sensenova)**<br><sub>📱 Phone check · [🔑&nbsp;Get&nbsp;key](https://www.sensenova.cn/token-plan)</sub> | `https://token.sensenova.cn/v1` |
-| **[ZvenoAI](https://zveno.ai/signup)**<br><sub>✉️ Sign-up · no card</sub> | `https://api.zveno.ai/v1` |
-| **[Cloud.ru Foundation Models](https://console.cloud.ru/registration/)**<br><sub>Account required · card status unconfirmed</sub> | `https://foundation-models.api.cloud.ru/v1` |
-| **[Heli](https://getheli.ru/register)**<br><sub>✉️ Email verification</sub> | `https://getheli.ru/v1` |
-| **[Vireonix](https://vireonix.ai/docs)**<br><sub>🟢 No key</sub> | `https://vireonix.ai/v1` |
-| **[NagaAI](https://naga.ac/dashboard/api-keys)**<br><sub>✉️ Account sign-up</sub> | `https://api.naga.ac/v1` |
-<!--TABLE:QUICKREF:END-->
-
----
-
-## How this list stays accurate
-
-- **Official sources only.** Before an entry goes live, its free tier is checked on the provider's own pricing page, docs or public `/v1/models` list. Third-party lists and blog posts don't count.
-- **Rebuilt every night.** The tables in this README, the [free-tier changelog](FREE-TIER-CHANGELOG.md) and the router's catalog snapshot are regenerated daily from the free-llm.com database. Hand edits to the tables are overwritten; corrections go in the data.
-- **Nothing silently disappears.** When a model or a provider stops being free, it is marked as such and logged with its date in the [changelog](https://free-llm.com/changelog) ([RSS](https://free-llm.com/changelog-feed)), instead of vanishing.
-- **Readers keep it honest.** Many changes come from people who noticed a free tier ending. If you spot one, [open a correction](https://github.com/nejib1/Free-LLM/issues/new/choose) with a link to the official page, or use the report button on the provider's page.
-- **No key pools.** Services that resell or share access to other companies' models ("free Claude/GPT keys") are never listed.
-- **Only official endpoints and your own free key.** No reverse-engineered web apps, no spoofing of other tools' free plans, no "star this repo to unlock". Every model is listed with the exact API ID you send.
+```
+free-llm                     guided setup the first time, then start
+free-llm start --daemon      run in the background      free-llm stop
+free-llm service install     start automatically at login (systemd / launchd / Windows)
+free-llm status | doctor     health check and diagnostics
+free-llm chat "question"     ask from the terminal
+free-llm models | providers  what you can use, where to get more
+free-llm models --ready      only the models that can answer right now
+free-llm status --json       same as JSON, for scripts (also: models, providers, usage, chain list)
+free-llm chain add <name> <provider/model>…   your own fallback order → model chain:<name>
+free-llm usage [--days 7]    tokens per provider and model, today vs free daily limits
+free-llm proxy set socks5://127.0.0.1:1080 [--provider groq-cloud]   outgoing proxy
+free-llm update              refresh the catalog now
+free-llm upgrade             install the newest router version (keys and settings are kept)
+free-llm completion bash     tab completion (also zsh, fish): source <(free-llm completion bash)
+```
 
 ---
 
 ## FAQ
 
-<details>
-<summary><strong>Are these APIs really free?</strong></summary>
+**Is it really free?** Yes. The router is MIT-licensed and has no paid tier. The models are the providers' own free plans — the router doesn't resell anything and never sees your traffic.
 
-Yes, within limits. "Free" here means you can make real API calls without paying: a rate-limited free tier, a renewable allowance, or one-time sign-up credits. None of them is unlimited; the limits are listed for each provider. Local tools such as Ollama are the only truly unlimited option, because they run on your own hardware.
-</details>
+**Do I need keys?** For real work, yes: the router uses *your* free accounts. 2–3 free keys take about a minute each, most without a credit card, and `free-llm providers` shows where to get them. With no key at all, the router falls back to "guest mode" whenever the catalog lists a provider that answers without an account (a few models, tightly limited) — enough to see it work.
 
-<details>
-<summary><strong>Do I need a credit card?</strong></summary>
+**Is it as good as Claude or GPT-5?** Free models are very good today (DeepSeek V4, Kimi K2, GLM-5, Qwen 3.x, Gemini Flash, gpt-oss…), but they are not the paid frontier models. For many tasks you won't notice; for the hardest ones, `auto:smart` and `auto:fusion` help.
 
-For most providers, no. Each entry is labelled 🟢 no card, ✉️ email sign-up, 📱 phone verification or 💳 card required. A card on file is sometimes needed to unlock a free tier even though nothing is charged; those providers are clearly marked.
-</details>
+**Where do my keys go?** Into `~/.free-llm/config.json`, encrypted with a key stored next to it (`master.key`, or `FREE_LLM_MASTER_KEY`). Requests go directly from your computer to each provider.
 
-<details>
-<summary><strong>Which one should I start with?</strong></summary>
+**What leaves my computer?** Your requests (to the provider that answers them) and one download of the public catalog every few hours (it says which router version, system family, Node.js major and install method asked, and nothing else). No telemetry, no account.
 
-For most people: [Google AI Studio](https://free-llm.com/provider/google-ai-studio) (Gemini, long context, images), [Groq](https://free-llm.com/provider/groq-cloud) (speed) and [OpenRouter](https://free-llm.com/provider/openrouter) (many free models behind one key). All three work without a card. See [Start here](#-start-here-the-best-free-picks-right-now) for other needs.
-</details>
+**Installed it on a server or a machine you reach over SSH?** The dashboard only answers on that machine by default. Open a tunnel from your own computer, `ssh -L 4000:127.0.0.1:4000 you@server`, then browse to http://localhost:4000 (the router prints this command for you when it starts in an SSH session).
 
-<details>
-<summary><strong>Can I use free tiers in production or for commercial work?</strong></summary>
+**Can I share it on my network / a server?** `free-llm start --host 0.0.0.0` — every request then needs the router key, and the dashboard asks for it. Needed for Cursor, which calls custom endpoints from its own servers.
 
-It depends on the provider. Some free tiers are explicitly for evaluation or non-commercial use (Cohere's trial keys, for example), and free models on some gateways may use your prompts for training. Read the provider's terms before building on it, and plan a fallback: free tiers can change with little notice.
-</details>
+**Terms of service?** Each provider's free plan has its own rules (personal use, rate limits, data use). The router only uses *your* keys at *your* request — read the terms of the providers you sign up for. Don't use it to dodge limits on a single account with fake identities.
 
-<details>
-<summary><strong>Are my prompts private?</strong></summary>
+**Can it go through a proxy?** Yes, with no extra software: HTTP(S) proxies (CONNECT tunnels) and SOCKS5 (no auth or user/password, DNS resolved by the proxy). Set one for every provider (`free-llm proxy set http://proxy.local:3128`, `"proxy"` in the config, *Settings → Outgoing proxy*, or the `FREE_LLM_PROXY` environment variable), or per provider (`free-llm proxy set socks5://user:pass@host:1080 --provider groq-cloud`; `direct` makes one provider skip the proxy). The catalog download uses the global proxy too. Passwords are never shown back in the dashboard.
 
-Not always. Some free models, especially on aggregators, may log or train on inputs. Check the provider's data policy, avoid sending secrets or personal data to a free endpoint, or run a local model when privacy matters.
-</details>
+**Does the router change my prompts?** Only very long tool outputs (over 24 KB by default), which are shortened as described in *What's inside*; your own messages and the system prompt are sent as they are. Turn it off in Settings if you need byte-exact tool results.
 
-<details>
-<summary><strong>What happens when I hit the limit?</strong></summary>
+**How close am I to a provider's daily limit?** `free-llm usage` (or the *Activity* page) shows today's requests and tokens per provider against the daily limit published on free-llm.com, and the pace you are on. Those limits are estimates: providers count in their own way, and the router switches to another provider anyway when one runs out.
 
-The API returns HTTP `429 Too Many Requests` until the window resets (per minute, per day or per month, depending on the provider). Retrying with backoff, switching to another provider that serves the same model, or using the [Free-LLM Router](#-free-llm-router-many-small-free-plans-one-big-one) keeps things running.
-</details>
+**A model I used is gone. Why?** When a free tier ends or a model stops being free, free-llm.com removes it from the catalog the same day, and the router stops sending requests to it. It appears as *retired* in the dashboard (and in `free-llm chain list` if one of your chains names it).
 
-<details>
-<summary><strong>Is there a machine-readable version?</strong></summary>
+**"All free models failed" on long requests only?** The error lists what was tried and why the other models were not (`Not tried: …`: cooling down after a quota, no tool calling, too small for this request…). Free tiers often cap one request well below the model's context window (Groq's free plan: 8,000 tokens per minute, prompt plus `max_tokens`), so coding agents with big contexts depend on large-window models (Gemini, OpenRouter and Kilo free models…); when those are on cooldown, wait for their limits to reset, start a new or compacted conversation, or add another provider with a large window. *Clear cooldowns* in the dashboard forgets what was learned.
 
-Yes: [free-llm.com/catalog.json](https://free-llm.com/catalog.json) lists every free provider and model with base URLs and limits. The router uses it, and you can too.
-</details>
+**Does it work offline / with local models?** The catalog also lists local tools (Ollama, LM Studio…); the router itself focuses on hosted free APIs. You can run both side by side.
 
 ---
 
-## Guides
-
-In-depth guides on [free-llm.com/guides](https://free-llm.com/guides/), kept up to date with the same data:
-
-| Getting started | Coding | Going further |
-|:---|:---|:---|
-| [Best free LLM APIs in 2026](https://free-llm.com/guides/best-free-llm-apis-2026) | [Claude Code for free](https://free-llm.com/guides/claude-code-free) | [Never hit a rate limit: fallback chains](https://free-llm.com/guides/free-llm-fallback-system) |
-| [Ultimate free LLM API guide](https://free-llm.com/guides/ultimate-free-llm-api-guide) | [Best free LLMs for coding](https://free-llm.com/guides/best-free-llm-for-coding) | [OpenRouter alternatives](https://free-llm.com/guides/openrouter-alternatives) |
-| [Gemini vs ChatGPT: the free tiers](https://free-llm.com/guides/gemini-vs-chatgpt-free) | [How to use OpenRouter](https://free-llm.com/guides/how-to-use-openrouter) | [Local LLMs with Ollama](https://free-llm.com/guides/local-llm-ollama-guide) |
-
-📰 Monthly report: [what changed in November 2026](https://free-llm.com/guides/free-llm-apis-november-2026-what-changed)
-
----
-
-## Code examples
-
-[`code-examples/`](code-examples/) has a folder per provider with a `python.py`, a `javascript.js`, a `curl.sh` and a README with its free models; add your key and run.
-
-**By coding assistant:** [Claude Code](code-examples/claude-code.md) · [Cursor](code-examples/cursor.md) · [Codex CLI](code-examples/codex.md) · [OpenCode](code-examples/opencode.md)
-
-**By framework:** [LangChain](code-examples/frameworks/langchain-python.md) · [LangChain.js](code-examples/frameworks/langchain-js.md) · [LlamaIndex](code-examples/frameworks/llamaindex.md) · [CrewAI](code-examples/frameworks/crewai.md) · [Pydantic AI](code-examples/frameworks/pydantic-ai.md) · [OpenAI Agents SDK](code-examples/frameworks/openai-agents-sdk.md) · [Vercel AI SDK](code-examples/frameworks/vercel-ai-sdk.md) · [LiteLLM](code-examples/frameworks/litellm.md) · [Agno](code-examples/frameworks/agno.md) · [smolagents](code-examples/frameworks/smolagents.md) · [DSPy](code-examples/frameworks/dspy.md) · [Google ADK](code-examples/frameworks/google-adk.md) · [n8n](code-examples/frameworks/n8n.md) · [Dify](code-examples/frameworks/dify.md) · [Open WebUI](code-examples/frameworks/open-webui.md)
-
-<!--CODEEX:PROVIDERS:START-->
-**By provider (53):** [Agnes AI](code-examples/agnes-ai) · [AI Horde (OpenAI-compatible front)](code-examples/ai-horde) · [AIHubMix (free models)](code-examples/aihubmix) · [BazaarLink](code-examples/bazaarlink) · [Bytez](code-examples/bytez) · [Cerebrium](code-examples/cerebrium) · [Cloudflare Workers AI](code-examples/cloudflare-workers-ai) · [Cohere](code-examples/cohere) · [Dahl Inference](code-examples/dahl-inference) · [Fireworks AI](code-examples/fireworks-ai) · [FreeInference](code-examples/freeinference) · [Friendli AI](code-examples/friendli-ai) · [Gonka Broker](code-examples/gonka-broker) · [Google AI Studio](code-examples/google-ai-studio) · [Google Vertex AI express mode (Gemini Enterprise Agent Platform)](code-examples/vertex-ai-express) · [Groq](code-examples/groq-cloud) · [HPC-AI Model APIs](code-examples/hpc-ai) · [iFlytek Spark Lite](code-examples/iflytek-spark) · [Inferbase](code-examples/inferbase) · [Jina AI (Embeddings / Reader API)](code-examples/jina-ai) · [Kilo AI Gateway](code-examples/kilo-gateway) · [Kiosapi.id](code-examples/kiosapi) · [LLM.kiwi](code-examples/llm-kiwi) · [LLMTR](code-examples/llmtr) · [MegaNova AI](code-examples/meganova) · [Mixlayer](code-examples/mixlayer) · [Moark (Gitee AI)](code-examples/moark) · [ModelScope](code-examples/modelscope) · [Novita AI](code-examples/novita-ai) · [NVIDIA NIM](code-examples/nvidia-nim) · [OpenRouter](code-examples/openrouter) · [OpenTyphoon (Typhoon API)](code-examples/opentyphoon) · [OVH AI Endpoints](code-examples/ovh-ai) · [Pollinations.ai](code-examples/pollinations-ai) · [Qwen (Alibaba)](code-examples/qwen-alibaba) · [Regolo.ai](code-examples/regolo-ai) · [Replicate](code-examples/replicate) · [Requesty](code-examples/requesty) · [Routeway](code-examples/routeway) · [Sarvam AI](code-examples/sarvam-ai) · [Scaleway Generative APIs](code-examples/scaleway) · [SEA-LION API](code-examples/sea-lion) · [SenseNova (SenseTime)](code-examples/sensenova) · [SiliconFlow](code-examples/siliconflow) · [SimpleLLM](code-examples/simplellm) · [Token Harbor](code-examples/token-harbor) · [Upstage](code-examples/upstage) · [Vercel AI Gateway](code-examples/vercel-ai-gateway) · [VLM Run Gateway](code-examples/vlm-run) · [Voyage AI (embeddings & rerankers)](code-examples/voyage-ai) · [Z.AI (GLM)](code-examples/z-ai) · [Zhipu BigModel (China)](code-examples/zhipu-bigmodel) · [Zro (MoonMath)](code-examples/zro)
-<!--CODEEX:PROVIDERS:END-->
-
-**Local / Self-Hosted:** [BentoML](code-examples/bentoml) · [GPT4All](code-examples/gpt4all) · [Jan.ai](code-examples/jan-ai) · [KoboldCpp](code-examples/koboldcpp) · [llama.cpp](code-examples/llama-cpp) · [llamafile](code-examples/llamafile) · [LM Studio](code-examples/lm-studio) · [Ollama](code-examples/ollama) · [Text Gen WebUI](code-examples/text-generation-webui)
-
-<details>
-<summary><strong>Repository structure</strong></summary>
+## For developers
 
 ```
-Free-LLM/
-├── README.md                  ← You are here (English)
-├── README.zh-CN.md            ← 简体中文
-├── README.zh-TW.md            ← 繁體中文
-├── README.ja.md               ← 日本語
-├── README.ko.md               ← 한국어
-├── FREE-TIER-CHANGELOG.md     ← Every free tier that started or ended, by date
-├── code-examples/             ← Ready-to-run snippets, per provider and per coding tool
-├── data/providers.json        ← The whole dataset as JSON (MIT), rebuilt nightly
-├── skills/free-llm-apis/      ← Agent Skill for Claude and other agents
-├── apps/                      ← 10 free AI apps, one short file each
-├── STATUS.md                  ← Daily live check of every provider
-├── router/                    ← Free-LLM Router (source, tests, docs)
-├── package.json · Dockerfile  ← Install or run the router
-├── CHANGELOG.md               ← Router release notes
-├── CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md · SUPPORT.md
-└── LICENSE                    ← MIT
-```
-</details>
-
----
-
-## 🤖 For AI agents and apps: Agent Skill and JSON feed
-
-**Agent Skill.** [`skills/free-llm-apis/SKILL.md`](skills/free-llm-apis/SKILL.md) teaches Claude Code, Claude Desktop and other agents that read skills how to pick a free provider, with base URLs, limits, sign-up requirements and model IDs. It is regenerated every night from the same data as this page, so your agent never recommends a dead free tier.
-
-```bash
-# Claude Code: personal skill
-mkdir -p ~/.claude/skills/free-llm-apis
-curl -fsSL https://raw.githubusercontent.com/nejib1/Free-LLM/main/skills/free-llm-apis/SKILL.md -o ~/.claude/skills/free-llm-apis/SKILL.md
+router/
+  bin/free-llm.js         CLI
+  src/server.js           HTTP surfaces + admin API
+  src/router.js           selection, failover, fusion, cache, logs
+  src/upstream.js         provider calls, quirks, stream parsing, error classification
+  src/adapters/           anthropic.js · responses.js · openai.js · ollama.js
+  src/state.js            health, cooldowns, learned limits, stats (~/.free-llm/state.json)
+  src/catalog.js          live catalog + quality priors
+  src/setup.js            agent configuration
+  src/trim.js             tool-output trimming
+  src/proxy.js            HTTP(S) / SOCKS5 proxy support (no dependencies)
+  src/usage.js            usage and daily-limit report
+  public/dashboard.html   the dashboard (no build step)
+  public/i18n/            dashboard translations, one JSON file per language
+  test/                   npm test (router, features, filters, completion and i18n tests)
 ```
 
-**JSON feed.** Every provider and free model, with `base_url`, limits, sign-up requirement and model IDs, under the MIT license:
+Environment: `FREE_LLM_HOME`, `FREE_LLM_PORT`, `FREE_LLM_HOST`, `FREE_LLM_API_KEY`, `FREE_LLM_MASTER_KEY`, `FREE_LLM_PROXY`. Keys can also come from `GROQ_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `OPENROUTER_API_KEY`… or `FREE_LLM_KEY_<PROVIDER_SLUG>`.
 
-| Source | URL |
-|:---|:---|
-| Live | `https://free-llm.com/catalog.json` |
-| CDN (daily) | `https://cdn.jsdelivr.net/gh/nejib1/Free-LLM@main/data/providers.json` |
-| Mirror for mainland China | `https://cdn.jsdmirror.com/gh/nejib1/Free-LLM@main/data/providers.json` |
-
-Build your own tool on it (a picker, a bot, a dashboard): no key, no rate limit on the CDN.
+The catalog format is public: [free-llm.com/catalog.json](https://free-llm.com/catalog.json). Found a new free provider or a wrong limit? [Submit it on free-llm.com](https://free-llm.com/submit) — once checked, it reaches every router the same day.
 
 ---
 
-## Contributing
+## 🙌 Help build the router
 
-Corrections are the most useful contribution: free tiers change faster than anyone can track alone.
+The router is small (plain Node.js, no dependencies, no build step) and easy to get into: clone, `npm test`, and you have a working copy with a mock provider, no API key needed.
 
-1. **Something is wrong or outdated?** [Open a data correction](https://github.com/nejib1/Free-LLM/issues/new/choose) with a link to the provider's official page. A PR that edits a table works too: the tables are rebuilt every night, so we apply the fact to the database and credit you as a co-author.
-2. **A provider is missing?** Use the [submit form](https://free-llm.com/submit) or the "Add a provider" issue form. Vendors are welcome to submit their own service; just say so.
-3. **A config for a tool we don't cover?** PRs to [`code-examples/`](code-examples/) and to the router are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+**Good places to start**
+- 🟢 [`good first issue`](https://github.com/nejib1/Free-LLM/labels/good%20first%20issue): small, well-scoped tasks with pointers to the code
+- 🙋 [`help wanted`](https://github.com/nejib1/Free-LLM/labels/help%20wanted): bigger pieces we'd love a hand with
+- 🧩 A setup recipe for your favourite tool, a provider quirk you hit, a dashboard improvement, a translation, a test for an untested file: all welcome, no need to ask first for small things
 
-**What gets listed:** real free API access (free tier, renewable allowance or clearly labelled trial credits), publicly available (no waitlist or closed beta), operated by the provider itself (no resold or pooled keys), and verified on an official page.
+**What you get:** your name and avatar below and in [CONTRIBUTORS.md](../CONTRIBUTORS.md), a mention in the [release notes](../CHANGELOG.md) of the version that ships your change, and your commits kept under your name when the pull request is merged.
 
----
+### Router contributors
 
-## 🙌 Contributors
-
-<!--CONTRIBUTORS:START-->
-Every contribution we use is credited: your name here and in [CONTRIBUTORS.md](CONTRIBUTORS.md), co-author credit on the commit (so you show up in GitHub's Contributors list) and a thank-you in the issue. Data corrections count as much as code.
-
+<!--ROUTERCONTRIB:START-->
 <table>
-  <tr><td align="center" valign="top" width="14%"><a href="https://github.com/octo-patch"><img src="https://avatars.githubusercontent.com/u/266937838?v=4&s=80" width="64" height="64" alt="octo-patch"><br><sub><b>octo-patch</b></sub></a><br><sub title="MiniMax-M3.1-Flash in auto:reasoning routes, with a regression test">⚡ Router <a href="https://github.com/nejib1/Free-LLM/issues/40">#40</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/tridev-tej"><img src="https://avatars.githubusercontent.com/u/188414140?v=4&s=80" width="64" height="64" alt="tridev-tej"><br><sub><b>tridev-tej</b></sub></a><br><sub title="--json output for status, models and providers, with a CLI test">⚡ Router <a href="https://github.com/nejib1/Free-LLM/issues/43">#43</a> <a href="https://github.com/nejib1/Free-LLM/issues/45">#45</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/astocero-stack"><img src="https://avatars.githubusercontent.com/u/300149493?v=4&s=80" width="64" height="64" alt="astocero-stack"><br><sub><b>astocero-stack</b></sub></a><br><sub title="OpenCode setup guide">📖 Docs</sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/alfa-reza"><img src="https://avatars.githubusercontent.com/u/239479281?v=4&s=80" width="64" height="64" alt="alfa-reza"><br><sub><b>alfa-reza</b></sub></a><br><sub title="Vercel AI Gateway, Kilo AI Gateway, Routeway, Api.Airforce, LLM7.io models">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/9">#9</a> <a href="https://github.com/nejib1/Free-LLM/issues/10">#10</a> <a href="https://github.com/nejib1/Free-LLM/issues/11">#11</a> <a href="https://github.com/nejib1/Free-LLM/issues/12">#12</a> <a href="https://github.com/nejib1/Free-LLM/issues/15">#15</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/alexstalkingking-ai"><img src="https://avatars.githubusercontent.com/u/294624862?v=4&s=80" width="64" height="64" alt="alexstalkingking-ai"><br><sub><b>alexstalkingking-ai</b></sub></a><br><sub title="First OpenCode guide proposal">📖 Docs <a href="https://github.com/nejib1/Free-LLM/issues/7">#7</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/DecayingSec"><img src="https://avatars.githubusercontent.com/u/56653747?v=4&s=80" width="64" height="64" alt="DecayingSec"><br><sub><b>DecayingSec</b></sub></a><br><sub title="Nous Portal asks for a payment method">🐛 Report <a href="https://github.com/nejib1/Free-LLM/issues/17">#17</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/APT37"><img src="https://avatars.githubusercontent.com/u/175374158?v=4&s=80" width="64" height="64" alt="APT37"><br><sub><b>APT37</b></sub></a><br><sub title="Screenshots that settled the Nous Portal card question">🐛 Report <a href="https://github.com/nejib1/Free-LLM/issues/17">#17</a></sub></td></tr>
-  <tr><td align="center" valign="top" width="14%"><a href="https://github.com/yummy342"><img src="https://avatars.githubusercontent.com/u/287117562?v=4&s=80" width="64" height="64" alt="yummy342"><br><sub><b>yummy342</b></sub></a><br><sub title="FreeModel">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/20">#20</a> <a href="https://github.com/nejib1/Free-LLM/issues/21">#21</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/autoimago"><img src="https://avatars.githubusercontent.com/u/231848405?v=4&s=80" width="64" height="64" alt="autoimago"><br><sub><b>autoimago</b></sub></a><br><sub title="Dahl Inference details">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/23">#23</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/K-3-LT"><img src="https://avatars.githubusercontent.com/u/76082878?v=4&s=80" width="64" height="64" alt="K-3-LT"><br><sub><b>K-3-LT</b></sub></a><br><sub title="IteraCompute promotion terms and end date">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/26">#26</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/vvvvking"><img src="https://avatars.githubusercontent.com/u/270492221?v=4&s=80" width="64" height="64" alt="vvvvking"><br><sub><b>vvvvking</b></sub></a><br><sub title="NovAI permanent free tier and models">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/28">#28</a> <a href="https://github.com/nejib1/Free-LLM/issues/32">#32</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/abdeshahi"><img src="https://avatars.githubusercontent.com/u/300836033?v=4&s=80" width="64" height="64" alt="abdeshahi"><br><sub><b>abdeshahi</b></sub></a><br><sub title="Claude Code guide: Anthropic format, ANTHROPIC_MODEL, proxy setup">📖 Docs <a href="https://github.com/nejib1/Free-LLM/issues/29">#29</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/noraj"><img src="https://avatars.githubusercontent.com/u/16578570?v=4&s=80" width="64" height="64" alt="noraj"><br><sub><b>noraj</b></sub></a><br><sub title="Hetzner Inference sign-up requirements">🐛 Report <a href="https://github.com/nejib1/Free-LLM/issues/30">#30</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/waylake"><img src="https://avatars.githubusercontent.com/u/101973534?v=4&s=80" width="64" height="64" alt="waylake"><br><sub><b>waylake</b></sub></a><br><sub title="Inferaft">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/33">#33</a></sub></td></tr>
-  <tr><td align="center" valign="top" width="14%"><a href="https://github.com/Volko61"><img src="https://avatars.githubusercontent.com/u/147256076?v=4&s=80" width="64" height="64" alt="Volko61"><br><sub><b>Volko61</b></sub></a><br><sub title="cheapllm.shop details">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/34">#34</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/itzosama"><img src="https://avatars.githubusercontent.com/u/55598032?v=4&s=80" width="64" height="64" alt="itzosama"><br><sub><b>itzosama</b></sub></a><br><sub title="Ollama Cloud Beam no longer free">🐛 Report <a href="https://github.com/nejib1/Free-LLM/issues/35">#35</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/CarpeNecopinum"><img src="https://avatars.githubusercontent.com/u/2080713?v=4&s=80" width="64" height="64" alt="CarpeNecopinum"><br><sub><b>CarpeNecopinum</b></sub></a><br><sub title="Mistral API no longer free">🐛 Report <a href="https://github.com/nejib1/Free-LLM/issues/37">#37</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/JoursBleu"><img src="https://avatars.githubusercontent.com/u/22388449?v=4&s=80" width="64" height="64" alt="JoursBleu"><br><sub><b>JoursBleu</b></sub></a><br><sub title="AMD Radeon Cloud Token Factory">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/38">#38</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/DoSpamu"><img src="https://avatars.githubusercontent.com/u/63198180?v=4&s=80" width="64" height="64" alt="DoSpamu"><br><sub><b>DoSpamu</b></sub></a><br><sub title="Added AMD Token Lab">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/47">#47</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/pvnpll"><img src="https://avatars.githubusercontent.com/u/279043762?v=4&s=80" width="64" height="64" alt="pvnpll"><br><sub><b>pvnpll</b></sub></a><br><sub title="SSH tunnel tip in doctor, status and dashboard">⚡ Router <a href="https://github.com/nejib1/Free-LLM/issues/46">#46</a> <a href="https://github.com/nejib1/Free-LLM/issues/50">#50</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/weare-linkrra"><img src="https://avatars.githubusercontent.com/u/355012752?v=4&s=80" width="64" height="64" alt="weare-linkrra"><br><sub><b>weare-linkrra</b></sub></a><br><sub title="Synap free tier check">🐛 Report <a href="https://github.com/nejib1/Free-LLM/issues/49">#49</a></sub></td></tr>
-  <tr><td align="center" valign="top" width="14%"><a href="https://github.com/xenxenxen00"><img src="https://avatars.githubusercontent.com/u/279291135?v=4&s=80" width="64" height="64" alt="xenxenxen00"><br><sub><b>xenxenxen00</b></sub></a><br><sub title="Added UncensoredLabs">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/58">#58</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/nontheking"><img src="https://avatars.githubusercontent.com/u/192228825?v=4&s=80" width="64" height="64" alt="nontheking"><br><sub><b>nontheking</b></sub></a><br><sub title="Corrected AMD Radeon Cloud (Token Factory)">🐛 Report <a href="https://github.com/nejib1/Free-LLM/issues/59">#59</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/vaishnavsm"><img src="https://avatars.githubusercontent.com/u/22424769?v=4&s=80" width="64" height="64" alt="vaishnavsm"><br><sub><b>vaishnavsm</b></sub></a><br><sub title="Added Kado via free-llm.com">🔍 Data</sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/Pazaak"><img src="https://avatars.githubusercontent.com/u/12625721?v=4&s=80" width="64" height="64" alt="Pazaak"><br><sub><b>Pazaak</b></sub></a><br><sub title="router: retired Cloudflare models and long requests (#55)">🐛 Report <a href="https://github.com/nejib1/Free-LLM/issues/55">#55</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/alichherawalla"><img src="https://avatars.githubusercontent.com/u/4958010?v=4&s=80" width="64" height="64" alt="alichherawalla"><br><sub><b>alichherawalla</b></sub></a><br><sub title="Off Grid AI Desktop in the local tools table">📖 Docs <a href="https://github.com/nejib1/Free-LLM/issues/51">#51</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/ruspea"><img src="https://avatars.githubusercontent.com/u/10578506?v=4&s=80" width="64" height="64" alt="ruspea"><br><sub><b>ruspea</b></sub></a><br><sub title="Added Inpherio, Corrected Inpherio">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/63">#63</a> <a href="https://github.com/nejib1/Free-LLM/issues/70">#70</a> <a href="https://github.com/nejib1/Free-LLM/issues/82">#82</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/yash24575"><img src="https://avatars.githubusercontent.com/u/294737716?v=4&s=80" width="64" height="64" alt="yash24575"><br><sub><b>yash24575</b></sub></a><br><sub title="Added AetherComputee">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/64">#64</a></sub></td></tr>
-  <tr><td align="center" valign="top" width="14%"><a href="https://github.com/ApoorvKhanna"><img src="https://avatars.githubusercontent.com/u/2233559?v=4&s=80" width="64" height="64" alt="ApoorvKhanna"><br><sub><b>ApoorvKhanna</b></sub></a><br><sub title="Added Vaaya, Corrected Vaaya">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/69">#69</a> <a href="https://github.com/nejib1/Free-LLM/issues/84">#84</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/mihail-gribov"><img src="https://avatars.githubusercontent.com/u/133921329?v=4&s=80" width="64" height="64" alt="mihail-gribov"><br><sub><b>mihail-gribov</b></sub></a><br><sub title="Added Inola, Corrected Inola">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/73">#73</a> <a href="https://github.com/nejib1/Free-LLM/issues/77">#77</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/Grexlabs"><img src="https://avatars.githubusercontent.com/u/250652374?v=4&s=80" width="64" height="64" alt="Grexlabs"><br><sub><b>Grexlabs</b></sub></a><br><sub title="Added GrexLabs">🔍 Data <a href="https://github.com/nejib1/Free-LLM/issues/76">#76</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/Ngnhatnam4"><img src="https://avatars.githubusercontent.com/u/147258397?v=4&s=80" width="64" height="64" alt="Ngnhatnam4"><br><sub><b>Ngnhatnam4</b></sub></a><br><sub title="Updated Google AI Studio via free-llm.com">🔍 Data</sub></td></tr>
+  <tr><td align="center" valign="top" width="14%"><a href="https://github.com/octo-patch"><img src="https://avatars.githubusercontent.com/u/266937838?v=4&s=80" width="64" height="64" alt="octo-patch"><br><sub><b>octo-patch</b></sub></a><br><sub title="MiniMax-M3.1-Flash in auto:reasoning routes, with a regression test">⚡ Router <a href="https://github.com/nejib1/Free-LLM/issues/40">#40</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/tridev-tej"><img src="https://avatars.githubusercontent.com/u/188414140?v=4&s=80" width="64" height="64" alt="tridev-tej"><br><sub><b>tridev-tej</b></sub></a><br><sub title="--json output for status, models and providers, with a CLI test">⚡ Router <a href="https://github.com/nejib1/Free-LLM/issues/43">#43</a> <a href="https://github.com/nejib1/Free-LLM/issues/45">#45</a></sub></td><td align="center" valign="top" width="14%"><a href="https://github.com/pvnpll"><img src="https://avatars.githubusercontent.com/u/279043762?v=4&s=80" width="64" height="64" alt="pvnpll"><br><sub><b>pvnpll</b></sub></a><br><sub title="SSH tunnel tip in doctor, status and dashboard">⚡ Router <a href="https://github.com/nejib1/Free-LLM/issues/46">#46</a> <a href="https://github.com/nejib1/Free-LLM/issues/50">#50</a></sub></td></tr>
 </table>
+<!--ROUTERCONTRIB:END-->
 
-**Want your name here?** Report a free tier that changed, add a provider, improve a guide, or pick a [`good first issue`](https://github.com/nejib1/Free-LLM/labels/good%20first%20issue) in the router.
-<!--CONTRIBUTORS:END-->
-
----
-
-## Links and support
-
-- 🌐 [free-llm.com](https://free-llm.com) · 🧠 [Free models](https://free-llm.com/models) · 🆚 [Compare](https://free-llm.com/compare) · 📚 [Guides](https://free-llm.com/guides/) · 📰 [Changelog](https://free-llm.com/changelog) ([RSS](https://free-llm.com/changelog-feed))
-- 🧩 [JSON catalog](https://free-llm.com/catalog.json) · ⚡ [Router](https://free-llm.com/router) · ➕ [Submit a provider](https://free-llm.com/submit) · 🏆 [Hall of Fame](https://free-llm.com/hall-of-fame)
-- 💬 Questions and ideas: [GitHub Discussions](https://github.com/nejib1/Free-LLM/discussions) · 🐛 Bugs and corrections: [issues](https://github.com/nejib1/Free-LLM/issues/new/choose) ([which form?](SUPPORT.md)) · 🔒 Security: [SECURITY.md](SECURITY.md) · 🤝 [Code of conduct](CODE_OF_CONDUCT.md)
-- 🤝 Sponsor the project: [how it works](https://free-llm.com/advertise). Sponsors are always labelled and never change a ranking.
-
-If this list saved you time, a ⭐ helps other people find it.
-
-[![Star History Chart](https://api.star-history.com/svg?repos=nejib1/Free-LLM&type=Date)](https://star-history.com/#nejib1/Free-LLM&Date)
-
-**License:** MIT, see [LICENSE](LICENSE).
-
----
-
-<p align="center"><sub>Tables rebuilt automatically from the live directory — last updated: <!--LASTSYNC:START-->2026-12-21<!--LASTSYNC:END--></sub></p>
+See [CONTRIBUTING.md](../CONTRIBUTING.md#5-improve-free-llm-router) for the details.
