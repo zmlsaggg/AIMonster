@@ -47,8 +47,9 @@ jobs:
           cp "dist/${ARCHIVE}" dist/free-llm.tgz
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "archive=${ARCHIVE}" >> "$GITHUB_OUTPUT"
-          tar -tzf dist/free-llm.tgz | grep -q '^package/router/bin/free-llm.js$'
-          tar -tzf dist/free-llm.tgz | grep -q '^package/router/src/server.js$'
+          tar -tzf dist/free-llm.tgz > dist/archive-contents.txt
+          grep -Fxq 'package/router/bin/free-llm.js' dist/archive-contents.txt
+          grep -Fxq 'package/router/src/server.js' dist/archive-contents.txt
 
       - name: Publish latest GitHub release
         uses: softprops/action-gh-release@v2
