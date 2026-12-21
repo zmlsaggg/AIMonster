@@ -201,7 +201,7 @@
     if(!target)return;
     target.innerHTML='<div class="card cb"><p class="muted">Loading the bundled provider catalog…</p></div>';
     try{
-      const response=await fetch("data/providers.json?v=20261222-r2",{cache:"no-store"});
+      const response=await fetch("data/providers.json?v=20261222-r3",{cache:"no-store"});
       if(!response.ok)throw new Error("Catalog request failed (HTTP "+response.status+").");
       const data=await response.json();
       state.providerCatalog=Array.isArray(data.providers)?data.providers:[];
@@ -396,6 +396,18 @@
       state.connected=false;updateConnection();
     }finally{state.loading=false;$("sendButton").disabled=false;el.prompt.focus();}
   }
+  function activityIcon(name){
+    const paths={
+      clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
+      model:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h5M8 17h3"/>',
+      success:'<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
+      failed:'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
+      duration:'<circle cx="12" cy="13" r="8"/><path d="M9 2h6M12 5V3m0 10 3-2"/>'
+    };
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");
+    svg.innerHTML=paths[name]||paths.model;return svg;
+  }
   function renderActivity(){
     const records=state.activity;
     const ok=records.filter(x=>x.ok).length,failed=records.length-ok;
@@ -407,10 +419,14 @@
     if(!records.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.innerHTML='<div class="empty">No requests in this session yet.</div>';tr.append(td);body.append(tr);return;}
     records.forEach(item=>{
       const tr=document.createElement("tr");
-      const time=document.createElement("td");time.textContent=new Date(item.at).toLocaleTimeString();
-      const model=document.createElement("td");model.innerHTML="<code></code>";model.firstChild.textContent=item.model;
-      const status=document.createElement("td");const chip=document.createElement("span");chip.className="chip "+(item.ok?"ok":"bad");chip.textContent=item.ok?"Success":"Failed";status.append(chip);
-      const duration=document.createElement("td");duration.textContent=item.duration+" ms";tr.append(time,model,status,duration);body.append(tr);
+      const cell=(name,label,value)=>{const td=document.createElement("td");td.className="activity-cell";const icon=document.createElement("span");icon.className="activity-cell-icon";icon.append(activityIcon(name));const text=document.createElement("span");text.textContent=value;td.append(icon,text);if(label)td.setAttribute("aria-label",label+": "+value);return td;};
+      const time=cell("clock","Time",new Date(item.at).toLocaleTimeString());
+      const model=cell("model","Model",item.model);model.lastChild.className="activity-model-name";
+      const status=document.createElement("td");status.className="activity-cell";
+      const statusIcon=document.createElement("span");statusIcon.className="activity-cell-icon "+(item.ok?"is-success":"is-failed");statusIcon.append(activityIcon(item.ok?"success":"failed"));
+      const chip=document.createElement("span");chip.className="chip "+(item.ok?"ok":"bad");chip.textContent=item.ok?"Success":"Failed";status.append(statusIcon,chip);
+      const duration=cell("duration","Duration",Math.max(0,Number(item.duration)||0)+" ms");
+      tr.append(time,model,status,duration);body.append(tr);
     });
   }
   async function loadRouterStatus(){
@@ -446,11 +462,44 @@
     try{await navigator.clipboard.writeText(value);toast("Copied to clipboard");}
     catch{toast("Clipboard access is unavailable in this browser");}
   }
+  async function enableLocalBackend(){
+    navigate("settings");
+    el.preset.value="router";selectPreset();
+    const guide=$("localBackendGuide"),result=$("localBackendResult"),badge=$("localBackendBadge"),button=$("enableLocalBackend");
+    const isWindows=/Windows/i.test(navigator.userAgent||navigator.platform||"");
+    const install=isWindows?"irm https://free-llm.com/install.ps1 | iex":"curl -fsSL https://free-llm.com/install.sh | sh";
+    $("localInstallCommand").textContent=install;
+    guide.classList.remove("hide");
+    $("localGuideTitle").textContent="Install and start Free Monster Router";
+    badge.textContent="Checking…";button.disabled=true;button.textContent="Checking localhost…";
+    result.className="result";result.textContent="Checking http://127.0.0.1:4000/health …";
+    try{
+      const response=await fetch("http://127.0.0.1:4000/health",{cache:"no-store",signal:AbortSignal.timeout(2500)});
+      if(!response.ok)throw new Error("HTTP "+response.status);
+      const data=await response.json();
+      badge.textContent="Running";badge.className="chip ok";
+      $("localGuideTitle").textContent="Router is running — finish connection";
+      result.className="result ok";result.textContent="Local Router detected"+(data.version?" (v"+data.version+")":"")+". Open its dashboard, copy the API key, paste it into the API key field above and press Test connection.";
+      $("apiBase").value="http://127.0.0.1:4000/v1";
+      if(!el.key.value.trim())$("apiKey").focus();
+    }catch(error){
+      badge.textContent="Not installed / offline";badge.className="chip warn";
+      result.className="result bad";
+      result.textContent="No Router answered on localhost:4000. Run the install command below in PowerShell (Windows) or Terminal (macOS/Linux), then run the start command. Return here and click Check again.";
+      $("localGuideTitle").textContent="Router not found — install it first";
+    }finally{
+      button.disabled=false;button.textContent="Check localhost again";
+    }
+  }
   function bind(){
     window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"overview"));
     document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+      if(b.dataset.preset==="router"){enableLocalBackend();return;}
       navigate("settings");el.preset.value=b.dataset.preset;selectPreset();
     }));
+    $("enableLocalBackend")?.addEventListener("click",enableLocalBackend);
+    $("copyLocalInstall")?.addEventListener("click",()=>copyText($("localInstallCommand").textContent));
+    $("copyLocalStart")?.addEventListener("click",()=>copyText($("localStartCommand").textContent));
     document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>{
       navigate("playground");el.prompt.value=b.dataset.prompt;el.prompt.focus();el.prompt.dispatchEvent(new Event("input"));
     }));
