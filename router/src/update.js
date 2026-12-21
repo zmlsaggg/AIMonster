@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { VERSION, compareVersions } from './util.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const TARBALL = 'https://github.com/zmlsaggg/FreeAIMonster/releases/latest/download/free-llm.tgz';
+export const TARBALL = 'https://github.com/zmlsaggg/AIMonster/releases/latest/download/free-llm.tgz';
 
 let cached = null;
 /** installer | docker | npx | npm | git | other */
@@ -33,10 +33,10 @@ export function upgradeHint(method = installMethod()) {
   switch (method) {
     case 'installer': return 'free-llm upgrade';
     case 'docker': return 'pull or rebuild the image, then restart the container';
-    case 'npx': return 'npx github:zmlsaggg/FreeAIMonster   (npx fetches the newest version when its cache is cleared: npx clear-npx-cache)';
-    case 'npm': return 'npm install -g github:zmlsaggg/FreeAIMonster';
+    case 'npx': return 'npx github:zmlsaggg/AIMonster   (npx fetches the newest version when its cache is cleared: npx clear-npx-cache)';
+    case 'npm': return 'npm install -g github:zmlsaggg/AIMonster';
     case 'git': return 'git pull';
-    default: return process.platform === 'win32' ? 'irm https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.ps1 | iex' : 'curl -fsSL https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.sh | sh';
+    default: return process.platform === 'win32' ? 'irm https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.ps1 | iex' : 'curl -fsSL https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.sh | sh';
   }
 }
 

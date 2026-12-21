@@ -1,6 +1,6 @@
 {
-  "name": "Free Monster AI Workspace",
-  "short_name": "Free Monster",
+  "name": "AI Monster AI Workspace",
+  "short_name": "AI Monster",
   "description": "Chat with AI models through your own provider connections.",
   "start_url": "./",
   "scope": "./",

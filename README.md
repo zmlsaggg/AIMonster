@@ -130,13 +130,13 @@ The same open model is often free at several providers. If one of them rate-limi
 
 ---
 
-## Free Monster Router: many small free plans, one big one
+# AI Monster — Free AI APIs and One Smart Router
 
 Every provider above gives a *small* free plan, each with its own key and limits. The router stacks them: your app or coding agent talks to **one** OpenAI- and Anthropic-compatible address on your computer, and every request goes to a free model that is up right now. When one provider is busy or out of quota, the next one answers.
 
 ```bash
-irm https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.ps1 | iex        # Windows (PowerShell)
-curl -fsSL https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.sh | sh    # macOS / Linux
+irm https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.ps1 | iex        # Windows (PowerShell)
+curl -fsSL https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.sh | sh    # macOS / Linux
 # no Node.js to set up, no admin rights; with Node.js 18+: npm install -g github:nejib1/Free-LLM
 free-llm                                # guided setup, then open http://localhost:4000
 free-llm setup claude                   # Claude Code on free models (also: codex, opencode, aider)

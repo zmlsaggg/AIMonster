@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const PRESETS = {
-    router: { label:"Free Monster Router", base:"http://127.0.0.1:4000/v1", model:"auto" },
+    router: { label:"AI Monster Router", base:"http://127.0.0.1:4000/v1", model:"auto" },
     openrouter: { label:"OpenRouter", base:"https://openrouter.ai/api/v1", model:"openrouter/auto" },
     groq: { label:"Groq", base:"https://api.groq.com/openai/v1", model:"" },
     cerebras: { label:"Cerebras", base:"https://api.cerebras.ai/v1", model:"" },
@@ -13,6 +13,7 @@
   const KEY_STORAGE = "free-monster-api-key-v1";
   const CHAT_STORAGE = "free-monster-chat-v1";
   const ACTIVITY_STORAGE = "free-monster-activity-v1";
+  let chatPipWindow=null;
   const $ = (id) => document.getElementById(id);
   const state = {
     page:"overview", messages:[], models:[], activity:[], customChains:[], providerCatalog:[], providerCatalogLoaded:false, key:"", connected:false, loading:false,
@@ -40,7 +41,7 @@
     const h={};
     if(json) h["Content-Type"]="application/json";
     if(state.key) h.Authorization="Bearer "+state.key;
-    if(state.config.preset==="openrouter"){h["HTTP-Referer"]=location.origin;h["X-Title"]="Free Monster";}
+    if(state.config.preset==="openrouter"){h["HTTP-Referer"]=location.origin;h["X-Title"]="AI Monster";}
     return h;
   }
   function safeStore(storage,key,value){try{storage.setItem(key,value);return true;}catch{return false;}}
@@ -123,7 +124,7 @@
     if(error instanceof TypeError){
       try{
         const host=new URL(baseUrl()).hostname;
-        if(["localhost","127.0.0.1","[::1]"].includes(host)) return "Cannot reach the local Free Monster app. Start it with `npm run local-app`, allow Chrome to access the local network when prompted, then retry.";
+        if(["localhost","127.0.0.1","[::1]"].includes(host)) return "Cannot reach the local AI Monster app. Start it with `npm run local-app`, allow Chrome to access the local network when prompted, then retry.";
       }catch{}
       return "The browser could not reach this endpoint. Check the URL and whether the provider allows cross-origin requests (CORS).";
     }
@@ -274,7 +275,7 @@
       state.customChains=[];
       renderCustomChains();
       const msg=error instanceof TypeError
-        ?"Connect to the local Free Monster Router to edit its config from this page."
+        ?"Connect to the local AI Monster Router to edit its config from this page."
         :friendlyError(error);
       showChainFeedback(msg,"error");
     }
@@ -330,7 +331,7 @@
     if(role==="user")who.textContent="U";else{const img=document.createElement("img");img.src="assets/free-monster.png";img.alt="";img.className="brand-mark-art";who.append(img);}
     const bubble=document.createElement("div");bubble.className="bub";bubble.textContent=content;
     if(cursor){const c=document.createElement("span");c.className="typing-cursor";c.textContent="▍";bubble.append(c);}
-    const metaLine=document.createElement("small");metaLine.textContent=role==="user"?"You":(meta||"Free Monster");
+    const metaLine=document.createElement("small");metaLine.textContent=role==="user"?"You":(meta||"AI Monster");
     const wrap=document.createElement("div");wrap.style.minWidth="0";wrap.style.flex="1";wrap.append(bubble,metaLine);
     row.append(who,wrap);el.stream.append(row);el.stream.scrollTop=el.stream.scrollHeight;return bubble;
   }
@@ -469,11 +470,11 @@
     const isWindows=/Windows/i.test(navigator.userAgent||navigator.platform||"");
     const platform=String(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent||"");
     const install=/Windows/i.test(platform)
-      ?"irm https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.ps1 | iex"
-      :"curl -fsSL https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.sh | sh";
+      ?"irm https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.ps1 | iex"
+      :"curl -fsSL https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.sh | sh";
     $("localInstallCommand").textContent=install;
     guide.classList.remove("hide");
-    $("localGuideTitle").textContent="Install and start Free Monster Router";
+    $("localGuideTitle").textContent="Install and start AI Monster Router";
     badge.textContent="Checking…";button.disabled=true;button.textContent="Checking localhost…";
     result.className="result";result.textContent="Checking http://127.0.0.1:4000/health …";
     try{
@@ -494,6 +495,37 @@
       button.disabled=false;button.textContent="Check localhost again";
     }
   }
+  async function openChatPictureInPicture(){
+    const api=window.documentPictureInPicture;
+    if(!api?.requestWindow){toast("Floating chat is not supported in this browser");return;}
+    if(chatPipWindow&&!chatPipWindow.closed){chatPipWindow.focus();return;}
+    const page=$("page-playground");
+    const placeholder=document.createComment("AI Monster chat placeholder");
+    page.parentNode.insertBefore(placeholder,page);
+    try{
+      const pip=await api.requestWindow({width:760,height:820});
+      chatPipWindow=pip;
+      pip.document.title="AI Monster — Chat";
+      if(document.documentElement.dataset.theme)pip.document.documentElement.dataset.theme=document.documentElement.dataset.theme;
+      for(const source of document.querySelectorAll('link[rel="stylesheet"]')){
+        const link=pip.document.createElement("link");link.rel="stylesheet";link.href=source.href;pip.document.head.append(link);
+      }
+      const style=pip.document.createElement("style");
+      style.textContent="html,body{height:100%;margin:0;background:var(--bg)}body{overflow:auto}.page{display:block!important;min-height:100vh;padding:14px!important}.ph{margin-bottom:12px!important}.ph>div>p{display:none!important}.ph h1{font-size:20px!important}.chatwrap{height:calc(100vh - 86px)!important;min-height:360px!important}.page>.xs{display:none!important}";
+      pip.document.head.append(style);
+      pip.document.body.append(page);
+      pip.addEventListener("pagehide",()=>{
+        if(placeholder.isConnected)placeholder.parentNode.insertBefore(page,placeholder);
+        placeholder.remove();chatPipWindow=null;
+      },{once:true});
+      pip.focus();
+    }catch(error){
+      if(placeholder.isConnected)placeholder.parentNode.insertBefore(page,placeholder);
+      placeholder.remove();chatPipWindow=null;
+      toast("Could not open floating chat: "+(error?.message||"browser blocked the window"));
+    }
+  }
+
   function bind(){
     window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"overview"));
     document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
@@ -520,6 +552,13 @@
     $("clearSettings").addEventListener("click",clearSettings);
     $("clearHistory").addEventListener("click",clearHistory);
     $("newChat").addEventListener("click",clearHistory);
+    const pipButton=$("pipChat");
+    if(pipButton){
+      const supported=Boolean(window.documentPictureInPicture?.requestWindow);
+      pipButton.disabled=!supported;
+      pipButton.title=supported?"Open the chat in a floating always-on-top window":"Floating chat requires a supported desktop Chromium browser";
+      pipButton.addEventListener("click",openChatPictureInPicture);
+    }
     $("sendButton").addEventListener("click",sendMessage);
     el.prompt.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
     el.prompt.addEventListener("input",()=>{el.prompt.style.height="auto";el.prompt.style.height=Math.min(el.prompt.scrollHeight,190)+"px";});

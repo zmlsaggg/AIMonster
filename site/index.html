@@ -7,20 +7,20 @@
 <meta name="color-scheme" content="dark light">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'">
-<title>Free Monster — AI Router</title>
-<meta name="description" content="Free Monster — one green-powered workspace for free AI models and smart routing.">
+<title>AI Monster — AI Router</title>
+<meta name="description" content="AI Monster — one green-powered workspace for free AI models and smart routing.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=20261222-r3">
-<script defer src="navigation-runtime.js?v=20261222-r3"></script>
-<script defer src="app.js?v=20261222-r3"></script>
+<link rel="stylesheet" href="styles.css?v=20261222-r4">
+<script defer src="navigation-runtime.js?v=20261222-r4"></script>
+<script defer src="app.js?v=20261222-r4"></script>
 </head>
 <body>
 <div class="app">
 <nav id="sidebar" aria-label="Main navigation">
-  <a class="logo" href="#overview" aria-label="Free Monster overview">
-    <span class="mark"><img class="brand-mark-art" src="assets/free-monster.png" alt="Free Monster"></span>
-    <div><b>Free Monster</b><small>Browser workspace</small></div>
+  <a class="logo" href="#overview" aria-label="AI Monster overview">
+    <span class="mark"><img class="brand-mark-art" src="assets/free-monster.png" alt="AI Monster"></span>
+    <div><b>AI Monster</b><small>Browser workspace</small></div>
   </a>
 
   <div class="navlabel">Get started</div>
@@ -45,7 +45,7 @@
   </div>
   <div class="navfoot">
     <a class="grow" href="#providers" data-p="providers">Provider directory</a>
-    <a class="iconbtn" href="https://github.com/zmlsaggg/FreeAIMonster" target="_blank" rel="noopener noreferrer" title="Source code on GitHub">⌘</a>
+    <a class="iconbtn" href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer" title="Source code on GitHub">⌘</a>
     <button class="iconbtn" id="theme" type="button" title="Light / dark theme" aria-label="Toggle theme">☼</button>
   </div>
 </nav>
@@ -62,7 +62,7 @@
         <div>
           <span class="live"><span class="pulse"></span> BROWSER WORKSPACE</span>
           <h2>All your AI models.<br>One place to work.</h2>
-          <p>Connect your own free provider keys or an existing Free Monster Router. Chat, explore models and route requests without installing a desktop app.</p>
+          <p>Connect your own free provider keys or an existing AI Monster Router. Chat, explore models and route requests without installing a desktop app.</p>
           <div class="row mt">
             <button class="btn p" data-goto="providers">＋ Add a free key</button>
             <button class="btn" data-goto="playground">Try the playground →</button>
@@ -87,10 +87,10 @@
 
     <div class="grid g32 mb">
       <div class="card">
-        <div class="ch"><div><h2>How Free Monster works</h2><p>Use your provider directly or put the Router in front of it.</p></div></div>
+        <div class="ch"><div><h2>How AI Monster works</h2><p>Use your provider directly or put the Router in front of it.</p></div></div>
         <div class="cb"><div class="how">
           <div><i>1</i><p>Connect one or more <b>free model providers</b> with your own keys.</p></div>
-          <div><i>2</i><p>Use the <b>Playground</b> or connect an existing Free Monster Router.</p></div>
+          <div><i>2</i><p>Use the <b>Playground</b> or connect an existing AI Monster Router.</p></div>
           <div><i>3</i><p>Router profiles can <b>switch models automatically</b> when quotas or providers fail.</p></div>
         </div></div>
       </div>
@@ -118,7 +118,7 @@
       <div><h1>Provider directory</h1><p>Browse free and trial API providers with their supported models, limits and official links.</p></div>
       <span class="chip ac" id="providerCatalogSummary">Loading catalog…</span>
     </header>
-    <div class="trust"><span>◈</span><div><b>One catalog, hosted here.</b><p>Provider and model metadata is bundled with Free Monster and served from this website. API keys are still yours: connect a provider to use its endpoint.</p></div></div>
+    <div class="trust"><span>◈</span><div><b>One catalog, hosted here.</b><p>Provider and model metadata is bundled with AI Monster and served from this website. API keys are still yours: connect a provider to use its endpoint.</p></div></div>
     <div class="card mb">
       <div class="cb directory-toolbar">
         <label class="search grow"><input id="providerCatalogSearch" type="search" placeholder="Search providers, models or model IDs…" aria-label="Search providers and models"></label>
@@ -133,9 +133,9 @@
   </section>
 
   <section class="page" id="page-connect">
-    <header class="ph"><div><h1>Connect your tools</h1><p>Use Free Monster Router as the single model endpoint for coding tools and other OpenAI-compatible apps.</p></div><span class="chip ac">Router integration</span></header>
+    <header class="ph"><div><h1>Connect your tools</h1><p>Use AI Monster Router as the single model endpoint for coding tools and other OpenAI-compatible apps.</p></div><span class="chip ac">Router integration</span></header>
     <div class="hero mb"><div class="in">
-      <div><span class="live"><span class="pulse"></span> ONE ENDPOINT</span><h2>One address for all your models.</h2><p>Run Free Monster Router on a computer or server, then point compatible tools at it. The browser site itself does not run background processes.</p><div class="row mt"><a class="btn p" href="https://github.com/zmlsaggg/FreeAIMonster" target="_blank" rel="noopener noreferrer">Router source ↗</a><button class="btn" data-goto="settings">Connect existing Router</button></div></div>
+      <div><span class="live"><span class="pulse"></span> ONE ENDPOINT</span><h2>One address for all your models.</h2><p>Run AI Monster Router on a computer or server, then point compatible tools at it. The browser site itself does not run background processes.</p><div class="row mt"><a class="btn p" href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer">Router source ↗</a><button class="btn" data-goto="settings">Connect existing Router</button></div></div>
       <div class="conn"><div><span class="label">OpenAI-compatible base URL</span><div class="field"><code id="connectBase">http://127.0.0.1:4000/v1</code><button class="btn s ghost copy-value" data-copy="connectBase">Copy</button></div></div><div><span class="label">Model profiles</span><div class="field"><code>auto · auto:coding · auto:fast · auto:smart</code><button class="btn s ghost copy-literal" data-copy-text="auto:coding">Copy</button></div></div></div>
     </div></div>
     <div class="grid g2">
@@ -148,12 +148,12 @@
   </section>
 
   <section class="page" id="page-playground">
-    <header class="ph"><div><h1>Playground</h1><p>Chat with the models available through your connected endpoint.</p></div><div class="row"><select id="chatModel" style="width:auto;min-width:220px"><option value="auto">auto · smart routing</option></select><button class="btn" id="newChat">＋ New chat</button></div></header>
+    <header class="ph"><div><h1>Playground</h1><p>Chat with the models available through your connected endpoint.</p></div><div class="row"><select id="chatModel" style="width:auto;min-width:220px"><option value="auto">auto · smart routing</option></select><button class="btn" id="newChat">＋ New chat</button><button class="btn" id="pipChat" type="button" title="Open chat in a floating window">▣ Pop out</button></div></header>
     <div class="card chatwrap">
       <div class="chat" id="chatStream" aria-live="polite">
         <div class="welcome-chat" id="welcomeState">
-          <div class="welcome-logo"><img src="assets/free-monster.png" alt="Free Monster"></div>
-          <div class="eyebrow">FREE MONSTER / PLAYGROUND</div>
+          <div class="welcome-logo"><img src="assets/free-monster.png" alt="AI Monster"></div>
+          <div class="eyebrow">AI MONSTER / PLAYGROUND</div>
           <h2>What can we <span>work on?</span></h2>
           <p>Ask a question, draft something or explore an idea with the model you choose.</p>
           <div class="sugg">
@@ -164,7 +164,7 @@
         </div>
       </div>
       <div class="composer">
-        <textarea id="promptInput" rows="2" placeholder="Message Free Monster…" aria-label="Message"></textarea>
+        <textarea id="promptInput" rows="2" placeholder="Message AI Monster…" aria-label="Message"></textarea>
         <button class="btn p send-btn" id="sendButton" aria-label="Send message">↑ Send</button>
       </div>
     </div>
@@ -183,7 +183,7 @@
           <button class="btn p" id="saveCustomChain" type="submit">＋ Save model to config</button>
         </form>
         <div id="customChainFeedback" class="result hide" role="status" aria-live="polite"></div>
-        <div id="customChainsList" class="custom-chains-list"><div class="empty">Connect to the local Free Monster Router to load your saved models.</div></div>
+        <div id="customChainsList" class="custom-chains-list"><div class="empty">Connect to the local AI Monster Router to load your saved models.</div></div>
       </div>
     </div>
     <div class="card mb"><div class="cb row"><div class="search grow"><input id="modelSearch" type="text" placeholder="Search by model or provider…" aria-label="Search models"></div><span class="chip" id="modelCount">Not loaded</span></div></div>
@@ -191,7 +191,7 @@
   </section>
 
   <section class="page" id="page-activity">
-    <header class="ph"><div><h1>Activity</h1><p>Requests made from this browser session. This history is not uploaded to Free Monster.</p></div><button class="btn d" id="clearActivity">Clear activity</button></header>
+    <header class="ph"><div><h1>Activity</h1><p>Requests made from this browser session. This history is not uploaded to AI Monster.</p></div><button class="btn d" id="clearActivity">Clear activity</button></header>
     <div class="grid g4 mb">
       <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></span><div><b id="activityTotal">0</b><span>requests</span></div></div>
       <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><div><b id="activityOk">0</b><span>successful</span></div></div>
@@ -208,7 +208,7 @@
   </section>
 
   <section class="page" id="page-router">
-    <header class="ph"><div><h1>Router status</h1><p>Live status from the Free Monster Router endpoint connected in Settings.</p></div><button class="btn" id="refreshStatus">↻ Check status</button></header>
+    <header class="ph"><div><h1>Router status</h1><p>Live status from the AI Monster Router endpoint connected in Settings.</p></div><button class="btn" id="refreshStatus">↻ Check status</button></header>
     <div class="grid g4 mb" id="routerStats">
       <div class="card cb router-placeholder"><span class="muted small">Router status</span><h2>Not checked</h2><p class="muted small">Connect to a running Router to display live statistics.</p></div>
     </div>
@@ -216,14 +216,14 @@
   </section>
 
   <section class="page" id="page-settings">
-    <header class="ph"><div><h1>Settings</h1><p>Connect Free Monster Router or any OpenAI-compatible API endpoint.</p></div></header>
+    <header class="ph"><div><h1>Settings</h1><p>Connect AI Monster Router or any OpenAI-compatible API endpoint.</p></div></header>
     <div class="grid g32">
       <div class="grid settings-stack">
         <div class="card"><div class="ch"><div><h2>Provider connection</h2><p>Requests are sent directly from your browser to this endpoint.</p></div><span class="chip">01</span></div>
           <div class="cb">
             <label class="label" for="providerPreset">Provider preset</label>
             <select id="providerPreset">
-              <option value="router">Free Monster Router (local)</option>
+              <option value="router">AI Monster Router (local)</option>
               <option value="openrouter">OpenRouter</option>
               <option value="groq">Groq</option>
               <option value="cerebras">Cerebras</option>
@@ -251,11 +251,11 @@
       </div>
       <aside class="grid settings-aside">
         <div class="card local-backend-card"><div class="ch"><div><h2>Local Router backend</h2><p>Check, install and connect the app running on this computer.</p></div><span class="chip" id="localBackendBadge">Not checked</span></div><div class="cb">
-          <p class="small muted">Free Monster on GitHub Pages cannot start software on your computer. This button checks whether the local Router is already running and shows the exact install/start command if it is missing.</p>
+          <p class="small muted">AI Monster on GitHub Pages cannot start software on your computer. This button checks whether the local Router is already running and shows the exact install/start command if it is missing.</p>
           <button class="btn p" id="enableLocalBackend" type="button">Check and connect local backend</button>
           <div class="result hide" id="localBackendResult" role="status" aria-live="polite"></div>
           <div class="local-backend-guide hide" id="localBackendGuide">
-            <h3 id="localGuideTitle">Install Free Monster Router</h3>
+            <h3 id="localGuideTitle">Install AI Monster Router</h3>
             <ol class="setup-steps"><li>Copy the install command for your operating system and run it in a terminal. The installer may start the Router automatically.</li><li>If it did not start, run the second command.</li><li>Open the local dashboard, copy its API key, paste it into the API key field above, then press <b>Test connection</b>.</li></ol>
             <span class="label">Install command</span><div class="field"><code id="localInstallCommand"></code><button class="btn s ghost" id="copyLocalInstall" type="button">Copy</button></div>
             <span class="label mt">Start command</span><div class="field"><code id="localStartCommand">free-llm start --host 127.0.0.1 --open</code><button class="btn s ghost" id="copyLocalStart" type="button">Copy</button></div>
@@ -271,7 +271,7 @@
     </div>
   </section>
 
-  <footer class="site-footer">FREE MONSTER · ONE WORKSPACE FOR AI · <a href="https://github.com/zmlsaggg/FreeAIMonster" target="_blank" rel="noopener noreferrer">OPEN SOURCE ↗</a></footer>
+  <footer class="site-footer">AI MONSTER · ONE WORKSPACE FOR AI · <a href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer">OPEN SOURCE ↗</a></footer>
 </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

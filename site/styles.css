@@ -452,3 +452,9 @@ nav a.nl.on .navico{color:#fff!important;border-color:rgba(195,255,111,.5);box-s
 .local-backend-guide .field code{overflow-wrap:anywhere;white-space:normal}
 .local-backend-card .result{margin:13px 0}
 @media(max-width:640px){#activityList td{padding:10px 8px}.activity-cell-icon{margin-right:5px;width:18px}.activity-model-name{max-width:145px;display:inline-block;vertical-align:middle}}
+
+
+/* Compact headings and floating chat window */
+.ph>div>p,.ch>div>p,.feature-card small{display:none!important}
+.ph{margin-bottom:18px}
+#pipChat:disabled{opacity:.45;cursor:not-allowed}
