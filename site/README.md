@@ -12,7 +12,7 @@ GitHub Pages hosts the interface only. The API runs on the user's computer in th
 4. Open the GitHub Pages website, choose **Connect local app**, paste the key into Settings, and test the connection.
 5. Approve Chrome's local-network permission prompt if it appears.
 
-The website calls `http://127.0.0.1:4000/v1` from the browser. The Router remains bound to loopback; it is not exposed to the LAN or internet. Its existing API key is required for every protected API request. The Router answers the browser's Private Network Access preflight for the HTTPS Pages origin.
+The website calls `http://127.0.0.1:4000/v1` from the browser. The Router remains bound to loopback; it is not exposed to the LAN or internet. Its existing API key is required for every protected API request. Chrome prompts the user for Loopback network access when the HTTPS Pages origin first calls 127.0.0.1. The Router already permits standard cross-origin API requests and still requires its API key.
 
 ## What works
 

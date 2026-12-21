@@ -372,12 +372,6 @@ export async function startServer({ port, host, quiet } = {}) {
     if (!isPage) res.setHeader('access-control-allow-origin', '*');
     res.setHeader('access-control-allow-headers', 'authorization, content-type, x-api-key, anthropic-version, anthropic-beta, openai-organization, x-stainless-arch, x-stainless-os, x-stainless-lang, x-stainless-package-version, x-stainless-runtime, x-stainless-runtime-version, x-stainless-retry-count, x-stainless-timeout, mcp-protocol-version, mcp-session-id');
     res.setHeader('access-control-allow-methods', 'GET, POST, DELETE, OPTIONS');
-    // HTTPS browser apps (including GitHub Pages) need an explicit Private Network Access grant before
-    // they can call a loopback HTTP API. This does not bypass the Router API-key check below.
-    if (req.method === 'OPTIONS' && req.headers['access-control-request-private-network'] === 'true') {
-      res.setHeader('access-control-allow-private-network', 'true');
-      res.setHeader('access-control-max-age', '600');
-    }
     res.setHeader('x-powered-by', `free-llm-router/${VERSION}`);
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 

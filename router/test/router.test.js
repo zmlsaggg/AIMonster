@@ -91,20 +91,12 @@ test('rejects requests without the router key', async () => {
   assert.equal(r.status, 401);
 });
 
-test('allows secure GitHub Pages clients to pass the local-network preflight', async () => {
+test('GitHub Pages origin can call the authenticated Router API through standard CORS', async () => {
   const r = await fetch(base + '/v1/models', {
-    method: 'OPTIONS',
-    headers: {
-      origin: 'https://zmlsaggg.github.io',
-      'access-control-request-method': 'GET',
-      'access-control-request-headers': 'authorization',
-      'access-control-request-private-network': 'true',
-    },
+    headers: { origin: 'https://zmlsaggg.github.io', authorization: 'Bearer ' + KEY },
   });
-  assert.equal(r.status, 204);
+  assert.equal(r.status, 200);
   assert.equal(r.headers.get('access-control-allow-origin'), '*');
-  assert.equal(r.headers.get('access-control-allow-private-network'), 'true');
-  assert.equal(r.headers.get('access-control-max-age'), '600');
 });
 
 test('fails over from a rate-limited model to a working one', async () => {
