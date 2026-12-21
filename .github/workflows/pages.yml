@@ -34,6 +34,9 @@ jobs:
           test -s site/app.js
           test -s site/styles.css
           test -s site/manifest.webmanifest
+          test -s site/navigation-runtime.js
+          test -s site/data/providers.json
+          node --input-type=module -e "import fs from 'node:fs'; const d=JSON.parse(fs.readFileSync('site/data/providers.json','utf8')); if (!Array.isArray(d.providers) || d.providers.length !== d.provider_count) process.exit(1); const n=d.providers.reduce((sum,p)=>sum+(p.models || []).length,0); if (n !== d.model_count) process.exit(1); console.log('Provider directory: '+d.provider_count+' providers / '+d.model_count+' models');"
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

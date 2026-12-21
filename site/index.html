@@ -11,8 +11,9 @@
 <meta name="description" content="Free Monster — one green-powered workspace for free AI models and smart routing.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css">
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="styles.css?v=20261222-r2">
+<script defer src="navigation-runtime.js?v=20261222-r2"></script>
+<script defer src="app.js?v=20261222-r2"></script>
 </head>
 <body>
 <div class="app">
@@ -24,7 +25,7 @@
 
   <div class="navlabel">Get started</div>
   <a class="nl on" href="#overview" data-p="overview"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg></span><span>Overview</span></a>
-  <a class="nl" href="#providers" data-p="providers"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg></span><span>Free keys</span></a>
+  <a class="nl" href="#providers" data-p="providers"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg></span><span>Provider directory</span></a>
   <a class="nl" href="#connect" data-p="connect"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.71-1.71"/></svg></span><span>Connect your tools</span></a>
 
   <div class="navlabel">Use</div>
@@ -43,7 +44,7 @@
     <div class="addr" id="navaddr">Connect a provider to begin</div>
   </div>
   <div class="navfoot">
-    <a class="grow" href="https://free-llm.com" target="_blank" rel="noopener noreferrer">Provider directory ↗</a>
+    <a class="grow" href="#providers" data-p="providers">Provider directory</a>
     <a class="iconbtn" href="https://github.com/zmlsaggg/FreeAIMonster" target="_blank" rel="noopener noreferrer" title="Source code on GitHub">⌘</a>
     <button class="iconbtn" id="theme" type="button" title="Light / dark theme" aria-label="Toggle theme">☼</button>
   </div>
@@ -113,17 +114,22 @@
   </section>
 
   <section class="page" id="page-providers">
-    <header class="ph"><div><h1>Free keys</h1><p>Choose a provider, create your own API key and connect it to this browser workspace.</p></div><button class="btn p" data-goto="settings">Configure a key →</button></header>
-    <div class="trust"><span>◈</span><div><b>Your key stays under your control.</b><p>Free Monster does not provide a shared public key pool in this static release. Your browser sends requests directly to the provider endpoint you configure.</p></div></div>
-    <div class="grid g2 provider-grid">
-      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#2563eb">G</div><div><h2>Google AI Studio</h2><p>Gemini models · free API tier</p></div><span class="chip ok">Free tier</span></div><p>Get a Gemini API key and use the OpenAI-compatible endpoint in Free Monster.</p><div class="row"><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get API key ↗</a><button class="btn p" data-preset="google">Connect</button></div></article>
-      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#e76f24">G</div><div><h2>Groq</h2><p>Fast inference · free developer tier</p></div><span class="chip ok">Free tier</span></div><p>Get a Groq Cloud key and select one of the models available to your account.</p><div class="row"><a class="btn" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Get API key ↗</a><button class="btn p" data-preset="groq">Connect</button></div></article>
-      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#7655d9">O</div><div><h2>OpenRouter</h2><p>Multiple model providers · free models</p></div><span class="chip ac">Many models</span></div><p>Use one key to access a catalog of models, including available free options.</p><div class="row"><a class="btn" href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">Get API key ↗</a><button class="btn p" data-preset="openrouter">Connect</button></div></article>
-      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#805ad5">C</div><div><h2>Cerebras</h2><p>Fast inference · developer access</p></div><span class="chip">Check current limits</span></div><p>Connect the Cerebras API and load the models enabled for your account.</p><div class="row"><a class="btn" href="https://cloud.cerebras.ai/" target="_blank" rel="noopener noreferrer">Open console ↗</a><button class="btn p" data-preset="cerebras">Connect</button></div></article>
-      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#76a22b">N</div><div><h2>NVIDIA</h2><p>NVIDIA API Catalog</p></div><span class="chip">Trial / free offers vary</span></div><p>Generate an API key for supported hosted models from NVIDIA's catalog.</p><div class="row"><a class="btn" href="https://build.nvidia.com/" target="_blank" rel="noopener noreferrer">Open catalog ↗</a><button class="btn p" data-preset="nvidia">Connect</button></div></article>
-      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#d97706">C</div><div><h2>Cloudflare Workers AI</h2><p>Hosted inference via Cloudflare</p></div><span class="chip">Usage limits apply</span></div><p>Connect a compatible endpoint you control. Account and plan requirements may apply.</p><div class="row"><a class="btn" href="https://developers.cloudflare.com/workers-ai/" target="_blank" rel="noopener noreferrer">Documentation ↗</a><button class="btn p" data-preset="custom">Custom endpoint</button></div></article>
+    <header class="ph">
+      <div><h1>Provider directory</h1><p>Browse free and trial API providers with their supported models, limits and official links.</p></div>
+      <span class="chip ac" id="providerCatalogSummary">Loading catalog…</span>
+    </header>
+    <div class="trust"><span>◈</span><div><b>One catalog, hosted here.</b><p>Provider and model metadata is bundled with Free Monster and served from this website. API keys are still yours: connect a provider to use its endpoint.</p></div></div>
+    <div class="card mb">
+      <div class="cb directory-toolbar">
+        <label class="search grow"><input id="providerCatalogSearch" type="search" placeholder="Search providers, models or model IDs…" aria-label="Search providers and models"></label>
+        <select id="providerCategoryFilter" aria-label="Filter by category"><option value="">All categories</option><option value="permanent">Permanent free</option><option value="renewable">Renewable quota</option><option value="trial_credit">Trial credits</option></select>
+        <select id="providerTierFilter" aria-label="Filter by access type"><option value="">All access types</option><option value="truly_free">Truly free</option><option value="rate_limited_free">Rate-limited free</option><option value="trial_credits">Trial credits</option><option value="preview">Preview</option></select>
+      </div>
     </div>
-    <p class="muted small mt">Provider free tiers, model availability and quotas can change. Check each provider's current terms before relying on a model.</p>
+    <div id="providerCatalogList" class="grid g2 provider-directory">
+      <div class="card cb"><div class="skel"></div><p class="muted small mt">Loading provider directory…</p></div>
+    </div>
+    <p class="muted xs mt">Metadata snapshot: <span id="providerCatalogUpdated">—</span>. Data is MIT-licensed and based on the Free-LLM open catalog; limits and free tiers can change. Always verify current terms with the provider.</p>
   </section>
 
   <section class="page" id="page-connect">
@@ -166,7 +172,20 @@
   </section>
 
   <section class="page" id="page-models">
-    <header class="ph"><div><h1>Models</h1><p>Explore the model IDs returned by the endpoint you connected.</p></div><button class="btn" id="refreshModels">↻ Refresh models</button></header>
+    <header class="ph"><div><h1>Models</h1><p>Explore connected models and create your own model IDs in the local Router config.</p></div><div class="row"><button class="btn" id="refreshCustomChains">↻ Refresh custom models</button><button class="btn" id="refreshModels">↻ Refresh models</button></div></header>
+    <div class="card mb custom-model-editor">
+      <div class="ch"><div><h2>Your model presets</h2><p>Save named fallback chains directly to the running Router config. No editor or terminal needed.</p></div><span class="chip ac">Local config</span></div>
+      <div class="cb">
+        <form id="customChainForm" class="custom-model-form">
+          <label class="field-stack"><span class="label">Model preset name</span><input id="customChainName" type="text" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,47}" placeholder="my-coding-model" required><small class="muted">The model ID exposed to clients will be <code>chain:my-coding-model</code>.</small></label>
+          <label class="field-stack"><span class="label">Models to use (one per line)</span><textarea id="customChainModels" rows="4" placeholder="groq-cloud/openai/gpt-oss-120b&#10;openrouter/qwen/qwen3-coder:free" required></textarea><small class="muted">Use provider/model IDs from the directory or the Router's Models list. Order matters: the Router tries them in this order.</small></label>
+          <label class="switch custom-fallback"><input id="customChainFallback" type="checkbox" checked><span><b>Fallback to automatic routing</b><small>Continue with the Router's normal strategy if every model in this chain fails.</small></span></label>
+          <button class="btn p" id="saveCustomChain" type="submit">＋ Save model to config</button>
+        </form>
+        <div id="customChainFeedback" class="result hide" role="status" aria-live="polite"></div>
+        <div id="customChainsList" class="custom-chains-list"><div class="empty">Connect to the local Free Monster Router to load your saved models.</div></div>
+      </div>
+    </div>
     <div class="card mb"><div class="cb row"><div class="search grow"><input id="modelSearch" type="text" placeholder="Search by model or provider…" aria-label="Search models"></div><span class="chip" id="modelCount">Not loaded</span></div></div>
     <div class="card"><div class="tw"><table><thead><tr><th>Model</th><th>Provider</th><th>ID</th><th></th></tr></thead><tbody id="modelList"><tr><td colspan="4"><div class="empty">Connect an endpoint to load its models.</div></td></tr></tbody></table></div></div>
   </section>
