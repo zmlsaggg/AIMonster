@@ -91,6 +91,14 @@ test('rejects requests without the router key', async () => {
   assert.equal(r.status, 401);
 });
 
+test('GitHub Pages origin can call the authenticated Router API through standard CORS', async () => {
+  const r = await fetch(base + '/v1/models', {
+    headers: { origin: 'https://zmlsaggg.github.io', authorization: 'Bearer ' + KEY },
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('access-control-allow-origin'), '*');
+});
+
 test('fails over from a rate-limited model to a working one', async () => {
   await settings({ chain: ['alpha/rl-model', 'alpha/err-model', 'beta/ok-model'], strategy: 'order' });
   const r = await post('/v1/chat/completions', { model: 'auto', messages: [{ role: 'user', content: 'hi' }] });

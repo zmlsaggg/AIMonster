@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createPageNavigator } from '../../site/navigation.js';
 
 const root = path.resolve('site');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -23,6 +24,7 @@ test('Pages app uses the original Free Monster dashboard navigation and sections
   assert.ok(css.includes('.composer textarea{min-height:54px;max-height:190px;resize:vertical;font-size:15px;line-height:1.5}'));
   assert.ok(html.includes('assets/free-monster.png'));
   assert.match(html, /Content-Security-Policy/);
+  assert.ok(html.includes('<script type="module" src="app.js"></script>'));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'app.js')]));
   assert.doesNotThrow(() => JSON.parse(read('manifest.webmanifest')));
 });
@@ -40,4 +42,66 @@ test('agent page clearly states the isolated backend requirement', () => {
   const html = read('index.html');
   assert.match(html, /separate backend/);
   assert.match(html, /will not fake execution/);
+});
+
+test('navigation handles delegated links, page buttons, deep links and browser history', () => {
+  const classList = (initial = []) => {
+    const values = new Set(initial);
+    return {
+      toggle(name, force) {
+        const enabled = force === undefined ? !values.has(name) : Boolean(force);
+        if (enabled) values.add(name); else values.delete(name);
+        return enabled;
+      },
+      remove(name) { values.delete(name); },
+      contains(name) { return values.has(name); },
+    };
+  };
+  const pageNames = ['overview', 'providers', 'connect', 'playground', 'models', 'activity', 'agent', 'router', 'settings'];
+  const pages = pageNames.map(name => ({ id: 'page-' + name, classList: classList(name === 'overview' ? ['page', 'active'] : ['page']) }));
+  const links = pageNames.map(name => ({
+    dataset: { p: name },
+    classList: classList(name === 'overview' ? ['on'] : []),
+    attributes: {},
+    setAttribute(k, v) { this.attributes[k] = v; },
+    removeAttribute(k) { delete this.attributes[k]; },
+  }));
+  const sidebar = { classList: classList(['open']) };
+  const clickHandlers = new Set();
+  const windowHandlers = new Map();
+  const historyCalls = [];
+  const win = {
+    location: { hash: '#overview' },
+    history: { pushState(state, title, url) { historyCalls.push(url); win.location.hash = url; } },
+    addEventListener(name, fn) { windowHandlers.set(name, fn); },
+    removeEventListener(name, fn) { windowHandlers.delete(name); },
+  };
+  const doc = {
+    getElementById(id) { return id === 'sidebar' ? sidebar : pages.find(p => p.id === id) || null; },
+    querySelectorAll(selector) { return selector === '.page' ? pages : selector === 'nav a[data-p]' ? links : []; },
+    addEventListener(name, fn) { if (name === 'click') clickHandlers.add(fn); },
+    removeEventListener(name, fn) { if (name === 'click') clickHandlers.delete(fn); },
+  };
+  const changed = [];
+  const router = createPageNavigator({ document: doc, window: win, onNavigate: page => changed.push(page) });
+  router.syncFromLocation();
+
+  let prevented = false;
+  const modelsLink = { dataset: { p: 'models' }, closest() { return this; } };
+  for (const handler of clickHandlers) handler({ target: modelsLink, preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(pages.find(p => p.id === 'page-models').classList.contains('active'), true);
+  assert.equal(pages.find(p => p.id === 'page-overview').classList.contains('active'), false);
+  assert.equal(links.find(x => x.dataset.p === 'models').attributes['aria-current'], 'page');
+  assert.equal(sidebar.classList.contains('open'), false);
+  assert.deepEqual(historyCalls, ['#models']);
+
+  win.location.hash = '#settings';
+  windowHandlers.get('popstate')();
+  assert.equal(pages.find(p => p.id === 'page-settings').classList.contains('active'), true);
+  assert.deepEqual(changed, ['overview', 'models', 'settings']);
+
+  router.dispose();
+  assert.equal(clickHandlers.size, 0);
+  assert.equal(windowHandlers.size, 0);
 });

@@ -12,7 +12,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="styles.css">
-<script src="app.js" defer></script>
+<script type="module" src="app.js"></script>
 </head>
 <body>
 <div class="app">
@@ -65,6 +65,7 @@
           <div class="row mt">
             <button class="btn p" data-goto="providers">＋ Add a free key</button>
             <button class="btn" data-goto="playground">Try the playground →</button>
+            <button class="btn" data-preset="router">Connect local app</button>
           </div>
           <p class="xs muted" style="margin-top:14px">◈ Keys are sent directly from your browser to the API endpoint you choose.</p>
         </div>
@@ -230,7 +231,14 @@
         </div>
       </div>
       <aside class="grid settings-aside">
-        <div class="card"><div class="ch"><h2>Using your local Router?</h2></div><div class="cb"><p class="small muted">Start Free Monster Router on your computer, then use:</p><div class="field"><code>http://127.0.0.1:4000/v1</code><button class="btn s ghost copy-literal" data-copy-text="http://127.0.0.1:4000/v1">Copy</button></div><p class="xs muted mt">Paste the Router API key shown in its local dashboard. The browser may ask permission to connect to localhost.</p></div></div>
+        <div class="card"><div class="ch"><h2>Local app backend</h2></div><div class="cb">
+          <p class="small muted">The Pages site is the interface. The Router runs on your computer and handles model discovery, chat, routing and provider keys.</p>
+          <div class="field"><code>npm run local-app</code><button class="btn s ghost copy-literal" data-copy-text="npm run local-app">Copy</button></div>
+          <p class="xs muted mt">Run this in the repository folder (Node.js 18.17+). Then open <a href="http://127.0.0.1:4000/" target="_blank" rel="noopener noreferrer">the local Router dashboard</a>, copy its API key, and paste it above.</p>
+          <div class="field mt"><code>http://127.0.0.1:4000/v1</code><button class="btn s ghost copy-literal" data-copy-text="http://127.0.0.1:4000/v1">Copy</button></div>
+          <button class="btn p mt" data-preset="router">Use local backend</button>
+          <p class="xs muted mt">On first connection Chrome may ask permission to access your local network. The browser sends API calls to 127.0.0.1, not to GitHub Pages.</p>
+        </div></div>
         <div class="card"><div class="ch"><h2>Using a provider directly?</h2></div><div class="cb"><p class="small muted">Choose a preset or enter a custom OpenAI-compatible endpoint. Load its models before sending a chat request.</p><button class="btn mt" data-goto="providers">Browse free providers →</button></div></div>
         <div class="notice"><b>Security</b><p>Never use a private API key on a shared device. Remote API URLs must use HTTPS. The website has no secret vault and does not proxy your requests.</p></div>
       </aside>
