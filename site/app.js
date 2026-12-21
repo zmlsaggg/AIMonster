@@ -249,7 +249,7 @@
       const details=document.createElement("details");details.className="provider-directory-details";
       const summary=providerText("summary","Show models ("+(p.models||[]).length+")");details.append(summary);
       const models=document.createElement("div");models.className="provider-model-tags";
-      (p.models||[]).forEach(m=>{const item=document.createElement("div");item.className="provider-model-item";const name=providerText("b",m.name||m.id);const id=providerText("code",m.id);item.append(name,id);if(m.context){const context=providerText("small",m.context+" context");item.append(context);}models.append(item);});
+      (p.models||[]).forEach(m=>{const item=document.createElement("div");item.className="provider-model-item";const name=providerText("b",m.name||m.id);const id=providerText("code",p.slug+"/"+m.id);item.append(name,id);if(m.context){const context=providerText("small",m.context+" context");item.append(context);}models.append(item);});
       details.append(models);card.append(details);
       const actions=document.createElement("div");actions.className="row provider-directory-actions";
       if(p.website){const link=document.createElement("a");link.className="btn";link.href=p.website;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Official website ↗";actions.append(link);}
