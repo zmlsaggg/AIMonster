@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { execFileSync } from 'node:child_process';
 import { createPageNavigator } from '../../site/navigation.js';
 
@@ -161,4 +162,77 @@ test('navigation icons are white outline SVGs with no black fill', () => {
   const css = read('styles.css');
   assert.match(css, /stroke:#f4fff1!important/);
   assert.match(css, /fill:none!important/);
+});
+
+
+test('standalone navigation runtime switches actual page nodes and handles page buttons', () => {
+  const makeClassList = (initial = []) => {
+    const values = new Set(initial);
+    return {
+      toggle(name, force) {
+        const enabled = force === undefined ? !values.has(name) : Boolean(force);
+        if (enabled) values.add(name); else values.delete(name);
+        return enabled;
+      },
+      remove(name) { values.delete(name); },
+      contains(name) { return values.has(name); },
+    };
+  };
+  const names = ['overview', 'providers', 'connect', 'playground', 'models', 'activity', 'agent', 'router', 'settings'];
+  const pages = names.map(name => ({
+    id: 'page-' + name,
+    classList: makeClassList(name === 'overview' ? ['page', 'active'] : ['page']),
+    attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v; },
+  }));
+  const links = names.map(name => ({
+    dataset: { p: name },
+    classList: makeClassList(name === 'overview' ? ['on'] : []),
+    attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v; },
+    removeAttribute(k) { delete this.attrs[k]; },
+  }));
+  const sidebar = { classList: makeClassList(['open']) };
+  const docHandlers = new Map();
+  const windowHandlers = new Map();
+  const historyCalls = [];
+  const pageEvents = [];
+  const win = {
+    location: { hash: '#overview' },
+    history: { pushState(_state, _title, url) { historyCalls.push(url); win.location.hash = url; } },
+    addEventListener(name, fn) { windowHandlers.set(name, fn); },
+    dispatchEvent(event) { pageEvents.push(event.detail.page); },
+  };
+  const doc = {
+    getElementById(id) { return id === 'sidebar' ? sidebar : pages.find(p => p.id === id) || null; },
+    querySelectorAll(selector) { return selector === '.page' ? pages : selector === 'nav a[data-p]' ? links : []; },
+    addEventListener(name, fn) { docHandlers.set(name, fn); },
+  };
+  class FakeCustomEvent {
+    constructor(type, init) { this.type = type; this.detail = init.detail; }
+  }
+
+  runInNewContext(read('navigation-runtime.js'), { document: doc, window: win, CustomEvent: FakeCustomEvent });
+  assert.equal(pages.find(p => p.id === 'page-overview').classList.contains('active'), true);
+  let prevented = false;
+  docHandlers.get('click')({
+    target: { closest() { return links.find(link => link.dataset.p === 'models'); } },
+    preventDefault() { prevented = true; },
+  });
+  assert.equal(prevented, true);
+  assert.equal(pages.find(p => p.id === 'page-models').classList.contains('active'), true);
+  assert.equal(pages.find(p => p.id === 'page-overview').classList.contains('active'), false);
+  assert.equal(links.find(link => link.dataset.p === 'models').attrs['aria-current'], 'page');
+  assert.equal(sidebar.classList.contains('open'), false);
+  assert.deepEqual(historyCalls, ['#models']);
+
+  const button = { dataset: { goto: 'settings' } };
+  docHandlers.get('click')({ target: { closest() { return button; } }, preventDefault() {} });
+  assert.equal(pages.find(p => p.id === 'page-settings').classList.contains('active'), true);
+  assert.deepEqual(historyCalls, ['#models', '#settings']);
+  assert.deepEqual(pageEvents, ['overview', 'models', 'settings']);
+
+  win.location.hash = '#activity';
+  windowHandlers.get('popstate')();
+  assert.equal(pages.find(p => p.id === 'page-activity').classList.contains('active'), true);
 });
