@@ -288,8 +288,26 @@ test('dashboard is served without CORS and embeds the key only for local request
   assert.equal(r.headers.get('access-control-allow-origin'), null);
   const html = await r.text();
   assert.ok(html.includes(KEY));
+  assert.ok(html.includes('/brand/free-monster.png'));
+  assert.ok(!html.includes('Free-LLM Router'));
   const cross = await fetch(base + '/', { headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' } }).then((x) => x.text());
   assert.ok(!cross.includes(KEY));
+});
+
+test('Free Monster brand assets are served only from the fixed allowlist', async () => {
+  const logo = await fetch(base + '/brand/free-monster.png');
+  assert.equal(logo.status, 200);
+  assert.match(logo.headers.get('content-type'), /image\/png/);
+  const png = Buffer.from(await logo.arrayBuffer());
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+
+  const icon = await fetch(base + '/brand/favicon.svg');
+  assert.equal(icon.status, 200);
+  assert.match(icon.headers.get('content-type'), /image\/svg\+xml/);
+  assert.match(await icon.text(), /free-monster\.png/);
+
+  const arbitrary = await fetch(base + '/brand/../../src/server.js');
+  assert.notEqual(arbitrary.status, 200);
 });
 
 test('agent setup writes and removes Claude Code / Codex config', async () => {
