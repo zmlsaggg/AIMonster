@@ -379,3 +379,10 @@ textarea{font-size:14px}
   .router-placeholder{grid-column:span 2}
   .privacy-row{gap:8px}
 }
+
+/* Crisp, consistent Lucide-style navigation SVGs (inline, no external runtime). */
+.navico{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:none;color:var(--muted)}
+.navico svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a.nl{min-height:40px}
+nav a.nl.on .navico{color:var(--accent)}
+@media(max-width:900px){.navico{width:20px;height:20px}.navico svg{width:19px;height:19px}}

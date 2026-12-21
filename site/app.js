@@ -1,4 +1,3 @@
-import { createPageNavigator } from "./navigation.js";
 (() => {
   "use strict";
   const PRESETS = {
@@ -25,7 +24,6 @@ import { createPageNavigator } from "./navigation.js";
     stream:$("chatStream"), result:$("connectionResult"), toast:$("toast")
   };
   let toastTimer;
-  let pageNavigator = null;
 
   function baseUrl(){ return el.base.value.trim().replace(/\/+$/,""); }
   function secureBase(){
@@ -104,8 +102,23 @@ import { createPageNavigator } from "./navigation.js";
     if(page==="overview") updateOverview();
     if(page==="playground") el.prompt?.focus();
   }
-  function navigate(page){
-    return pageNavigator ? pageNavigator.navigate(page) : false;
+  function navigate(page,{writeHistory=true}={}){
+    const target=$("page-"+page);
+    if(!target)return false;
+    document.querySelectorAll(".page").forEach(section=>section.classList.toggle("active",section===target));
+    document.querySelectorAll("nav a[data-p]").forEach(link=>{
+      const active=link.dataset.p===page;
+      link.classList.toggle("on",active);
+      if(active)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");
+    });
+    $("sidebar")?.classList.remove("open");
+    if(writeHistory&&location.hash!=="#"+page)history.pushState({page},"","#"+page);
+    onPageChanged(page);
+    return true;
+  }
+  function syncPageFromUrl(){
+    const requested=(location.hash||"#overview").slice(1);
+    navigate($("page-"+requested)?requested:"overview",{writeHistory:false});
   }
   function updateOverview(){
     $("overviewModels").textContent=state.models.length?state.models.length.toLocaleString():"—";
@@ -313,7 +326,10 @@ import { createPageNavigator } from "./navigation.js";
     catch{toast("Clipboard access is unavailable in this browser");}
   }
   function bind(){
-    pageNavigator=createPageNavigator({document,window,onNavigate:onPageChanged});
+    document.querySelectorAll("nav a[data-p]").forEach(link=>link.addEventListener("click",event=>{event.preventDefault();navigate(link.dataset.p);}));
+    document.querySelectorAll("[data-goto]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.goto)));
+    window.addEventListener("popstate",syncPageFromUrl);
+    window.addEventListener("hashchange",syncPageFromUrl);
     document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
       navigate("settings");el.preset.value=b.dataset.preset;selectPreset();
     }));
@@ -359,5 +375,5 @@ import { createPageNavigator } from "./navigation.js";
     $("theme").textContent=document.documentElement.dataset.theme==="dark"?"☼":"☾";
   }
   loadSettings();bind();initTheme();populateModelSelect();
-  pageNavigator.syncFromLocation();
+  syncPageFromUrl();
 })();

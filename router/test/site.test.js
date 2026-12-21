@@ -24,7 +24,8 @@ test('Pages app uses the original Free Monster dashboard navigation and sections
   assert.ok(css.includes('.composer textarea{min-height:54px;max-height:190px;resize:vertical;font-size:15px;line-height:1.5}'));
   assert.ok(html.includes('assets/free-monster.png'));
   assert.match(html, /Content-Security-Policy/);
-  assert.ok(html.includes('<script type="module" src="app.js"></script>'));
+  assert.ok(html.includes('<script defer src="app.js"></script>'));
+  assert.doesNotMatch(read('app.js'), /from ["']\.\/navigation\.js["']/);
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'app.js')]));
   assert.doesNotThrow(() => JSON.parse(read('manifest.webmanifest')));
 });
@@ -104,4 +105,23 @@ test('navigation handles delegated links, page buttons, deep links and browser h
   router.dispose();
   assert.equal(clickHandlers.size, 0);
   assert.equal(windowHandlers.size, 0);
+});
+
+
+test('navigation is wired directly to real page links and buttons without module imports', () => {
+  const app = read('app.js');
+  assert.match(app, /querySelectorAll\("nav a\\[data-p\\]"\)\.forEach\(link=>link\.addEventListener\("click"/);
+  assert.match(app, /querySelectorAll\("\\[data-goto\\]"\)\.forEach\(button=>button\.addEventListener\("click"/);
+  assert.match(app, /window\.addEventListener\("popstate",syncPageFromUrl\)/);
+  assert.match(app, /window\.addEventListener\("hashchange",syncPageFromUrl\)/);
+  assert.match(app, /classList\.toggle\("active",section===target\)/);
+  assert.match(app, /history\.pushState/);
+});
+
+test('sidebar uses inline Lucide-style SVG icons instead of Unicode glyph placeholders', () => {
+  const html = read('index.html');
+  const nav = html.slice(html.indexOf('<nav id="sidebar"'), html.indexOf('</nav>'));
+  assert.equal((nav.match(/class="navico"><svg/g) || []).length, 9);
+  assert.doesNotMatch(nav, /class="navico">[^<]/);
+  assert.match(read('styles.css'), /\.navico svg\{display:block;width:19px;height:19px/);
 });
