@@ -1,178 +1,245 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080c09">
-  <meta name="color-scheme" content="dark">
-  <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'">
-  <title>Free Monster — AI workspace</title>
-  <meta name="description" content="One browser workspace for AI chat, model discovery and Free Monster Router connections. A coding agent is planned.">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080f09">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'">
+<title>Free Monster — AI Router</title>
+<meta name="description" content="Free Monster — one green-powered workspace for free AI models and smart routing.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#chat" aria-label="Free Monster home">
-        <img src="assets/free-monster.png" alt="" class="brand-mark">
-        <span class="brand-copy"><strong>FREE MONSTER</strong><small>AI WORKSPACE</small></span>
-      </a>
+<div class="app">
+<nav id="sidebar" aria-label="Main navigation">
+  <a class="logo" href="#overview" aria-label="Free Monster overview">
+    <span class="mark"><img class="brand-mark-art" src="assets/free-monster.png" alt="Free Monster"></span>
+    <div><b>Free Monster</b><small>Browser workspace</small></div>
+  </a>
 
-      <div class="workspace-label">WORKSPACE</div>
-      <nav class="main-nav" aria-label="Main navigation">
-        <button class="nav-item active" data-page="chat"><span class="nav-icon">◉</span><span>Chat</span><kbd>1</kbd></button>
-        <button class="nav-item" data-page="models"><span class="nav-icon">⌘</span><span>Models</span><kbd>2</kbd></button>
-        <button class="nav-item" data-page="agent"><span class="nav-icon">✳</span><span>Agent</span><span class="nav-tag">SOON</span></button>
-        <button class="nav-item" data-page="router"><span class="nav-icon">⌁</span><span>Router</span><kbd>4</kbd></button>
-      </nav>
+  <div class="navlabel">Get started</div>
+  <a class="nl on" href="#overview" data-p="overview"><span class="navico">⌂</span><span>Overview</span></a>
+  <a class="nl" href="#providers" data-p="providers"><span class="navico">⌑</span><span>Free keys</span></a>
+  <a class="nl" href="#connect" data-p="connect"><span class="navico">↗</span><span>Connect your tools</span></a>
 
-      <div class="sidebar-spacer"></div>
-      <div class="connection-card">
-        <span class="connection-dot" id="connectionDot"></span>
-        <div><strong id="connectionLabel">Not connected</strong><small id="connectionSub">Connect a model to start</small></div>
-        <button class="icon-button" id="openSettings" aria-label="Open settings" title="Connection settings">⚙</button>
-      </div>
-      <nav class="bottom-nav" aria-label="Settings">
-        <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
-      </nav>
-      <div class="sidebar-foot"><span class="live-dot"></span> Browser workspace <span class="version">v0.1</span></div>
-    </aside>
+  <div class="navlabel">Use</div>
+  <a class="nl" href="#playground" data-p="playground"><span class="navico">◉</span><span>Playground</span></a>
+  <a class="nl" href="#models" data-p="models"><span class="navico">▦</span><span>Models</span><span class="count hide" id="nmodels"></span></a>
+  <a class="nl" href="#activity" data-p="activity"><span class="navico">⌁</span><span>Activity</span></a>
+  <a class="nl" href="#router" data-p="router"><span class="navico">⇄</span><span>Router status</span></a>
+  <a class="nl" href="#agent" data-p="agent"><span class="navico">✳</span><span>Agent</span><span class="count">Soon</span></a>
 
-    <main class="main-area">
-      <header class="topbar">
-        <button class="mobile-menu icon-button" id="mobileMenu" aria-label="Open navigation">☰</button>
-        <div class="breadcrumbs"><span>Free Monster</span><span class="crumb-sep">/</span><strong id="pageCrumb">Chat</strong></div>
-        <div class="topbar-actions">
-          <span class="secure-label"><span>●</span> KEYS ARE SENT ONLY TO YOUR CHOSEN API</span>
-          <a class="github-link" href="https://github.com/zmlsaggg/FreeAIMonster" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-        </div>
-      </header>
+  <div class="navlabel">Configure</div>
+  <a class="nl" href="#settings" data-p="settings"><span class="navico">⚙</span><span>Settings</span></a>
 
-      <section class="page active" id="page-chat" aria-labelledby="chatTitle">
-        <div class="chat-layout">
-          <div class="chat-head">
-            <div>
-              <div class="eyebrow"><span class="eyebrow-line"></span> YOUR AI WORKSPACE</div>
-              <h1 id="chatTitle">What are we <span>building?</span></h1>
-              <p class="muted">One interface. Models from the providers you choose.</p>
-            </div>
-            <button class="secondary-button" id="newChat">＋ New chat</button>
-          </div>
-
-          <div class="chat-stream" id="chatStream" aria-live="polite">
-            <div class="welcome-state" id="welcomeState">
-              <div class="welcome-emblem"><img src="assets/free-monster.png" alt="Free Monster"></div>
-              <div class="welcome-kicker">FREE MONSTER / READY WHEN YOU ARE</div>
-              <h2>Make something<br><span>worth making.</span></h2>
-              <p>Ask a question, explore an idea or work through a problem. Connect a provider to begin.</p>
-              <div class="suggestion-grid">
-                <button class="suggestion" data-prompt="Explain how an AI model router works and when automatic failover is useful."><span>↗</span><strong>Understand a concept</strong><small>Get a clear technical explanation</small></button>
-                <button class="suggestion" data-prompt="Help me plan a small web application. Start by asking only the most important question."><span>▧</span><strong>Plan a project</strong><small>Turn an idea into concrete steps</small></button>
-                <button class="suggestion" data-prompt="Review this code for bugs and suggest the smallest safe fix:"><span>⌘</span><strong>Review some code</strong><small>Find issues and improve quality</small></button>
-              </div>
-            </div>
-          </div>
-
-          <div class="composer-wrap">
-            <div class="composer" id="composerBox">
-              <textarea id="promptInput" rows="1" placeholder="Message Free Monster…" aria-label="Message"></textarea>
-              <div class="composer-tools">
-                <div class="composer-left">
-                  <span class="model-indicator"></span>
-                  <select id="chatModel" aria-label="Selected model"><option value="auto">auto · smart routing</option></select>
-                  <span class="composer-hint">Enter to send · Shift + Enter for newline</span>
-                </div>
-                <button class="send-button" id="sendButton" aria-label="Send message"><span>↑</span></button>
-              </div>
-            </div>
-            <p class="disclaimer">AI responses can be inaccurate. Review generated code before running it.</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="page" id="page-models" aria-labelledby="modelsTitle">
-        <div class="page-content">
-          <div class="eyebrow"><span class="eyebrow-line"></span> MODEL DIRECTORY</div>
-          <div class="page-title-row"><div><h1 id="modelsTitle">Find your <span>model.</span></h1><p class="muted">Models are loaded from your connected provider. Nothing is bundled or hardcoded as live availability.</p></div><button class="secondary-button" id="refreshModels">↻ Refresh models</button></div>
-          <div class="toolbar"><input id="modelSearch" class="search-input" type="search" placeholder="Search models…" aria-label="Search models"><span class="result-count" id="modelCount">Not loaded</span></div>
-          <div class="model-list" id="modelList"><div class="empty-panel"><div class="empty-icon">⌘</div><strong>Connect a provider to browse models</strong><p>Open Settings and connect Free Monster Router or an OpenAI-compatible API.</p><button class="primary-button" data-goto="settings">Connect provider</button></div></div>
-        </div>
-      </section>
-
-      <section class="page" id="page-agent" aria-labelledby="agentTitle">
-        <div class="page-content">
-          <div class="eyebrow"><span class="eyebrow-line"></span> CODING WORKSPACE</div>
-          <div class="page-title-row"><div><h1 id="agentTitle">Build with an <span>agent.</span></h1><p class="muted">A browser-based coding agent is part of the roadmap.</p></div><span class="status-pill status-planned">BACKEND REQUIRED</span></div>
-          <div class="agent-preview">
-            <div class="agent-preview-top"><div class="agent-symbol">✳</div><div><strong>OpenCode-powered workspace</strong><span>Planned integration</span></div></div>
-            <h2>Give it a task.<br><span>Review every change.</span></h2>
-            <p>Run a coding agent in an isolated workspace, connect it to Free Monster Router, inspect diffs and approve changes — all from this page.</p>
-            <div class="agent-steps">
-              <div><b>01</b><strong>Choose a project</strong><small>Upload a project archive or connect a repository.</small></div>
-              <div><b>02</b><strong>Describe the task</strong><small>Select a model profile such as auto:coding.</small></div>
-              <div><b>03</b><strong>Review the result</strong><small>Inspect patches, test output and proposed commits.</small></div>
-            </div>
-            <div class="notice"><span>ⓘ</span><p><strong>Not active yet.</strong> GitHub Pages cannot execute OpenCode or shell commands. This feature needs a separate sandboxed backend. The page will not pretend to run tasks until that backend is deployed.</p></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="page" id="page-router" aria-labelledby="routerTitle">
-        <div class="page-content">
-          <div class="eyebrow"><span class="eyebrow-line"></span> ROUTER CONTROL</div>
-          <div class="page-title-row"><div><h1 id="routerTitle">Your routing <span>overview.</span></h1><p class="muted">Live status is available when you connect to a Free Monster Router instance.</p></div><button class="secondary-button" id="refreshStatus">↻ Check status</button></div>
-          <div id="routerStatus" class="stats-grid">
-            <div class="empty-panel wide-empty"><div class="empty-icon">⌁</div><strong>Router not checked</strong><p>Connect to your local or hosted Free Monster Router in Settings, then check its status.</p><button class="primary-button" data-goto="settings">Configure connection</button></div>
-          </div>
-          <div class="router-note"><span class="live-dot"></span><p><strong>Private by design.</strong> This page displays status returned by the Router you connect to. It does not expose a shared public pool or store provider keys on Free Monster servers.</p></div>
-        </div>
-      </section>
-
-      <section class="page" id="page-settings" aria-labelledby="settingsTitle">
-        <div class="page-content settings-content">
-          <div class="eyebrow"><span class="eyebrow-line"></span> CONNECTION & PREFERENCES</div>
-          <h1 id="settingsTitle">Make it <span>yours.</span></h1>
-          <p class="muted settings-intro">Connect an existing Free Monster Router or any compatible API endpoint.</p>
-          <div class="settings-grid">
-            <div class="settings-main">
-              <div class="settings-card">
-                <div class="card-heading"><div><h2>Provider connection</h2><p>Requests go directly from this browser to the endpoint below.</p></div><span class="card-index">01</span></div>
-                <label for="providerPreset">Provider preset</label>
-                <select id="providerPreset" class="field"><option value="router">Free Monster Router (local)</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="cerebras">Cerebras</option><option value="google">Google AI Studio</option><option value="custom">Custom OpenAI-compatible API</option></select>
-                <label for="apiBase">API base URL</label>
-                <input id="apiBase" class="field" type="url" autocomplete="url" spellcheck="false" placeholder="https://api.example.com/v1">
-                <label for="apiKey">API key <span class="label-soft">optional only when your endpoint allows it</span></label>
-                <div class="secret-field"><input id="apiKey" class="field" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"><button class="reveal-button" id="toggleKey" type="button">Show</button></div>
-                <div class="remember-row"><label class="check-label"><input type="checkbox" id="rememberKey"><span>Remember API key on this device</span></label><span class="label-soft">Off by default</span></div>
-                <label for="defaultModel">Default model</label>
-                <input id="defaultModel" class="field" type="text" spellcheck="false" placeholder="auto">
-                <p class="field-help">For Free Monster Router, use <code>auto</code>, <code>auto:coding</code>, <code>auto:fast</code> or a specific model ID.</p>
-                <div class="settings-actions"><button class="primary-button" id="testConnection">Test connection</button><button class="secondary-button" id="saveConnection">Save settings</button></div>
-                <div class="connection-result" id="connectionResult" role="status" aria-live="polite"></div>
-              </div>
-              <div class="settings-card">
-                <div class="card-heading"><div><h2>Privacy & storage</h2><p>Control what this browser remembers.</p></div><span class="card-index">02</span></div>
-                <div class="privacy-item"><div><strong>API key storage</strong><small>Keys are held in session memory by default and cleared when the browser session ends. Remembering a key stores it in this browser's local storage.</small></div><span class="status-pill">LOCAL</span></div>
-                <div class="privacy-item"><div><strong>Chat history</strong><small>Current conversation is kept in this browser session. It is not synced to a Free Monster account.</small></div><button class="text-button" id="clearHistory">Clear history</button></div>
-                <div class="privacy-item"><div><strong>Remove saved settings</strong><small>Remove the saved endpoint and any remembered key from this browser.</small></div><button class="text-button danger-text" id="clearSettings">Clear data</button></div>
-              </div>
-            </div>
-            <aside class="settings-aside">
-              <div class="tip-card"><div class="tip-icon">⌁</div><strong>Using your local Router?</strong><p>Start Free Monster Router on your computer, then keep the address as <code>http://127.0.0.1:4000/v1</code>. Paste the Router API key shown in its dashboard.</p></div>
-              <div class="tip-card"><div class="tip-icon">↗</div><strong>Using a provider directly?</strong><p>Choose a preset, add its API key and test the connection. Some providers restrict browser requests with CORS; use a compatible endpoint if the browser blocks it.</p></div>
-              <div class="warning-card"><strong>Never paste a private key into a public chat or shared device.</strong><p>Free Monster's static website has no secret vault. Browser extensions or scripts running on this page may be able to access browser storage.</p></div>
-            </aside>
-          </div>
-        </div>
-      </section>
-
-      <footer class="mobile-footer">FREE MONSTER · ONE WORKSPACE FOR AI</footer>
-    </main>
+  <div class="sp"></div>
+  <div class="status" id="navstatus">
+    <div class="top"><span class="pulse" id="navpulse" style="background:var(--muted)"></span><span id="navstatusText">Not connected</span></div>
+    <div class="addr" id="navaddr">Connect a provider to begin</div>
   </div>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="navfoot">
+    <a class="grow" href="https://free-llm.com" target="_blank" rel="noopener noreferrer">Provider directory ↗</a>
+    <a class="iconbtn" href="https://github.com/zmlsaggg/FreeAIMonster" target="_blank" rel="noopener noreferrer" title="Source code on GitHub">⌘</a>
+    <button class="iconbtn" id="theme" type="button" title="Light / dark theme" aria-label="Toggle theme">☼</button>
+  </div>
+</nav>
+
+<main id="main">
+  <section class="page active" id="page-overview">
+    <header class="ph">
+      <div><h1>Overview</h1><p>Your AI workspace. One interface for models, providers and smart routing.</p></div>
+      <div class="row"><button class="btn" data-goto="settings">⚙ Connect a provider</button><button class="btn p" data-goto="playground">◉ Open playground</button></div>
+    </header>
+
+    <div class="hero mb">
+      <div class="in">
+        <div>
+          <span class="live"><span class="pulse"></span> BROWSER WORKSPACE</span>
+          <h2>All your AI models.<br>One place to work.</h2>
+          <p>Connect your own free provider keys or an existing Free Monster Router. Chat, explore models and route requests without installing a desktop app.</p>
+          <div class="row mt">
+            <button class="btn p" data-goto="providers">＋ Add a free key</button>
+            <button class="btn" data-goto="playground">Try the playground →</button>
+          </div>
+          <p class="xs muted" style="margin-top:14px">◈ Keys are sent directly from your browser to the API endpoint you choose.</p>
+        </div>
+        <div class="conn">
+          <div><span class="label">API endpoint</span><div class="field"><code id="overviewBase">Not configured</code></div></div>
+          <div><span class="label">Selected model</span><div class="field"><code id="overviewModel">auto</code></div></div>
+          <div><span class="label">Connection status</span><div class="field"><code id="overviewConnection">Not tested</code></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g4 mb">
+      <div class="card kpi"><span class="ic">▦</span><div><b id="overviewModels">—</b><span>models discovered</span></div></div>
+      <div class="card kpi"><span class="ic">⌁</span><div><b id="overviewProvider">—</b><span>connected endpoint</span></div></div>
+      <div class="card kpi"><span class="ic">◉</span><div><b id="overviewRequests">0</b><span>requests this session</span></div></div>
+      <div class="card kpi"><span class="ic">✓</span><div><b id="overviewSuccess">—</b><span>successful responses</span></div></div>
+    </div>
+
+    <div class="grid g32 mb">
+      <div class="card">
+        <div class="ch"><div><h2>How Free Monster works</h2><p>Use your provider directly or put the Router in front of it.</p></div></div>
+        <div class="cb"><div class="how">
+          <div><i>1</i><p>Connect one or more <b>free model providers</b> with your own keys.</p></div>
+          <div><i>2</i><p>Use the <b>Playground</b> or connect an existing Free Monster Router.</p></div>
+          <div><i>3</i><p>Router profiles can <b>switch models automatically</b> when quotas or providers fail.</p></div>
+        </div></div>
+      </div>
+      <div class="card">
+        <div class="ch"><div><h2>Get started</h2><p>Three steps to your first answer.</p></div></div>
+        <div class="cb" style="padding-top:6px">
+          <div class="check" id="stepProvider"><span class="n">1</span><div class="grow"><b>Connect a provider</b><span>Use an API key from a free provider.</span></div><button class="btn s" data-goto="providers">Add key</button></div>
+          <div class="check" id="stepTest"><span class="n">2</span><div class="grow"><b>Test the connection</b><span>Discover models available to your key.</span></div><button class="btn s" data-goto="settings">Test</button></div>
+          <div class="check" id="stepChat"><span class="n">3</span><div class="grow"><b>Send your first message</b><span>Try a model in the browser.</span></div><button class="btn s" data-goto="playground">Open chat</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div><h2>Built for your workflow</h2><p>Start with browser chat. Expand into tools and agent workflows as the hosted backend arrives.</p></div></div>
+      <div class="cb"><div class="grid g3">
+        <button class="feature-card" data-goto="playground"><span>◉</span><b>Playground</b><small>Talk to models with streaming replies and model selection.</small><em>Open playground →</em></button>
+        <button class="feature-card" data-goto="models"><span>▦</span><b>Model directory</b><small>Discover the models exposed by the endpoint you connected.</small><em>Browse models →</em></button>
+        <button class="feature-card" data-goto="agent"><span>✳</span><b>Agent workspace</b><small>OpenCode integration with isolated browser workspaces is planned.</small><em>View roadmap →</em></button>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-providers">
+    <header class="ph"><div><h1>Free keys</h1><p>Choose a provider, create your own API key and connect it to this browser workspace.</p></div><button class="btn p" data-goto="settings">Configure a key →</button></header>
+    <div class="trust"><span>◈</span><div><b>Your key stays under your control.</b><p>Free Monster does not provide a shared public key pool in this static release. Your browser sends requests directly to the provider endpoint you configure.</p></div></div>
+    <div class="grid g2 provider-grid">
+      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#2563eb">G</div><div><h2>Google AI Studio</h2><p>Gemini models · free API tier</p></div><span class="chip ok">Free tier</span></div><p>Get a Gemini API key and use the OpenAI-compatible endpoint in Free Monster.</p><div class="row"><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get API key ↗</a><button class="btn p" data-preset="google">Connect</button></div></article>
+      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#e76f24">G</div><div><h2>Groq</h2><p>Fast inference · free developer tier</p></div><span class="chip ok">Free tier</span></div><p>Get a Groq Cloud key and select one of the models available to your account.</p><div class="row"><a class="btn" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Get API key ↗</a><button class="btn p" data-preset="groq">Connect</button></div></article>
+      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#7655d9">O</div><div><h2>OpenRouter</h2><p>Multiple model providers · free models</p></div><span class="chip ac">Many models</span></div><p>Use one key to access a catalog of models, including available free options.</p><div class="row"><a class="btn" href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">Get API key ↗</a><button class="btn p" data-preset="openrouter">Connect</button></div></article>
+      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#805ad5">C</div><div><h2>Cerebras</h2><p>Fast inference · developer access</p></div><span class="chip">Check current limits</span></div><p>Connect the Cerebras API and load the models enabled for your account.</p><div class="row"><a class="btn" href="https://cloud.cerebras.ai/" target="_blank" rel="noopener noreferrer">Open console ↗</a><button class="btn p" data-preset="cerebras">Connect</button></div></article>
+      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#76a22b">N</div><div><h2>NVIDIA</h2><p>NVIDIA API Catalog</p></div><span class="chip">Trial / free offers vary</span></div><p>Generate an API key for supported hosted models from NVIDIA's catalog.</p><div class="row"><a class="btn" href="https://build.nvidia.com/" target="_blank" rel="noopener noreferrer">Open catalog ↗</a><button class="btn p" data-preset="nvidia">Connect</button></div></article>
+      <article class="card provider-tile"><div class="prov-head"><div class="av" style="background:#d97706">C</div><div><h2>Cloudflare Workers AI</h2><p>Hosted inference via Cloudflare</p></div><span class="chip">Usage limits apply</span></div><p>Connect a compatible endpoint you control. Account and plan requirements may apply.</p><div class="row"><a class="btn" href="https://developers.cloudflare.com/workers-ai/" target="_blank" rel="noopener noreferrer">Documentation ↗</a><button class="btn p" data-preset="custom">Custom endpoint</button></div></article>
+    </div>
+    <p class="muted small mt">Provider free tiers, model availability and quotas can change. Check each provider's current terms before relying on a model.</p>
+  </section>
+
+  <section class="page" id="page-connect">
+    <header class="ph"><div><h1>Connect your tools</h1><p>Use Free Monster Router as the single model endpoint for coding tools and other OpenAI-compatible apps.</p></div><span class="chip ac">Router integration</span></header>
+    <div class="hero mb"><div class="in">
+      <div><span class="live"><span class="pulse"></span> ONE ENDPOINT</span><h2>One address for all your models.</h2><p>Run Free Monster Router on a computer or server, then point compatible tools at it. The browser site itself does not run background processes.</p><div class="row mt"><a class="btn p" href="https://github.com/zmlsaggg/FreeAIMonster" target="_blank" rel="noopener noreferrer">Router source ↗</a><button class="btn" data-goto="settings">Connect existing Router</button></div></div>
+      <div class="conn"><div><span class="label">OpenAI-compatible base URL</span><div class="field"><code id="connectBase">http://127.0.0.1:4000/v1</code><button class="btn s ghost copy-value" data-copy="connectBase">Copy</button></div></div><div><span class="label">Model profiles</span><div class="field"><code>auto · auto:coding · auto:fast · auto:smart</code><button class="btn s ghost copy-literal" data-copy-text="auto:coding">Copy</button></div></div></div>
+    </div></div>
+    <div class="grid g2">
+      <div class="card tool"><div class="ch"><div><h2>OpenCode</h2><p>Use the Router as the model provider for OpenCode.</p></div><span class="chip">Coding agent</span></div><div class="cb"><p class="small muted">Connect with the existing CLI integration after starting your Router:</p><pre>free-llm setup opencode</pre></div></div>
+      <div class="card tool"><div class="ch"><div><h2>Claude Code</h2><p>Use the Anthropic-compatible interface.</p></div><span class="chip">Coding agent</span></div><div class="cb"><pre>free-llm setup claude</pre></div></div>
+      <div class="card tool"><div class="ch"><div><h2>Codex</h2><p>Use the Responses-compatible endpoint.</p></div><span class="chip">Coding agent</span></div><div class="cb"><pre>free-llm setup codex</pre></div></div>
+      <div class="card tool"><div class="ch"><div><h2>Any OpenAI-compatible app</h2><p>Use these connection values in your app.</p></div><span class="chip ok">Standard API</span></div><div class="cb"><div class="field mb"><code>Base URL: http://127.0.0.1:4000/v1</code><button class="btn s ghost copy-literal" data-copy-text="http://127.0.0.1:4000/v1">Copy</button></div><div class="field"><code>Model: auto</code><button class="btn s ghost copy-literal" data-copy-text="auto">Copy</button></div></div></div>
+    </div>
+    <div class="notice mt"><b>Note</b><p>These integrations require the Router to be running on a machine that your tool can reach. The GitHub Pages website cannot host a local Router process or execute CLI commands.</p></div>
+  </section>
+
+  <section class="page" id="page-playground">
+    <header class="ph"><div><h1>Playground</h1><p>Chat with the models available through your connected endpoint.</p></div><div class="row"><select id="chatModel" style="width:auto;min-width:220px"><option value="auto">auto · smart routing</option></select><button class="btn" id="newChat">＋ New chat</button></div></header>
+    <div class="card chatwrap">
+      <div class="chat" id="chatStream" aria-live="polite">
+        <div class="welcome-chat" id="welcomeState">
+          <div class="welcome-logo"><img src="assets/free-monster.png" alt="Free Monster"></div>
+          <div class="eyebrow">FREE MONSTER / PLAYGROUND</div>
+          <h2>What can we <span>work on?</span></h2>
+          <p>Ask a question, draft something or explore an idea with the model you choose.</p>
+          <div class="sugg">
+            <button data-prompt="Explain how an AI model router works and when automatic failover is useful.">Explain a concept</button>
+            <button data-prompt="Help me plan a web application and break it into practical milestones.">Plan a project</button>
+            <button data-prompt="Review this code for bugs and suggest the smallest safe fix:\n\n">Review code</button>
+          </div>
+        </div>
+      </div>
+      <div class="composer">
+        <textarea id="promptInput" rows="2" placeholder="Message Free Monster…" aria-label="Message"></textarea>
+        <button class="btn p send-btn" id="sendButton" aria-label="Send message">↑ Send</button>
+      </div>
+    </div>
+    <p class="xs muted" style="text-align:center;margin-top:10px">Enter to send · Shift + Enter for a new line · Verify generated code before running it.</p>
+  </section>
+
+  <section class="page" id="page-models">
+    <header class="ph"><div><h1>Models</h1><p>Explore the model IDs returned by the endpoint you connected.</p></div><button class="btn" id="refreshModels">↻ Refresh models</button></header>
+    <div class="card mb"><div class="cb row"><div class="search grow"><input id="modelSearch" type="text" placeholder="Search by model or provider…" aria-label="Search models"></div><span class="chip" id="modelCount">Not loaded</span></div></div>
+    <div class="card"><div class="tw"><table><thead><tr><th>Model</th><th>Provider</th><th>ID</th><th></th></tr></thead><tbody id="modelList"><tr><td colspan="4"><div class="empty">Connect an endpoint to load its models.</div></td></tr></tbody></table></div></div>
+  </section>
+
+  <section class="page" id="page-activity">
+    <header class="ph"><div><h1>Activity</h1><p>Requests made from this browser session. This history is not uploaded to Free Monster.</p></div><button class="btn d" id="clearActivity">Clear activity</button></header>
+    <div class="grid g4 mb">
+      <div class="card kpi"><span class="ic">↗</span><div><b id="activityTotal">0</b><span>requests</span></div></div>
+      <div class="card kpi"><span class="ic">✓</span><div><b id="activityOk">0</b><span>successful</span></div></div>
+      <div class="card kpi"><span class="ic">!</span><div><b id="activityFailed">0</b><span>failed</span></div></div>
+      <div class="card kpi"><span class="ic">⌁</span><div><b id="activityModels">0</b><span>models used</span></div></div>
+    </div>
+    <div class="card"><div class="ch"><div><h2>Recent requests</h2><p>Most recent activity first.</p></div></div><div class="tw"><table><thead><tr><th>Time</th><th>Model</th><th>Result</th><th>Duration</th></tr></thead><tbody id="activityList"><tr><td colspan="4"><div class="empty">No requests in this session yet.</div></td></tr></tbody></table></div></div>
+  </section>
+
+  <section class="page" id="page-agent">
+    <header class="ph"><div><h1>Agent workspace</h1><p>OpenCode-powered project work from the browser.</p></div><span class="chip warn">Backend required</span></header>
+    <div class="hero"><div class="in"><div><span class="live">ROADMAP / AGENT</span><h2>Give it a task.<br>Review every change.</h2><p>The planned browser agent will work in isolated project workspaces, connect to Free Monster Router, show file diffs and ask before applying sensitive actions.</p></div><div class="agent-status"><div class="chip warn">Not enabled in this static release</div><h3>Planned workflow</h3><div class="check"><span class="n">1</span><div><b>Choose a project</b><span>Upload a project archive or connect a GitHub repository.</span></div></div><div class="check"><span class="n">2</span><div><b>Describe the task</b><span>Use auto:coding or a model of your choice.</span></div></div><div class="check"><span class="n">3</span><div><b>Review the patch</b><span>Inspect changed files, logs and tests before exporting.</span></div></div></div></div></div>
+    <div class="notice mt"><b>Why isn't it running yet?</b><p>GitHub Pages is static hosting. OpenCode and shell commands need a separate backend with isolated workspaces, per-user permissions and resource limits. The interface will not fake execution until that backend exists.</p></div>
+  </section>
+
+  <section class="page" id="page-router">
+    <header class="ph"><div><h1>Router status</h1><p>Live status from the Free Monster Router endpoint connected in Settings.</p></div><button class="btn" id="refreshStatus">↻ Check status</button></header>
+    <div class="grid g4 mb" id="routerStats">
+      <div class="card cb router-placeholder"><span class="muted small">Router status</span><h2>Not checked</h2><p class="muted small">Connect to a running Router to display live statistics.</p></div>
+    </div>
+    <div class="card"><div class="ch"><h2>Connection information</h2></div><div class="cb"><div class="level"><div><small>Endpoint</small><b id="routerEndpoint">Not configured</b></div><div><small>Selected model</small><b id="routerModel">auto</b></div><div><small>Authentication</small><b id="routerAuth">Not tested</b></div></div><p class="muted small">The browser only displays information returned by the Router you connect. No shared public Router credentials are embedded in this website.</p></div></div>
+  </section>
+
+  <section class="page" id="page-settings">
+    <header class="ph"><div><h1>Settings</h1><p>Connect Free Monster Router or any OpenAI-compatible API endpoint.</p></div></header>
+    <div class="grid g32">
+      <div class="grid settings-stack">
+        <div class="card"><div class="ch"><div><h2>Provider connection</h2><p>Requests are sent directly from your browser to this endpoint.</p></div><span class="chip">01</span></div>
+          <div class="cb">
+            <label class="label" for="providerPreset">Provider preset</label>
+            <select id="providerPreset">
+              <option value="router">Free Monster Router (local)</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="groq">Groq</option>
+              <option value="cerebras">Cerebras</option>
+              <option value="google">Google AI Studio</option>
+              <option value="nvidia">NVIDIA API Catalog</option>
+              <option value="custom">Custom OpenAI-compatible API</option>
+            </select>
+            <label class="label mt" for="apiBase">API base URL</label><input id="apiBase" type="text" spellcheck="false" placeholder="https://api.example.com/v1">
+            <label class="label mt" for="apiKey">API key <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">· optional only if the endpoint permits it</span></label>
+            <div class="secret-field"><input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your provider key"><button class="btn s" id="toggleKey" type="button">Show</button></div>
+            <label class="switch"><input type="checkbox" id="rememberKey"><span><b>Remember API key on this device</b><span>Off by default. When enabled, the key is stored in this browser's local storage.</span></span></label>
+            <label class="label mt" for="defaultModel">Default model</label><input id="defaultModel" type="text" spellcheck="false" placeholder="auto">
+            <p class="muted xs mt">Router profiles include <code>auto</code>, <code>auto:coding</code>, <code>auto:fast</code> and <code>auto:smart</code>. Direct providers require one of their actual model IDs.</p>
+            <div class="row mt"><button class="btn p" id="testConnection">Test connection</button><button class="btn" id="saveConnection">Save settings</button></div>
+            <div class="result hide" id="connectionResult" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="card"><div class="ch"><div><h2>Privacy & browser data</h2><p>Control which information this browser remembers.</p></div><span class="chip">02</span></div>
+          <div class="cb">
+            <div class="privacy-row"><div><b>API key storage</b><p>Session-only by default. Local storage is used only when you explicitly enable Remember API key.</p></div><span class="chip ok">LOCAL</span></div>
+            <div class="privacy-row"><div><b>Chat history</b><p>Conversation messages stay in this browser session and are cleared when the session ends.</p></div><button class="btn s" id="clearHistory">Clear chat</button></div>
+            <div class="privacy-row"><div><b>Remove saved connection</b><p>Delete the endpoint and any remembered key from this browser.</p></div><button class="btn s d" id="clearSettings">Clear data</button></div>
+          </div>
+        </div>
+      </div>
+      <aside class="grid settings-aside">
+        <div class="card"><div class="ch"><h2>Using your local Router?</h2></div><div class="cb"><p class="small muted">Start Free Monster Router on your computer, then use:</p><div class="field"><code>http://127.0.0.1:4000/v1</code><button class="btn s ghost copy-literal" data-copy-text="http://127.0.0.1:4000/v1">Copy</button></div><p class="xs muted mt">Paste the Router API key shown in its local dashboard. The browser may ask permission to connect to localhost.</p></div></div>
+        <div class="card"><div class="ch"><h2>Using a provider directly?</h2></div><div class="cb"><p class="small muted">Choose a preset or enter a custom OpenAI-compatible endpoint. Load its models before sending a chat request.</p><button class="btn mt" data-goto="providers">Browse free providers →</button></div></div>
+        <div class="notice"><b>Security</b><p>Never use a private API key on a shared device. Remote API URLs must use HTTPS. The website has no secret vault and does not proxy your requests.</p></div>
+      </aside>
+    </div>
+  </section>
+
+  <footer class="site-footer">FREE MONSTER · ONE WORKSPACE FOR AI · <a href="https://github.com/zmlsaggg/FreeAIMonster" target="_blank" rel="noopener noreferrer">OPEN SOURCE ↗</a></footer>
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
