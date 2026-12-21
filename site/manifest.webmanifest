@@ -8,6 +8,6 @@
   "background_color": "#080c09",
   "theme_color": "#080c09",
   "icons": [
-    { "src": "assets/ai-monster.png", "sizes": "any", "type": "image/png" }
+    { "src": "assets/free-monster.png", "sizes": "any", "type": "image/png" }
   ]
 }
