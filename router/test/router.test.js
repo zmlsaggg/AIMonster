@@ -91,6 +91,22 @@ test('rejects requests without the router key', async () => {
   assert.equal(r.status, 401);
 });
 
+test('allows secure GitHub Pages clients to pass the local-network preflight', async () => {
+  const r = await fetch(base + '/v1/models', {
+    method: 'OPTIONS',
+    headers: {
+      origin: 'https://zmlsaggg.github.io',
+      'access-control-request-method': 'GET',
+      'access-control-request-headers': 'authorization',
+      'access-control-request-private-network': 'true',
+    },
+  });
+  assert.equal(r.status, 204);
+  assert.equal(r.headers.get('access-control-allow-origin'), '*');
+  assert.equal(r.headers.get('access-control-allow-private-network'), 'true');
+  assert.equal(r.headers.get('access-control-max-age'), '600');
+});
+
 test('fails over from a rate-limited model to a working one', async () => {
   await settings({ chain: ['alpha/rl-model', 'alpha/err-model', 'beta/ok-model'], strategy: 'order' });
   const r = await post('/v1/chat/completions', { model: 'auto', messages: [{ role: 'user', content: 'hi' }] });

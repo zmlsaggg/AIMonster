@@ -1,3 +1,4 @@
+import { createPageNavigator } from "./navigation.js";
 (() => {
   "use strict";
   const PRESETS = {
@@ -24,6 +25,7 @@
     stream:$("chatStream"), result:$("connectionResult"), toast:$("toast")
   };
   let toastTimer;
+  let pageNavigator = null;
 
   function baseUrl(){ return el.base.value.trim().replace(/\/+$/,""); }
   function secureBase(){
@@ -94,17 +96,16 @@
     el.toast.textContent=message;el.toast.classList.add("on");
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.toast.classList.remove("on"),2600);
   }
-  function navigate(page){
-    if(!$("page-"+page)) return;
+  function onPageChanged(page){
     state.page=page;
-    document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));
-    document.querySelectorAll("nav a[data-p]").forEach(x=>x.classList.toggle("on",x.dataset.p===page));
     if(page==="models"&&!state.models.length) loadModels();
     if(page==="router") loadRouterStatus();
     if(page==="activity") renderActivity();
     if(page==="overview") updateOverview();
-    if(page==="playground") {el.prompt?.focus();}
-    history.replaceState(null,"","#"+page);
+    if(page==="playground") el.prompt?.focus();
+  }
+  function navigate(page){
+    return pageNavigator ? pageNavigator.navigate(page) : false;
   }
   function updateOverview(){
     $("overviewModels").textContent=state.models.length?state.models.length.toLocaleString():"—";
@@ -117,7 +118,13 @@
     $("stepChat").classList.toggle("done",state.activity.some(x=>x.ok));
   }
   function friendlyError(error){
-    if(error instanceof TypeError) return "The browser could not reach this endpoint. It may be offline or block cross-origin requests (CORS). Check the URL and provider's CORS support.";
+    if(error instanceof TypeError){
+      try{
+        const host=new URL(baseUrl()).hostname;
+        if(["localhost","127.0.0.1","[::1]"].includes(host)) return "Cannot reach the local Free Monster app. Start it with `npm run local-app`, allow Chrome to access the local network when prompted, then retry.";
+      }catch{}
+      return "The browser could not reach this endpoint. Check the URL and whether the provider allows cross-origin requests (CORS).";
+    }
     return error?.message||"Unknown connection error.";
   }
   async function responseError(response){
@@ -306,8 +313,7 @@
     catch{toast("Clipboard access is unavailable in this browser");}
   }
   function bind(){
-    document.querySelectorAll("nav a[data-p]").forEach(a=>a.addEventListener("click",()=>navigate(a.dataset.p)));
-    document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.goto)));
+    pageNavigator=createPageNavigator({document,window,onNavigate:onPageChanged});
     document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
       navigate("settings");el.preset.value=b.dataset.preset;selectPreset();
     }));
@@ -353,6 +359,5 @@
     $("theme").textContent=document.documentElement.dataset.theme==="dark"?"☼":"☾";
   }
   loadSettings();bind();initTheme();populateModelSelect();
-  const initial=(location.hash||"#overview").slice(1);
-  navigate($("page-"+initial)?initial:"overview");
+  pageNavigator.syncFromLocation();
 })();
