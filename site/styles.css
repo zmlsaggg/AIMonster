@@ -434,3 +434,21 @@ nav a.nl.on .navico{color:#fff!important;border-color:rgba(195,255,111,.5);box-s
 .custom-chain-card .row{flex-wrap:wrap}
 @media(max-width:1050px){.custom-model-form{grid-template-columns:repeat(2,minmax(0,1fr))}.custom-fallback{grid-column:1/-1}}
 @media(max-width:640px){.directory-toolbar,.directory-toolbar select{width:100%}.directory-toolbar .search{min-width:100%}.provider-model-tags,.custom-chains-list{grid-template-columns:minmax(0,1fr)}.custom-model-form{grid-template-columns:minmax(0,1fr)}.provider-directory-head{flex-wrap:wrap}}
+
+/* Activity: consistent line icons and readable event rows. */
+.kpi .ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.activity-cell{white-space:nowrap;vertical-align:middle}
+.activity-cell-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:8px;color:var(--muted);vertical-align:middle}
+.activity-cell-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.activity-cell-icon.is-success{color:var(--ok)}
+.activity-cell-icon.is-failed{color:var(--bad)}
+.activity-model-name{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;color:var(--text);overflow-wrap:anywhere}
+#activityList tr{border-bottom:1px solid var(--line)}
+#activityList td{padding:13px 15px}
+.local-backend-guide{margin-top:16px;padding:17px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.local-backend-guide h3{margin:0 0 10px;font-size:16px}
+.setup-steps{margin:0 0 16px;padding-left:22px;color:var(--text2);font-size:13px;line-height:1.8}
+.local-backend-guide .label{display:block;margin:12px 0 6px}
+.local-backend-guide .field code{overflow-wrap:anywhere;white-space:normal}
+.local-backend-card .result{margin:13px 0}
+@media(max-width:640px){#activityList td{padding:10px 8px}.activity-cell-icon{margin-right:5px;width:18px}.activity-model-name{max-width:145px;display:inline-block;vertical-align:middle}}
