@@ -14,13 +14,13 @@ Use Claude Code, Codex, Cursor, OpenCode, Aider, Open WebUI or your own code on 
 </div>
 
 ```powershell
-irm https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.ps1 | iex          # Windows (PowerShell)
+irm https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.ps1 | iex          # Windows (PowerShell)
 ```
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.sh | sh     # macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.sh | sh     # macOS / Linux
 ```
 
-<sub>That's the whole install: no admin rights, and no Node.js to set up (the installer brings a private copy when you have none). It shows a first answer from a free model before asking for anything, then the router runs at <code>http://localhost:4000</code>. Already have Node.js 18+? <code>npx github:zmlsaggg/FreeAIMonster</code> works too.</sub>
+<sub>That's the whole install: no admin rights, and no Node.js to set up (the installer brings a private copy when you have none). It shows a first answer from a free model before asking for anything, then the router runs at <code>http://localhost:4000</code>. Already have Node.js 18+? <code>npx github:zmlsaggg/AIMonster</code> works too.</sub>
 
 ---
 
@@ -81,22 +81,22 @@ The router asks for your API keys, so here is exactly what happens to them:
 ### 1 · Install and run
 
 ```bash
-npx github:zmlsaggg/FreeAIMonster          # try it now
+npx github:zmlsaggg/AIMonster          # try it now
 # or install the `free-llm` command permanently:
-npm install -g github:zmlsaggg/FreeAIMonster
+npm install -g github:zmlsaggg/AIMonster
 ```
 
 <details><summary>Other ways: one-line installer, Docker, Windows</summary>
 
 ```bash
 # macOS / Linux one-liner (no sudo; brings its own Node.js when you have none)
-curl -fsSL https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.sh | sh
 
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/zmlsaggg/FreeAIMonster/main/router/install/install.ps1 | iex
+irm https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.ps1 | iex
 
 # Docker
-docker build -t free-llm https://github.com/zmlsaggg/FreeAIMonster.git
+docker build -t free-llm https://github.com/zmlsaggg/AIMonster.git
 docker run -d --name free-llm -p 4000:4000 -v free-llm:/data free-llm
 docker logs free-llm      # shows your router key
 ```
