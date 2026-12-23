@@ -32,6 +32,7 @@ jobs:
         run: |
           test -s site/index.html
           test -s site/app.js
+          test -s site/markdown.js
           test -s site/styles.css
           test -s site/manifest.webmanifest
           test -s site/navigation-runtime.js

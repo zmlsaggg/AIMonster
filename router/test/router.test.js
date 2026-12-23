@@ -296,7 +296,10 @@ test('dashboard is served without CORS and embeds the key only for local request
   assert.equal(r.headers.get('access-control-allow-origin'), null);
   const html = await r.text();
   assert.ok(html.includes(KEY));
-  assert.ok(html.includes('/brand/free-monster.png'));
+  const assets = [...html.matchAll(/(?:href|src)="(\/ui\/[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(assets.length >= 4);
+  for (const css of ['/ui/styles.css']) for (const m of (await fetch(base + css).then((x) => x.text())).matchAll(/url\((assets\/[^)]+)\)/g)) assets.push('/ui/' + m[1]);
+  for (const a of assets) assert.equal((await fetch(base + a)).status, 200, a);
   assert.ok(!html.includes('Free-LLM Router'));
   const cross = await fetch(base + '/', { headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' } }).then((x) => x.text());
   assert.ok(!cross.includes(KEY));

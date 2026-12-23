@@ -2,7 +2,7 @@
   "use strict";
   const pageExists = (name) => typeof name === "string" && Boolean(document.getElementById("page-" + name));
   function applyPage(name, options = {}) {
-    if (!pageExists(name)) name = "overview";
+    if (!pageExists(name)) name = "playground";
     const page = document.getElementById("page-" + name);
     document.querySelectorAll(".page").forEach((section) => {
       section.classList.toggle("active", section === page);
@@ -22,7 +22,7 @@
     return true;
   }
   function syncFromUrl() {
-    const name = (window.location.hash || "#overview").slice(1).split("?")[0];
+    const name = (window.location.hash || "#playground").slice(1).split("?")[0];
     applyPage(name, { writeHistory: false });
   }
   document.addEventListener("click", (event) => {

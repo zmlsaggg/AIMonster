@@ -6,6 +6,11 @@ The supplemental catalog is informed by factual provider/model metadata publishe
 - FreeLLMAPI — Copyright (c) 2026 Tashfeen Ahmed. https://github.com/tashfeenahmed/freellmapi
 - FeirRouter — Copyright (c) 2026 FeirRouter contributors. https://github.com/Golopmoui3/FeirRouter (reference only; no source code copied)
 
+Bundled website fonts (`site/assets/fonts/`), SIL Open Font License 1.1:
+
+- Onest — Copyright 2021 The Onest Project Authors. https://github.com/simpals/onest
+- Source Serif 4 — Copyright 2014-2023 Adobe. https://github.com/adobe-fonts/source-serif
+
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

@@ -25,6 +25,7 @@
   "scripts": {
     "start": "node router/bin/free-llm.js start",
     "test": "node --test router/test/router.test.js router/test/features.test.js router/test/filters.test.js router/test/completion.test.js router/test/i18n.test.js router/test/limits.test.js router/test/catalog-sources.test.js router/test/quota.test.js router/test/upstream-quirks.test.js router/test/site.test.js",
+    "sync-ui": "node -e \"const f=require('fs');for(const p of ['styles.css','markdown.js','assets/monster-mark.png','assets/icon.png','assets/fonts'])f.cpSync('site/'+p,'router/public/ui/'+p,{recursive:true})\"",
     "local-app": "node router/bin/free-llm.js start --host 127.0.0.1"
   },
   "keywords": [

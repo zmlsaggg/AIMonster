@@ -11,12 +11,16 @@
   };
   const STORAGE = "free-monster-web-v1";
   const KEY_STORAGE = "free-monster-api-key-v1";
-  const CHAT_STORAGE = "free-monster-chat-v1";
+  const LEGACY_CHAT_STORAGE = "free-monster-chat-v1";
+  const CHATS_STORAGE = "free-monster-chats-v2";
+  const SIDEBAR_STORAGE = "free-monster-sidebar-v1";
+  const MAX_FILE_BYTES = 200*1024;
   const ACTIVITY_STORAGE = "free-monster-activity-v1";
   let chatPipWindow=null;
-  const $ = (id) => document.getElementById(id);
+  // The chat page moves into another document while the floating window is open.
+  const $ = (id) => document.getElementById(id) || chatPipWindow?.document.getElementById(id) || null;
   const state = {
-    page:"overview", messages:[], models:[], activity:[], customChains:[], providerCatalog:[], providerCatalogLoaded:false, key:"", connected:false, loading:false,
+    page:"playground", chats:[], chat:null, files:[], abort:null, models:[], activity:[], customChains:[], providerCatalog:[], providerCatalogLoaded:false, key:"", connected:false, loading:false,
     config:{preset:"router",base:PRESETS.router.base,model:"auto",rememberKey:false}
   };
   const el = {
@@ -52,16 +56,16 @@
     }catch{}
     try{
       state.key=(state.config.rememberKey&&localStorage.getItem(KEY_STORAGE))||sessionStorage.getItem(KEY_STORAGE)||"";
-      state.messages=JSON.parse(sessionStorage.getItem(CHAT_STORAGE)||"[]").slice(-60);
       state.activity=JSON.parse(sessionStorage.getItem(ACTIVITY_STORAGE)||"[]").slice(-100);
-    }catch{state.key="";state.messages=[];state.activity=[];}
+    }catch{state.key="";state.activity=[];}
+    loadChats();
     el.preset.value=PRESETS[state.config.preset]?state.config.preset:"custom";
     el.base.value=state.config.base||"";
     el.key.value=state.key;
     el.remember.checked=Boolean(state.config.rememberKey);
     el.defaultModel.value=state.config.model||"auto";
     updateConnection();
-    renderMessages();
+    renderChat();
     renderActivity();
     updateOverview();
   }
@@ -81,6 +85,8 @@
     const label=state.connected?"Connected":state.key?"Key saved · not tested":"Not connected";
     $("navstatusText").textContent=label;
     $("navaddr").textContent=state.connected?state.config.base:(state.config.base||"Connect a provider to begin");
+    $("planText").textContent=state.connected?(PRESETS[state.config.preset]?.label||"Custom API"):label;
+    $("planLink").textContent=state.connected?"Settings":"Connect";
     $("navpulse").style.background=state.connected?"var(--ok)":"var(--muted)";
     $("overviewBase").textContent=state.config.base||"Not configured";
     $("overviewModel").textContent=el.defaultModel.value||"auto";
@@ -102,7 +108,9 @@
     if(page==="router") loadRouterStatus();
     if(page==="activity") renderActivity();
     if(page==="overview") updateOverview();
-    if(page==="playground") el.prompt?.focus();
+    if(page==="playground"){updateGreeting();el.prompt?.focus();}
+    if(page==="chats"){renderChatList();$("chatSearch").focus();}
+    toggleMenus();
   }
   function navigate(page){
     return window.FreeMonsterNavigation?.navigate(page) || false;
@@ -242,7 +250,7 @@
       const tierChip=providerText("span",providerTierLabels[p.free_tier]||p.free_tier||"Provider");tierChip.className="chip "+(p.free_tier==="truly_free"?"ok":"");
       header.append(mark,titleWrap,tierChip);card.append(header);
       const meta=document.createElement("div");meta.className="provider-directory-meta";
-      const modelCount=providerText("span",(p.models||[]).length+" models");const verified=providerText("span",p.verified?"✓ Verified":"Not verified");const signup=providerText("span",p.signup_requirement==="no"?"No signup":p.signup_requirement==="registration"?"Registration required":String(p.signup_requirement||"Signup varies").replaceAll("_"," "));
+      const modelCount=providerText("span",(p.models||[]).length+" models");const verified=providerText("span",p.verified?"Verified":"Not verified");const signup=providerText("span",p.signup_requirement==="no"?"No signup":p.signup_requirement==="registration"?"Registration required":String(p.signup_requirement||"Signup varies").replaceAll("_"," "));
       meta.append(modelCount,verified,signup);card.append(meta);
       if(p.rate_limit||p.daily_limit){const limits=providerText("p",[p.rate_limit,p.daily_limit].filter(Boolean).join(" · "));limits.className="provider-limits";card.append(limits);}
       const base=p.openai_base_url||p.base_url||"";
@@ -253,7 +261,7 @@
       (p.models||[]).forEach(m=>{const item=document.createElement("div");item.className="provider-model-item";const name=providerText("b",m.name||m.id);const id=providerText("code",p.slug+"/"+m.id);item.append(name,id);if(m.context){const context=providerText("small",m.context+" context");item.append(context);}models.append(item);});
       details.append(models);card.append(details);
       const actions=document.createElement("div");actions.className="row provider-directory-actions";
-      if(p.website){const link=document.createElement("a");link.className="btn";link.href=p.website;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Official website ↗";actions.append(link);}
+      if(p.website){const link=document.createElement("a");link.className="btn";link.href=p.website;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Official website";actions.append(link);}
       if(base&&p.openai_compatible!==false){const connect=document.createElement("button");connect.type="button";connect.className="btn p";connect.textContent="Use endpoint";connect.dataset.providerConnect="true";connect.dataset.base=base;actions.append(connect);}
       card.append(actions);target.append(card);
     });
@@ -296,7 +304,7 @@
       const models=providerText("p",(chain.models||[]).join(" → "));models.className="custom-chain-models";card.append(models);
       const status=providerText("small",chain.fallback?"Auto fallback enabled":"Strict chain · no auto fallback");status.className="muted";card.append(status);
       const actions=document.createElement("div");actions.className="row mt";
-      const use=document.createElement("button");use.className="btn s p";use.type="button";use.textContent="Use in Playground";use.addEventListener("click",()=>{el.defaultModel.value="chain:"+chain.name;populateModelSelect();el.model.value="chain:"+chain.name;saveSettings();navigate("playground");});
+      const use=document.createElement("button");use.className="btn s p";use.type="button";use.textContent="Use in chat";use.addEventListener("click",()=>{el.defaultModel.value="chain:"+chain.name;populateModelSelect();el.model.value="chain:"+chain.name;saveSettings();navigate("playground");});
       const remove=document.createElement("button");remove.className="btn s d";remove.type="button";remove.textContent="Delete";remove.addEventListener("click",()=>deleteCustomChain(chain.name));
       actions.append(use,remove);card.append(actions);list.append(card);
     });
@@ -325,77 +333,229 @@
       await loadCustomChains();showChainFeedback("Deleted "+name+".","success");
     }catch(error){showChainFeedback(friendlyError(error),"error");}
   }
-  function appendMessage(role,content,meta,cursor){
-    const row=document.createElement("div");row.className="msg "+(role==="user"?"u":"a");
-    const who=document.createElement("div");who.className="who";
-    if(role==="user")who.textContent="U";else{const img=document.createElement("img");img.src="assets/free-monster.png";img.alt="";img.className="brand-mark-art";who.append(img);}
-    const bubble=document.createElement("div");bubble.className="bub";bubble.textContent=content;
-    if(cursor){const c=document.createElement("span");c.className="typing-cursor";c.textContent="▍";bubble.append(c);}
-    const metaLine=document.createElement("small");metaLine.textContent=role==="user"?"You":(meta||"AI Monster");
-    const wrap=document.createElement("div");wrap.style.minWidth="0";wrap.style.flex="1";wrap.append(bubble,metaLine);
-    row.append(who,wrap);el.stream.append(row);el.stream.scrollTop=el.stream.scrollHeight;return bubble;
+  /* ---- chats: kept in sessionStorage, so they disappear with the browser session ---- */
+  const icon=(name)=>{
+    const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),use=document.createElementNS(ns,"use");
+    svg.setAttribute("class","i");svg.setAttribute("aria-hidden","true");use.setAttribute("href","#i-"+name);svg.append(use);return svg;
+  };
+  function iconButton(name,label,onClick){
+    const b=document.createElement("button");b.type="button";b.className="iconbtn";b.title=label;b.setAttribute("aria-label",label);
+    b.append(icon(name));b.addEventListener("click",onClick);return b;
   }
-  function renderMessages(){
-    if(!el.stream)return;
+  const blankChat=(temp=false)=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:"",updated:Date.now(),messages:[],temp});
+  function loadChats(){
+    state.chats=[];
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(CHATS_STORAGE)||"[]");
+      if(Array.isArray(saved))state.chats=saved.filter(c=>c&&c.id&&Array.isArray(c.messages)&&c.messages.length);
+      const legacy=JSON.parse(sessionStorage.getItem(LEGACY_CHAT_STORAGE)||"[]");
+      if(Array.isArray(legacy)&&legacy.length){const chat=blankChat();chat.messages=legacy;chat.title=chatTitle(legacy[0]);state.chats.unshift(chat);persistChats();}
+      sessionStorage.removeItem(LEGACY_CHAT_STORAGE);
+    }catch{}
+    state.chat=blankChat();
+  }
+  const chatTitle=(message)=>(String(message?.display??message?.content??"").trim()||message?.files?.[0]||"New chat").replace(/\s+/g," ").slice(0,80);
+  function persistChats(){
+    state.chats=state.chats.slice(0,50);
+    if(!safeStore(sessionStorage,CHATS_STORAGE,JSON.stringify(state.chats.map(c=>({...c,messages:c.messages.slice(-60)})))))toast("Browser storage is full: this chat will not survive a reload");
+  }
+  function touchChat(chat){
+    chat.updated=Date.now();
+    if(!chat.title)chat.title=chatTitle(chat.messages[0]);
+    if(!chat.temp){state.chats=[chat,...state.chats.filter(c=>c!==chat)];persistChats();}
+    renderChatLists();
+  }
+  function openChat(chat){state.chat=chat;state.files=[];renderFiles();renderChat();
+    if(chatPipWindow){chatPipWindow.focus();return;}
+    navigate("playground");
+  }
+  function newChat(){openChat(blankChat());}
+  function deleteChat(chat){
+    if(state.abort?.chat===chat)state.abort.controller.abort();
+    state.chats=state.chats.filter(c=>c!==chat);persistChats();
+    if(state.chat===chat){state.chat=blankChat();renderChat();}else renderChatLists();
+    toast("Chat deleted");
+  }
+  function ago(time){
+    const minutes=Math.floor((Date.now()-time)/60000);
+    if(minutes<1)return "just now";
+    const [n,unit]=minutes<60?[minutes,"minute"]:minutes<1440?[Math.floor(minutes/60),"hour"]:[Math.floor(minutes/1440),"day"];
+    return n+" "+unit+(n===1?"":"s")+" ago";
+  }
+  function renderChatLists(){
+    const box=$("recentChats");box.replaceChildren();
+    document.body.classList.toggle("in-chat",state.chat.messages.length>0);
+    if(!state.chats.length){const empty=providerText("div","Your chats will show up here.");empty.className="recents-empty";box.append(empty);}
+    state.chats.slice(0,20).forEach(chat=>{
+      const b=document.createElement("button");b.type="button";b.className="recent"+(chat===state.chat?" on":"");b.title=chat.title;
+      b.append(providerText("span",chat.title));b.addEventListener("click",()=>openChat(chat));box.append(b);
+    });
+    renderChatList();
+  }
+  function renderChatList(){
+    const query=$("chatSearch").value.trim().toLowerCase(),list=$("chatList");
+    const found=state.chats.filter(c=>!query||(c.title+" "+c.messages.map(m=>m.display??m.content).join(" ")).toLowerCase().includes(query));
+    $("chatCount").textContent=query?found.length+" matching":state.chats.length+(state.chats.length===1?" chat":" chats")+" in this browser session";
+    list.replaceChildren();
+    if(!found.length){const empty=providerText("div",query?"No chats match your search.":"No chats yet.");empty.className="empty";list.append(empty);return;}
+    found.forEach(chat=>{
+      const row=document.createElement("div");row.className="chatitem";
+      const open=document.createElement("button");open.type="button";open.className="open";
+      open.append(providerText("b",chat.title),providerText("small","Last message "+ago(chat.updated)));
+      open.addEventListener("click",()=>openChat(chat));
+      row.append(open,iconButton("trash","Delete chat",()=>deleteChat(chat)));list.append(row);
+    });
+  }
+  function updateGreeting(){
+    const hour=new Date().getHours();
+    $("greeting").textContent=state.chat.temp?"Temporary chat":hour<5||hour>=23?"Up late?":hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
+  }
+  function renderChat(){
+    const {messages,temp}=state.chat;
+    $("chatWrap").classList.toggle("is-empty",!messages.length);
+    $("chatWrap").classList.toggle("is-temp",Boolean(temp));
+    $("tempChat").setAttribute("aria-pressed",String(Boolean(temp)));
+    $("chatTitle").textContent=messages.length?(temp?"Temporary chat":state.chat.title):"";
+    el.prompt.placeholder=messages.length?"Reply...":"How can I help you today?";
+    updateGreeting();
     el.stream.replaceChildren();
-    if(!state.messages.length){const welcome=$("welcomeState");el.stream.append(welcome);welcome.classList.remove("hide");return;}
-    state.messages.forEach(m=>appendMessage(m.role,m.content,m.meta||""));
+    messages.forEach(m=>appendMessage(m));
+    if(state.abort?.chat===state.chat)appendMessage({role:"assistant",content:""},true);
+    resizePrompt();
+    el.stream.scrollTop=el.stream.scrollHeight;
+    renderChatLists();
   }
-  function persistChat(){safeStore(sessionStorage,CHAT_STORAGE,JSON.stringify(state.messages.slice(-60)));}
+  const fileChip=(name)=>{const chip=document.createElement("span");chip.className="attachment";chip.append(icon("file"),providerText("span",name));return chip;};
+  function appendMessage(message,busy){
+    const user=message.role==="user",row=document.createElement("div");row.className="msg "+(user?"u":"a")+(busy?" busy":"");
+    const bubble=document.createElement("div");bubble.className="bub"+(user?"":" prose");
+    if(user){(message.files||[]).forEach(name=>bubble.append(fileChip(name)));bubble.append(message.display??message.content);row.append(bubble);}
+    else{
+      window.MonsterMarkdown.render(bubble,message.content);
+      const spark=document.createElement("img");spark.src="assets/monster-mark.png";spark.alt="";spark.className="spark";
+      row.append(bubble);if(!busy)row.append(messageActions(message));row.append(spark);
+    }
+    el.stream.append(row);return row;
+  }
+  function messageActions(message){
+    const acts=document.createElement("div");acts.className="acts";
+    if(!message.failed)acts.append(iconButton("copy","Copy",()=>copyText(message.content)));
+    acts.append(iconButton("retry","Retry",()=>retry(message)));
+    if(message.meta)acts.append(providerText("span",message.meta+(message.stopped?" · stopped":"")));
+    return acts;
+  }
+  function retry(message){
+    if(state.loading)return;
+    const messages=state.chat.messages,at=messages.indexOf(message);
+    if(at>=0)messages.splice(at);
+    generate();
+  }
   function recordActivity(item){
     state.activity.unshift(item);state.activity=state.activity.slice(0,100);
     safeStore(sessionStorage,ACTIVITY_STORAGE,JSON.stringify(state.activity));
     renderActivity();updateOverview();
   }
-  async function readStream(response,bubble){
-    if(!response.body?.getReader){
-      const data=await response.json();const content=data.choices?.[0]?.message?.content||"";
-      bubble.textContent=typeof content==="string"?content:JSON.stringify(content);return bubble.textContent;
+  async function readStream(response,onText){
+    if(!/event-stream/i.test(response.headers.get("content-type")||"")||!response.body?.getReader){
+      const body=await response.text();let data;
+      try{data=JSON.parse(body);}catch{data=null;}
+      if(data){
+        if(data.error)throw new Error(data.error.message||String(data.error));
+        const content=data.choices?.[0]?.message?.content??"";
+        onText(typeof content==="string"?content:JSON.stringify(content));return;
+      }
+      body.split(/\r?\n/).forEach(line=>streamLine(line,onText));return;
     }
-    const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",full="",done=false;
+    const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",done=false;
     while(!done){
       const part=await reader.read();done=part.done;buffer+=decoder.decode(part.value||new Uint8Array(),{stream:!done});
-      const lines=buffer.split(/\r?\n/);buffer=lines.pop()||"";
-      for(const line of lines){
-        if(!line.startsWith("data:"))continue;
-        const payload=line.slice(5).trim();if(!payload||payload==="[DONE]")continue;
-        try{
-          const event=JSON.parse(payload),delta=event.choices?.[0]?.delta?.content;
-          if(typeof delta==="string"){full+=delta;bubble.textContent=full;el.stream.scrollTop=el.stream.scrollHeight;}
-          else if(Array.isArray(delta)){const text=delta.filter(x=>x.type==="text").map(x=>x.text||"").join("");full+=text;bubble.textContent=full;}
-          if(event.error)throw new Error(event.error.message||"Streaming response failed.");
-        }catch(error){if(error instanceof SyntaxError)continue;throw error;}
-      }
+      const lines=buffer.split(/\r?\n/);buffer=done?"":lines.pop()||"";
+      lines.forEach(line=>streamLine(line,onText));
     }
-    return full;
   }
-  async function sendMessage(){
+  function streamLine(line,onText){
+    if(!line.startsWith("data:"))return;
+    const payload=line.slice(5).trim();if(!payload||payload==="[DONE]")return;
+    let event;try{event=JSON.parse(payload);}catch{return;}
+    if(event.error)throw new Error(event.error.message||"Streaming response failed.");
+    const delta=event.choices?.[0]?.delta?.content;
+    if(typeof delta==="string")onText(delta);
+    else if(Array.isArray(delta))onText(delta.filter(x=>x.type==="text").map(x=>x.text||"").join(""));
+  }
+  function renderFiles(){
+    const box=$("attachments");box.replaceChildren();
+    state.files.forEach(file=>{const chip=fileChip(file.name);chip.append(iconButton("x","Remove "+file.name,()=>{state.files=state.files.filter(f=>f!==file);renderFiles();}));box.append(chip);});
+    updateSendButton();
+  }
+  async function addFiles(list){
+    for(const file of list){
+      if(file.size>MAX_FILE_BYTES){toast(file.name+" is larger than 200 KB");continue;}
+      const text=await file.text();
+      if(text.includes("\0")||text.includes("\uFFFD")){toast(file.name+" is not a text file");continue;}
+      state.files.push({name:file.name,text});
+    }
+    renderFiles();el.prompt.focus();
+  }
+  function updateSendButton(){
+    const b=$("sendButton");b.classList.toggle("busy",state.loading);
+    b.setAttribute("aria-label",state.loading?"Stop response":"Send message");
+    b.disabled=!state.loading&&!el.prompt.value.trim()&&!state.files.length;
+  }
+  function resizePrompt(){el.prompt.style.height="auto";el.prompt.style.height=Math.min(el.prompt.scrollHeight,320)+"px";updateSendButton();}
+  function ready(){
+    if(!(el.model.value||el.defaultModel.value.trim())){toast("Choose a model in the model selector.");return false;}
+    try{secureBase();}catch(e){navigate("settings");showResult(e.message,"error");return false;}
+    return true;
+  }
+  function sendMessage(){
     if(state.loading)return;
-    const prompt=el.prompt.value.trim();if(!prompt)return;
-    const model=el.model.value||el.defaultModel.value.trim();
-    if(!model){toast("Choose a model in the model selector.");return;}
-    try{secureBase();}catch(e){navigate("settings");showResult(e.message,"error");return;}
+    const prompt=el.prompt.value.trim();if(!prompt&&!state.files.length)return;
+    if(!ready())return;
+    const message={role:"user",content:prompt};
+    if(state.files.length){
+      message.display=prompt;message.files=state.files.map(f=>f.name);
+      message.content=state.files.map(f=>"File: "+f.name+"\n~~~~\n"+f.text+"\n~~~~").join("\n\n")+(prompt?"\n\n"+prompt:"");
+    }
+    state.chat.messages.push(message);state.files=[];renderFiles();
+    el.prompt.value="";resizePrompt();touchChat(state.chat);
+    generate();
+  }
+  async function generate(){
+    if(state.loading||!ready())return;
     saveSettings();
-    state.messages.push({role:"user",content:prompt});el.prompt.value="";el.prompt.style.height="auto";renderMessages();
-    const bubble=appendMessage("assistant","","GENERATING",true);
-    state.loading=true;$("sendButton").disabled=true;
-    const started=performance.now();
+    const chat=state.chat,model=el.model.value||el.defaultModel.value.trim(),controller=new AbortController();
+    state.loading=true;state.abort={chat,controller};updateSendButton();renderChat();
+    const started=performance.now();let text="",frame=0,failure=null;
+    // Look the bubble up each time: the user may open another chat and come back mid-answer.
+    const paint=()=>{
+      frame=0;if(state.chat!==chat)return;
+      const bubble=el.stream.querySelector(".msg.busy .bub");if(!bubble)return;
+      const follow=el.stream.scrollHeight-el.stream.scrollTop-el.stream.clientHeight<80;
+      window.MonsterMarkdown.render(bubble,text);if(follow)el.stream.scrollTop=el.stream.scrollHeight;
+    };
     try{
       const response=await fetch(endpoint("/chat/completions"),{
-        method:"POST",headers:headers(true),
-        body:JSON.stringify({model,messages:state.messages.map(m=>({role:m.role,content:m.content})),stream:true})
+        method:"POST",headers:headers(true),signal:controller.signal,
+        body:JSON.stringify({model,messages:chat.messages.map(m=>({role:m.role,content:m.content})),stream:true})
       });
       if(!response.ok)throw new Error(await responseError(response));
-      const answer=await readStream(response,bubble);bubble.textContent=answer||"(The model returned an empty response.)";
-      state.messages.push({role:"assistant",content:bubble.textContent,meta:model});persistChat();
-      recordActivity({at:new Date().toISOString(),model,ok:true,duration:Math.round(performance.now()-started)});
-      state.connected=true;updateConnection();
-    }catch(error){
-      bubble.textContent=friendlyError(error);bubble.parentElement.parentElement.classList.add("error");
-      persistChat();
-      recordActivity({at:new Date().toISOString(),model,ok:false,error:friendlyError(error),duration:Math.round(performance.now()-started)});
-      state.connected=false;updateConnection();
-    }finally{state.loading=false;$("sendButton").disabled=false;el.prompt.focus();}
+      await readStream(response,part=>{text+=part;if(!frame)frame=requestAnimationFrame(paint);});
+    }catch(error){failure=error;}
+    cancelAnimationFrame(frame);
+    const stopped=controller.signal.aborted,ok=!failure||stopped,duration=Math.round(performance.now()-started);
+    state.loading=false;state.abort=null;updateSendButton();
+    if(text||ok&&!stopped)chat.messages.push({role:"assistant",content:text||"(The model returned an empty response.)",meta:model,...(stopped||failure?{stopped:true}:{})});
+    if(chat.temp||state.chats.includes(chat))touchChat(chat);
+    if(state.chat===chat)renderChat();
+    if(ok){if(!stopped){state.connected=true;recordActivity({at:new Date().toISOString(),model,ok:true,duration});}}
+    else{
+      const detail=friendlyError(failure);
+      if(state.chat===chat){const row=appendMessage({role:"assistant",content:detail,failed:true});row.classList.add("error");el.stream.scrollTop=el.stream.scrollHeight;}
+      recordActivity({at:new Date().toISOString(),model,ok:false,error:detail,duration});
+      state.connected=false;
+    }
+    updateConnection();
+    if(state.page==="playground")el.prompt.focus();
   }
   function activityIcon(name){
     const paths={
@@ -439,7 +599,7 @@
       const s=await response.json();
       const values=[["Providers with keys",s.providers_with_keys],["Available models",s.models],["Healthy routes",s.healthy_targets],["Uptime",Math.floor((s.uptime_s||0)/60)+" min"]];
       const box=$("routerStats");box.replaceChildren();
-      values.forEach(([label,value])=>{const card=document.createElement("div");card.className="card kpi";const icon=document.createElement("span");icon.className="ic";icon.textContent="⌁";const body=document.createElement("div");const b=document.createElement("b");b.textContent=value??"—";const span=document.createElement("span");span.textContent=label;body.append(b,span);card.append(icon,body);box.append(card);});
+      values.forEach(([label,value])=>{const card=document.createElement("div");card.className="card kpi";const icon=document.createElement("span");icon.className="ic";icon.append(activityIcon("model"));const body=document.createElement("div");const b=document.createElement("b");b.textContent=value??"—";const span=document.createElement("span");span.textContent=label;body.append(b,span);card.append(icon,body);box.append(card);});
       $("routerEndpoint").textContent=base;$("routerModel").textContent=el.defaultModel.value||"auto";$("routerAuth").textContent="Authorized · v"+(s.version||"");
       state.connected=true;updateConnection();updateOverview();
     }catch(error){
@@ -447,7 +607,7 @@
       $("routerAuth").textContent="Not tested";
     }
   }
-  function clearHistory(){state.messages=[];persistChat();renderMessages();toast("Chat history cleared");}
+  function clearHistory(){state.abort?.controller.abort();state.chats=[];state.chat=blankChat();persistChats();renderChat();toast("Chat history cleared");}
   function clearSettings(){
     try{localStorage.removeItem(STORAGE);localStorage.removeItem(KEY_STORAGE);sessionStorage.removeItem(KEY_STORAGE);}catch{}
     state.key="";state.models=[];state.connected=false;state.config={preset:"router",base:PRESETS.router.base,model:"auto",rememberKey:false};
@@ -506,17 +666,19 @@
       const pip=await api.requestWindow({width:760,height:820});
       chatPipWindow=pip;
       pip.document.title="AI Monster — Chat";
+      pip.document.body.append($("sprite").cloneNode(true));
       if(document.documentElement.dataset.theme)pip.document.documentElement.dataset.theme=document.documentElement.dataset.theme;
       for(const source of document.querySelectorAll('link[rel="stylesheet"]')){
         const link=pip.document.createElement("link");link.rel="stylesheet";link.href=source.href;pip.document.head.append(link);
       }
       const style=pip.document.createElement("style");
-      style.textContent="html,body{height:100%;margin:0;background:var(--bg)}body{overflow:auto}.page{display:block!important;min-height:100vh;padding:14px!important}.ph{margin-bottom:12px!important}.ph>div>p{display:none!important}.ph h1{font-size:20px!important}.chatwrap{height:calc(100vh - 86px)!important;min-height:360px!important}.page>.xs{display:none!important}";
+      style.textContent="#page-playground{display:block!important;height:100vh}#pipChat{display:none}.is-empty .chatbar{top:0;left:0}";
       pip.document.head.append(style);
       pip.document.body.append(page);
+      navigate("chats");
       pip.addEventListener("pagehide",()=>{
         if(placeholder.isConnected)placeholder.parentNode.insertBefore(page,placeholder);
-        placeholder.remove();chatPipWindow=null;
+        placeholder.remove();chatPipWindow=null;navigate("playground");
       },{once:true});
       pip.focus();
     }catch(error){
@@ -527,7 +689,7 @@
   }
 
   function bind(){
-    window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"overview"));
+    window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"playground"));
     document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
       if(b.dataset.preset==="router"){enableLocalBackend();return;}
       navigate("settings");el.preset.value=b.dataset.preset;selectPreset();
@@ -541,17 +703,39 @@
     document.querySelectorAll(".copy-literal").forEach(b=>b.addEventListener("click",()=>copyText(b.dataset.copyText)));
     document.querySelectorAll(".copy-value").forEach(b=>b.addEventListener("click",()=>copyText($(b.dataset.copy).textContent)));
     $("theme").addEventListener("click",()=>{
-      const next=document.documentElement.dataset.theme==="dark"?"light":"dark";
-      document.documentElement.dataset.theme=next;safeStore(localStorage,"fllm_theme",next);
-      $("theme").textContent=next==="dark"?"☼":"☾";
+      const next=isDark()?"light":"dark";
+      document.documentElement.dataset.theme=next;safeStore(localStorage,"fllm_theme",next);showThemeLabel();
     });
+    $("toggleSidebar").addEventListener("click",()=>{
+      if(matchMedia("(max-width:900px)").matches){$("sidebar").classList.remove("open");return;}
+      const collapsed=$("sidebar").parentElement.classList.toggle("collapsed");safeStore(localStorage,SIDEBAR_STORAGE,collapsed?"collapsed":"open");
+    });
+    $("openSidebar").addEventListener("click",()=>$("sidebar").classList.add("open"));
+    $("scrim").addEventListener("click",()=>$("sidebar").classList.remove("open"));
+    $("accountButton").addEventListener("click",()=>toggleMenus("accountButton"));
+    $("plusButton").addEventListener("click",()=>toggleMenus("plusButton"));
+    // Capture phase on the chat page too: it can live in the floating window's document.
+    [document,$("page-playground")].forEach(target=>target.addEventListener("click",event=>{if(!event.target.closest?.(".menu,#accountButton,#plusButton"))toggleMenus();}));
+    $("page-playground").addEventListener("click",event=>{
+      const target=event.target.closest?.("[data-goto]");
+      if(target&&chatPipWindow){navigate(target.dataset.goto);window.focus();}
+    });
+    $("attachButton").addEventListener("click",()=>{toggleMenus();$("fileInput").click();});
+    $("fileInput").addEventListener("change",event=>{addFiles([...event.target.files]);event.target.value="";});
+    const composer=$("composer");
+    composer.addEventListener("dragover",event=>{event.preventDefault();composer.classList.add("drag");});
+    composer.addEventListener("dragleave",()=>composer.classList.remove("drag"));
+    composer.addEventListener("drop",event=>{event.preventDefault();composer.classList.remove("drag");addFiles([...event.dataTransfer.files]);});
+    $("tempChat").addEventListener("click",()=>{if(state.chat.messages.length){newChat();return;}state.chat.temp=!state.chat.temp;renderChat();el.prompt.focus();});
+    $("chatSearch").addEventListener("input",renderChatList);
+    el.stream.addEventListener("click",event=>{const b=event.target.closest(".copy-code");if(b)copyText(b.closest(".codeblock").querySelector("pre").textContent);});
     $("providerPreset").addEventListener("change",selectPreset);
     $("saveConnection").addEventListener("click",()=>{saveSettings();showResult("Settings saved in this browser.","success");toast("Settings saved");});
     $("testConnection").addEventListener("click",testConnection);
     $("toggleKey").addEventListener("click",()=>{el.key.type=el.key.type==="password"?"text":"password";$("toggleKey").textContent=el.key.type==="password"?"Show":"Hide";});
     $("clearSettings").addEventListener("click",clearSettings);
     $("clearHistory").addEventListener("click",clearHistory);
-    $("newChat").addEventListener("click",clearHistory);
+    ["newChat","newChat2"].forEach(id=>$(id).addEventListener("click",newChat));
     const pipButton=$("pipChat");
     if(pipButton){
       const supported=Boolean(window.documentPictureInPicture?.requestWindow);
@@ -559,9 +743,9 @@
       pipButton.title=supported?"Open the chat in a floating always-on-top window":"Floating chat requires a supported desktop Chromium browser";
       pipButton.addEventListener("click",openChatPictureInPicture);
     }
-    $("sendButton").addEventListener("click",sendMessage);
-    el.prompt.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
-    el.prompt.addEventListener("input",()=>{el.prompt.style.height="auto";el.prompt.style.height=Math.min(el.prompt.scrollHeight,190)+"px";});
+    $("sendButton").addEventListener("click",()=>state.loading?state.abort.controller.abort():sendMessage());
+    el.prompt.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendMessage();}});
+    el.prompt.addEventListener("input",resizePrompt);
     $("refreshModels").addEventListener("click",loadModels);
     $("refreshCustomChains").addEventListener("click",loadCustomChains);
     $("customChainForm").addEventListener("submit",saveCustomChain);
@@ -585,18 +769,25 @@
     el.key.addEventListener("change",saveSettings);
     el.remember.addEventListener("change",saveSettings);
     document.addEventListener("keydown",e=>{
-      if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
-      if(e.key==="Escape")$("sidebar").classList.remove("open");
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();navigate("chats");return;}
+      if(e.key==="Escape"){toggleMenus();$("sidebar").classList.remove("open");}
     });
   }
-  function initTheme(){
+  function toggleMenus(openId){
+    [["accountButton","accountMenu"],["plusButton","plusMenu"]].forEach(([button,menu])=>{
+      const open=button===openId&&$(menu).hidden;$(menu).hidden=!open;$(button).setAttribute("aria-expanded",String(open));
+    });
+  }
+  const isDark=()=>(document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))==="dark";
+  function showThemeLabel(){$("themeLabel").textContent=isDark()?"Light theme":"Dark theme";}
+  function initAppearance(){
     try{
       const saved=localStorage.getItem("fllm_theme");
       if(saved==="light"||saved==="dark")document.documentElement.dataset.theme=saved;
+      if(localStorage.getItem(SIDEBAR_STORAGE)==="collapsed")$("sidebar").parentElement.classList.add("collapsed");
     }catch{}
-    $("theme").textContent=document.documentElement.dataset.theme==="dark"?"☼":"☾";
+    showThemeLabel();
   }
-  loadSettings();bind();initTheme();populateModelSelect();
-  window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"overview"));
+  initAppearance();loadSettings();bind();populateModelSelect();
   syncPageFromUrl();
 })();

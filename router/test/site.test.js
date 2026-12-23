@@ -9,9 +9,9 @@ import { createPageNavigator } from '../../site/navigation.js';
 const root = path.resolve('site');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('Pages app uses the original Free Monster dashboard navigation and sections', () => {
+test('Pages app has every section and only bundled assets', () => {
   const html = read('index.html');
-  for (const section of ['overview','providers','connect','playground','models','activity','agent','settings']) {
+  for (const section of ['overview','providers','connect','playground','chats','models','activity','agent','settings']) {
     assert.match(html, new RegExp('id="page-' + section + '"'));
     assert.match(html, new RegExp('data-p="' + section + '"'));
   }
@@ -20,10 +20,8 @@ test('Pages app uses the original Free Monster dashboard navigation and sections
   assert.match(html, /class="[^"]*\bkpi\b/);
   assert.match(html, /class="[^"]*\bchatwrap\b/);
   const css = read('styles.css');
-  assert.match(css, /\.ph h1\{font-size:30px/);
-  assert.match(css, /\.kpi b\{font-size:27px/);
-  assert.ok(css.includes('.composer textarea{min-height:54px;max-height:190px;resize:vertical;font-size:15px;line-height:1.5}'));
-  assert.ok(html.includes('assets/free-monster.png'));
+  for (const [, file] of css.matchAll(/url\((assets\/[^)]+)\)/g)) assert.ok(fs.existsSync(path.join(root, file)), file);
+  assert.ok(html.includes('assets/monster-mark.png'));
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /<script defer src="navigation-runtime\.js\?v=[^"]+"><\/script>/);
   assert.match(html, /<script defer src="app\.js\?v=[^"]+"><\/script>/);
@@ -158,10 +156,26 @@ test('Models page can persist custom Router model chains from the browser', () =
   assert.match(app, /state\.customChains\.forEach/);
 });
 
-test('navigation icons are white outline SVGs with no black fill', () => {
-  const css = read('styles.css');
-  assert.match(css, /stroke:#f4fff1!important/);
-  assert.match(css, /fill:none!important/);
+test('icons and element ids used by the app exist in the page', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  for (const [, id] of html.matchAll(/href="#(i-[a-z]+)"/g)) assert.ok(html.includes(`<symbol id="${id}"`), id);
+  for (const [, name] of app.matchAll(/icon(?:Button)?\("([a-z]+)"/g)) assert.ok(html.includes(`<symbol id="i-${name}"`), name);
+  for (const [, id] of app.matchAll(/\$\("([\w-]+)"\)/g)) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test('Markdown answers are parsed to safe nodes', () => {
+  const sandbox = {};
+  runInNewContext(read('markdown.js'), sandbox);
+  const parse = (text) => JSON.parse(JSON.stringify(sandbox.MonsterMarkdown.parse(text)));
+  assert.deepEqual(parse('# Hi **you**'), [['h1', {}, 'Hi ', ['strong', {}, 'you']]]);
+  assert.deepEqual(parse('```js\na < b\n```'), [['pre', { lang: 'js' }, 'a < b']]);
+  assert.deepEqual(parse('```js\nstill streaming'), [['pre', { lang: 'js' }, 'still streaming']]);
+  assert.deepEqual(parse('- a\n  - b\n- c'), [['ul', {}, ['li', {}, 'a', ['ul', {}, ['li', {}, 'b']]], ['li', {}, 'c']]]);
+  assert.deepEqual(parse('| a | b |\n|---|---|\n| 1 | 2 |')[0][3], ['tbody', {}, ['tr', {}, ['td', {}, '1'], ['td', {}, '2']]]);
+  assert.deepEqual(parse('[x](javascript:alert(1))').flat().filter(Array.isArray), []);
+  assert.deepEqual(parse('snake_case_name and 2 * 3 * 4'), [['p', {}, 'snake_case_name and 2 * 3 * 4']]);
+  assert.deepEqual(parse('<img src=x onerror=alert(1)>'), [['p', {}, '<img src=x onerror=alert(1)>']]);
 });
 
 
@@ -235,4 +249,10 @@ test('standalone navigation runtime switches actual page nodes and handles page 
   win.location.hash = '#activity';
   windowHandlers.get('popstate')();
   assert.equal(pages.find(p => p.id === 'page-activity').classList.contains('active'), true);
+});
+
+test('the Router dashboard uses the same stylesheet and assets as the site', () => {
+  for (const file of ['styles.css', 'markdown.js', 'assets/monster-mark.png', 'assets/icon.png', ...fs.readdirSync(path.join(root, 'assets/fonts')).map((f) => 'assets/fonts/' + f)]) {
+    assert.ok(fs.readFileSync(path.join(root, file)).equals(fs.readFileSync(path.resolve('router/public/ui', file))), file + ' differs: run npm run sync-ui');
+  }
 });
