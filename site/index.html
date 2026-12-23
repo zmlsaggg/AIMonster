@@ -3,72 +3,79 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080f09">
-<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'">
-<title>AI Monster — AI Router</title>
-<meta name="description" content="AI Monster — one green-powered workspace for free AI models and smart routing.">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<title>AI Monster</title>
+<meta name="description" content="AI Monster — one workspace for free AI models and smart routing.">
+<link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=20261222-r4">
-<script defer src="navigation-runtime.js?v=20261222-r4"></script>
-<script defer src="app.js?v=20261222-r4"></script>
+<link rel="stylesheet" href="styles.css?v=20261223-r1">
+<script defer src="navigation-runtime.js?v=20261223-r1"></script>
+<script defer src="markdown.js?v=20261223-r1"></script>
+<script defer src="app.js?v=20261223-r1"></script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" id="sprite" aria-hidden="true"><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d="M14.5 15.5A6.5 6.5 0 1 0 5 13l-1 3.5 3.7-.9a6.5 6.5 0 0 0 6.8-.1z"/><path d="M17.5 9.2a5.5 5.5 0 0 1 2.2 7.8l.8 3-3.2-.8a5.6 5.6 0 0 1-5.8-1"/></symbol><symbol id="i-models" viewBox="0 0 24 24"><path d="M6 4.5h12M5 8h14M4 11.5h16l-1.5 7a1.5 1.5 0 0 1-1.5 1.2H7a1.5 1.5 0 0 1-1.5-1.2z"/></symbol><symbol id="i-providers" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4"/><path d="M13 11h7.5v8.5H13z"/><path d="M8.5 9.5a5 5 0 0 1 9-3.5L13 8.5"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></symbol><symbol id="i-tools" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="11.5" rx="2"/><path d="M9 8V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v2M3.5 13.5H9m2 0h2m2 0h5.5"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></symbol><symbol id="i-filter" viewBox="0 0 24 24"><path d="M8 4v3m0 5v8M16 4v8m0 5v3"/><circle cx="8" cy="9.5" r="2.5"/><circle cx="16" cy="14.5" r="2.5"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5 20v-9a7 7 0 0 1 14 0v9l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2z"/><path d="M9.5 11h.01M14.5 11h.01" stroke-width="2.2"/></symbol><symbol id="i-popout" viewBox="0 0 24 24"><path d="M13 4.5h6.5V11M19 5l-7.5 7.5"/><path d="M19.5 14.5v3a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h3"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.7m0 11.6v2.7M3.5 12h2.7m11.6 0h2.7M6 6l1.9 1.9m8.2 8.2L18 18m0-12-1.9 1.9m-8.2 8.2L6 18"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m4 10.5 8-6.5 8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-router" viewBox="0 0 24 24"><path d="M21 12h-4l-2.5 7-5-14L7 12H3"/></symbol><symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1.2-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.6 1.3a12.3 12.3 0 0 0-6 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-retry" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M13.5 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5zM13.5 3.5v5h5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="m4.5 19.5 1-4L16 5l3 3L8.5 18.5zM14 7l3 3"/></symbol><symbol id="i-learn" viewBox="0 0 24 24"><path d="m12 5 9.5 4.5L12 14 2.5 9.5zM6.5 11.5V16c1.5 1.5 3.5 2 5.5 2s4-.5 5.5-2v-4.5"/></symbol></svg>
 <div class="app">
 <nav id="sidebar" aria-label="Main navigation">
-  <a class="logo" href="#overview" aria-label="AI Monster overview">
-    <span class="mark"><img class="brand-mark-art" src="assets/free-monster.png" alt="AI Monster"></span>
-    <div><b>AI Monster</b><small>Browser workspace</small></div>
-  </a>
+  <div class="navtop">
+    <button class="iconbtn" id="toggleSidebar" type="button" aria-label="Toggle sidebar" title="Toggle sidebar"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
+    <a class="logo" href="#playground" data-p="playground" aria-label="AI Monster home">AI Monster</a>
+  </div>
+  <a class="nl" href="#playground" data-p="playground" title="New" id="newChat"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="nt">New</span></a>
+  <a class="nl" href="#models" data-p="models" title="Models"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="nt">Models</span><span class="count hide" id="nmodels"></span></a>
+  <a class="nl" href="#providers" data-p="providers" title="Providers"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-providers"/></svg></span><span class="nt">Providers</span></a>
+  <a class="nl" href="#agent" data-p="agent" title="Agent"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg></span><span class="nt">Agent</span><span class="navpill">Preview</span></a>
+  <a class="nl" href="#connect" data-p="connect" title="Connect tools"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg></span><span class="nt">Connect tools</span></a>
+  <a class="nl" href="#activity" data-p="activity" title="Activity"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="nt">Activity</span></a>
 
-  <div class="navlabel">Get started</div>
-  <a class="nl on" href="#overview" data-p="overview"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg></span><span>Overview</span></a>
-  <a class="nl" href="#providers" data-p="providers"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg></span><span>Provider directory</span></a>
-  <a class="nl" href="#connect" data-p="connect"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.71-1.71"/></svg></span><span>Connect your tools</span></a>
-
-  <div class="navlabel">Use</div>
-  <a class="nl" href="#playground" data-p="playground"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></span><span>Playground</span></a>
-  <a class="nl" href="#models" data-p="models"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span><span>Models</span><span class="count hide" id="nmodels"></span></a>
-  <a class="nl" href="#activity" data-p="activity"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><span>Activity</span></a>
-  <a class="nl" href="#router" data-p="router"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 12h.01M11 12h.01M15 12h.01M7 16h10M12 8V4m-4 0 4-3 4 3"/></svg></span><span>Router status</span></a>
-  <a class="nl" href="#agent" data-p="agent"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12m0-12.72-2.12 2.12m-8.48 8.48-2.12 2.12"/><circle cx="12" cy="12" r="4"/></svg></span><span>Agent</span></a>
-
-  <div class="navlabel">Configure</div>
-  <a class="nl" href="#settings" data-p="settings"><span class="navico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.9z"/></svg></span><span>Settings</span></a>
-
-  <div class="sp"></div>
-  <div class="status" id="navstatus">
-    <div class="top"><span class="pulse" id="navpulse" style="background:var(--muted)"></span><span id="navstatusText">Not connected</span></div>
-    <div class="addr" id="navaddr">Connect a provider to begin</div>
+  <div class="recents">
+    <div class="navlabel"><span>Chats</span><a href="#chats" data-p="chats" class="iconbtn sm" title="All chats" aria-label="All chats"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg></a></div>
+    <div id="recentChats"></div>
   </div>
   <div class="navfoot">
-    <a class="grow" href="#providers" data-p="providers">Provider directory</a>
-    <a class="iconbtn" href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer" title="Source code on GitHub">⌘</a>
-    <button class="iconbtn" id="theme" type="button" title="Light / dark theme" aria-label="Toggle theme">☼</button>
+    <div class="menu account-menu" id="accountMenu" hidden>
+      <div class="menu-head" id="navaddr">Connect a provider to begin</div>
+      <a href="#settings" data-p="settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg>Settings</a>
+      <a href="#overview" data-p="overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Overview</a>
+      <a href="#router" data-p="router"><svg class="i" aria-hidden="true"><use href="#i-router"/></svg>Router status</a>
+      <button id="theme" type="button"><svg class="i" aria-hidden="true"><use href="#i-theme"/></svg><span id="themeLabel">Dark theme</span></button>
+      <hr>
+      <a href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg>Source code on GitHub</a>
+    </div>
+    <button class="account" id="accountButton" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="accountMenu" title="Settings and status">
+      <span class="avatar"><img src="assets/monster-mark.png" alt=""><i id="navpulse"></i></span>
+      <span class="nt" id="navstatusText">Not connected</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg>
+    </button>
+    <a class="iconbtn" id="searchChats" href="#chats" data-p="chats" title="Search chats (Ctrl+K)" aria-label="Search chats"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></a>
   </div>
 </nav>
+<div class="scrim" id="scrim"></div>
 
 <main id="main">
-  <section class="page active" id="page-overview">
+  <div class="mobilebar"><button class="iconbtn" id="openSidebar" type="button" aria-label="Open sidebar"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button><a class="logo" href="#playground" data-p="playground">AI Monster</a></div>
+
+  <section class="page" id="page-overview">
     <header class="ph">
       <div><h1>Overview</h1><p>Your AI workspace. One interface for models, providers and smart routing.</p></div>
-      <div class="row"><button class="btn" data-goto="settings">⚙ Connect a provider</button><button class="btn p" data-goto="playground">◉ Open playground</button></div>
+      <div class="row"><button class="btn" data-goto="settings">Connect a provider</button><button class="btn p" data-goto="playground">New chat</button></div>
     </header>
 
     <div class="hero mb">
       <div class="in">
         <div>
-          <span class="live"><span class="pulse"></span> BROWSER WORKSPACE</span>
+          <span class="live"><span class="pulse"></span> Browser workspace</span>
           <h2>All your AI models.<br>One place to work.</h2>
           <p>Connect your own free provider keys or an existing AI Monster Router. Chat, explore models and route requests without installing a desktop app.</p>
           <div class="row mt">
-            <button class="btn p" data-goto="providers">＋ Add a free key</button>
-            <button class="btn" data-goto="playground">Try the playground →</button>
+            <button class="btn p" data-goto="providers">Add a free key</button>
+            <button class="btn" data-goto="playground">Start a chat</button>
             <button class="btn" data-preset="router">Connect local app</button>
           </div>
-          <p class="xs muted" style="margin-top:14px">◈ Keys are sent directly from your browser to the API endpoint you choose.</p>
+          <p class="xs muted" style="margin-top:14px">Keys are sent directly from your browser to the API endpoint you choose.</p>
         </div>
         <div class="conn">
           <div><span class="label">API endpoint</span><div class="field"><code id="overviewBase">Not configured</code></div></div>
@@ -79,10 +86,10 @@
     </div>
 
     <div class="grid g4 mb">
-      <div class="card kpi"><span class="ic">▦</span><div><b id="overviewModels">—</b><span>models discovered</span></div></div>
-      <div class="card kpi"><span class="ic">⌁</span><div><b id="overviewProvider">—</b><span>connected endpoint</span></div></div>
-      <div class="card kpi"><span class="ic">◉</span><div><b id="overviewRequests">0</b><span>requests this session</span></div></div>
-      <div class="card kpi"><span class="ic">✓</span><div><b id="overviewSuccess">—</b><span>successful responses</span></div></div>
+      <div class="card kpi"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><div><b id="overviewModels">—</b><span>models discovered</span></div></div>
+      <div class="card kpi"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-router"/></svg></span><div><b id="overviewProvider">—</b><span>connected endpoint</span></div></div>
+      <div class="card kpi"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-chats"/></svg></span><div><b id="overviewRequests">0</b><span>requests this session</span></div></div>
+      <div class="card kpi"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><div><b id="overviewSuccess">—</b><span>successful responses</span></div></div>
     </div>
 
     <div class="grid g32 mb">
@@ -90,7 +97,7 @@
         <div class="ch"><div><h2>How AI Monster works</h2><p>Use your provider directly or put the Router in front of it.</p></div></div>
         <div class="cb"><div class="how">
           <div><i>1</i><p>Connect one or more <b>free model providers</b> with your own keys.</p></div>
-          <div><i>2</i><p>Use the <b>Playground</b> or connect an existing AI Monster Router.</p></div>
+          <div><i>2</i><p>Use the built-in <b>chat</b> or connect an existing AI Monster Router.</p></div>
           <div><i>3</i><p>Router profiles can <b>switch models automatically</b> when quotas or providers fail.</p></div>
         </div></div>
       </div>
@@ -106,9 +113,9 @@
     <div class="card">
       <div class="ch"><div><h2>Built for your workflow</h2><p>Start with browser chat. Expand into tools and agent workflows as the hosted backend arrives.</p></div></div>
       <div class="cb"><div class="grid g3">
-        <button class="feature-card" data-goto="playground"><span>◉</span><b>Playground</b><small>Talk to models with streaming replies and model selection.</small><em>Open playground →</em></button>
-        <button class="feature-card" data-goto="models"><span>▦</span><b>Model directory</b><small>Discover the models exposed by the endpoint you connected.</small><em>Browse models →</em></button>
-        <button class="feature-card" data-goto="agent"><span>✳</span><b>Agent workspace</b><small>OpenCode workspace setup and local runtime connection.</small><em>View roadmap →</em></button>
+        <button class="feature-card" data-goto="playground"><svg class="i" aria-hidden="true"><use href="#i-chats"/></svg><b>Chat</b><small>Talk to models with streaming replies and model selection.</small><em>Start a chat</em></button>
+        <button class="feature-card" data-goto="models"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg><b>Model directory</b><small>Discover the models exposed by the endpoint you connected.</small><em>Browse models</em></button>
+        <button class="feature-card" data-goto="agent"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><b>Agent workspace</b><small>OpenCode workspace setup and local runtime connection.</small><em>View roadmap</em></button>
       </div></div>
     </div>
   </section>
@@ -118,10 +125,10 @@
       <div><h1>Provider directory</h1><p>Browse free and trial API providers with their supported models, limits and official links.</p></div>
       <span class="chip ac" id="providerCatalogSummary">Loading catalog…</span>
     </header>
-    <div class="trust"><span>◈</span><div><b>One catalog, hosted here.</b><p>Provider and model metadata is bundled with AI Monster and served from this website. API keys are still yours: connect a provider to use its endpoint.</p></div></div>
+    <div class="trust"><div><b>One catalog, hosted here.</b><p>Provider and model metadata is bundled with AI Monster and served from this website. API keys are still yours: connect a provider to use its endpoint.</p></div></div>
     <div class="card mb">
       <div class="cb directory-toolbar">
-        <label class="search grow"><input id="providerCatalogSearch" type="search" placeholder="Search providers, models or model IDs…" aria-label="Search providers and models"></label>
+        <label class="search grow"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="providerCatalogSearch" type="search" placeholder="Search providers, models or model IDs…" aria-label="Search providers and models"></label>
         <select id="providerCategoryFilter" aria-label="Filter by category"><option value="">All categories</option><option value="permanent">Permanent free</option><option value="renewable">Renewable quota</option><option value="trial_credit">Trial credits</option></select>
         <select id="providerTierFilter" aria-label="Filter by access type"><option value="">All access types</option><option value="truly_free">Truly free</option><option value="rate_limited_free">Rate-limited free</option><option value="trial_credits">Trial credits</option><option value="preview">Preview</option></select>
       </div>
@@ -135,7 +142,7 @@
   <section class="page" id="page-connect">
     <header class="ph"><div><h1>Connect your tools</h1><p>Use AI Monster Router as the single model endpoint for coding tools and other OpenAI-compatible apps.</p></div><span class="chip ac">Router integration</span></header>
     <div class="hero mb"><div class="in">
-      <div><span class="live"><span class="pulse"></span> ONE ENDPOINT</span><h2>One address for all your models.</h2><p>Run AI Monster Router on a computer or server, then point compatible tools at it. The browser site itself does not run background processes.</p><div class="row mt"><a class="btn p" href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer">Router source ↗</a><button class="btn" data-goto="settings">Connect existing Router</button></div></div>
+      <div><span class="live"><span class="pulse"></span> One endpoint</span><h2>One address for all your models.</h2><p>Run AI Monster Router on a computer or server, then point compatible tools at it. The browser site itself does not run background processes.</p><div class="row mt"><a class="btn p" href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer">Router source ↗</a><button class="btn" data-goto="settings">Connect existing Router</button></div></div>
       <div class="conn"><div><span class="label">OpenAI-compatible base URL</span><div class="field"><code id="connectBase">http://127.0.0.1:4000/v1</code><button class="btn s ghost copy-value" data-copy="connectBase">Copy</button></div></div><div><span class="label">Model profiles</span><div class="field"><code>auto · auto:coding · auto:fast · auto:smart</code><button class="btn s ghost copy-literal" data-copy-text="auto:coding">Copy</button></div></div></div>
     </div></div>
     <div class="grid g2">
@@ -147,32 +154,56 @@
     <div class="notice mt"><b>Note</b><p>These integrations require the Router to be running on a machine that your tool can reach. The GitHub Pages website cannot host a local Router process or execute CLI commands.</p></div>
   </section>
 
-  <section class="page" id="page-playground">
-    <header class="ph"><div><h1>Playground</h1><p>Chat with the models available through your connected endpoint.</p></div><div class="row"><select id="chatModel" style="width:auto;min-width:220px"><option value="auto">auto · smart routing</option></select><button class="btn" id="newChat">＋ New chat</button><button class="btn" id="pipChat" type="button" title="Open chat in a floating window">▣ Pop out</button></div></header>
-    <div class="card chatwrap">
-      <div class="chat" id="chatStream" aria-live="polite">
-        <div class="welcome-chat" id="welcomeState">
-          <div class="welcome-logo"><img src="assets/free-monster.png" alt="AI Monster"></div>
-          <div class="eyebrow">AI MONSTER / PLAYGROUND</div>
-          <h2>What can we <span>work on?</span></h2>
-          <p>Ask a question, draft something or explore an idea with the model you choose.</p>
-          <div class="sugg">
-            <button data-prompt="Explain how an AI model router works and when automatic failover is useful.">Explain a concept</button>
-            <button data-prompt="Help me plan a web application and break it into practical milestones.">Plan a project</button>
-            <button data-prompt="Review this code for bugs and suggest the smallest safe fix:\n\n">Review code</button>
+  <section class="page active" id="page-playground">
+    <h1 class="sr">Playground</h1>
+    <div class="chatwrap is-empty" id="chatWrap">
+      <div class="chatbar">
+        <b id="chatTitle"></b>
+        <span class="grow"></span>
+        <button class="iconbtn" id="pipChat" type="button" aria-label="Open chat in a floating window"><svg class="i" aria-hidden="true"><use href="#i-popout"/></svg></button>
+        <button class="iconbtn" id="tempChat" type="button" aria-pressed="false" aria-label="Temporary chat" title="Temporary chat: not added to your chats"><svg class="i" aria-hidden="true"><use href="#i-ghost"/></svg></button>
+      </div>
+      <div class="planpill" id="planPill"><span id="planText">Not connected</span><span class="sep">·</span><a href="#settings" data-goto="settings" id="planLink">Connect</a></div>
+      <div class="chat" id="chatStream" aria-live="polite"></div>
+      <div class="welcome-chat" id="welcomeState"><img src="assets/monster-mark.png" alt="AI Monster"><h2 id="greeting">What can we work on?</h2></div>
+      <div class="composer" id="composer">
+        <div class="attachments" id="attachments"></div>
+        <textarea id="promptInput" rows="1" placeholder="How can I help you today?" aria-label="Message"></textarea>
+        <div class="composer-row">
+          <div class="menu-wrap">
+            <button class="iconbtn" id="plusButton" type="button" aria-label="Add" aria-haspopup="true" aria-expanded="false" aria-controls="plusMenu"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+            <div class="menu" id="plusMenu" hidden>
+              <button type="button" id="attachButton"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Add text files</button>
+              <button type="button" data-goto="providers"><svg class="i" aria-hidden="true"><use href="#i-providers"/></svg>Browse free providers</button>
+              <button type="button" data-goto="settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg>Connection settings</button>
+            </div>
+            <input type="file" id="fileInput" multiple hidden>
           </div>
+          <div class="seg"><span class="on">Chat</span><button type="button" data-goto="agent">Agent</button></div>
+          <span class="grow"></span>
+          <label class="modelsel"><select id="chatModel" aria-label="Model"><option value="auto">auto · smart routing</option></select><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></label>
+          <button class="send-btn" id="sendButton" type="button" aria-label="Send message" disabled><svg class="i go" aria-hidden="true"><use href="#i-up"/></svg><svg class="i halt" aria-hidden="true"><use href="#i-stop"/></svg></button>
         </div>
       </div>
-      <div class="composer">
-        <textarea id="promptInput" rows="2" placeholder="Message AI Monster…" aria-label="Message"></textarea>
-        <button class="btn p send-btn" id="sendButton" aria-label="Send message">↑ Send</button>
+      <div class="sugg">
+        <button data-prompt="Help me write "><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>Write</button>
+        <button data-prompt="Explain how an AI model router works and when automatic failover is useful."><svg class="i" aria-hidden="true"><use href="#i-learn"/></svg>Learn</button>
+        <button data-prompt="Review this code for bugs and suggest the smallest safe fix:&#10;&#10;"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg>Code</button>
+        <button data-prompt="Help me plan a web application and break it into practical milestones."><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg>Plan a project</button>
       </div>
+      <p class="disclaimer">AI Monster can make mistakes. Please double-check responses.</p>
     </div>
-    <p class="xs muted" style="text-align:center;margin-top:10px">Enter to send · Shift + Enter for a new line · Verify generated code before running it.</p>
+  </section>
+
+  <section class="page" id="page-chats">
+    <header class="ph"><h1>Chats</h1><button class="btn p" type="button" id="newChat2" data-goto="playground"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New chat</button></header>
+    <label class="search big"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="chatSearch" type="search" placeholder="Search your chats..." aria-label="Search your chats"></label>
+    <p class="chatcount" id="chatCount"></p>
+    <div id="chatList" class="chatlist"></div>
   </section>
 
   <section class="page" id="page-models">
-    <header class="ph"><div><h1>Models</h1><p>Explore connected models and create your own model IDs in the local Router config.</p></div><div class="row"><button class="btn" id="refreshCustomChains">↻ Refresh custom models</button><button class="btn" id="refreshModels">↻ Refresh models</button></div></header>
+    <header class="ph"><div><h1>Models</h1><p>Explore connected models and create your own model IDs in the local Router config.</p></div><div class="row"><button class="btn" id="refreshCustomChains">Refresh custom models</button><button class="btn" id="refreshModels">Refresh models</button></div></header>
     <div class="card mb custom-model-editor">
       <div class="ch"><div><h2>Your model presets</h2><p>Save named fallback chains directly to the running Router config. No editor or terminal needed.</p></div><span class="chip ac">Local config</span></div>
       <div class="cb">
@@ -180,13 +211,13 @@
           <label class="field-stack"><span class="label">Model preset name</span><input id="customChainName" type="text" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,47}" placeholder="my-coding-model" required><small class="muted">The model ID exposed to clients will be <code>chain:my-coding-model</code>.</small></label>
           <label class="field-stack"><span class="label">Models to use (one per line)</span><textarea id="customChainModels" rows="4" placeholder="groq-cloud/openai/gpt-oss-120b&#10;openrouter/qwen/qwen3-coder:free" required></textarea><small class="muted">Use provider/model IDs from the directory or the Router's Models list. Order matters: the Router tries them in this order.</small></label>
           <label class="switch custom-fallback"><input id="customChainFallback" type="checkbox" checked><span><b>Fallback to automatic routing</b><small>Continue with the Router's normal strategy if every model in this chain fails.</small></span></label>
-          <button class="btn p" id="saveCustomChain" type="submit">＋ Save model to config</button>
+          <button class="btn p" id="saveCustomChain" type="submit">Save model to config</button>
         </form>
         <div id="customChainFeedback" class="result hide" role="status" aria-live="polite"></div>
         <div id="customChainsList" class="custom-chains-list"><div class="empty">Connect to the local AI Monster Router to load your saved models.</div></div>
       </div>
     </div>
-    <div class="card mb"><div class="cb row"><div class="search grow"><input id="modelSearch" type="text" placeholder="Search by model or provider…" aria-label="Search models"></div><span class="chip" id="modelCount">Not loaded</span></div></div>
+    <div class="card mb"><div class="cb row"><div class="search grow"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="modelSearch" type="text" placeholder="Search by model or provider…" aria-label="Search models"></div><span class="chip" id="modelCount">Not loaded</span></div></div>
     <div class="card"><div class="tw"><table><thead><tr><th>Model</th><th>Provider</th><th>ID</th><th></th></tr></thead><tbody id="modelList"><tr><td colspan="4"><div class="empty">Connect an endpoint to load its models.</div></td></tr></tbody></table></div></div>
   </section>
 
@@ -203,12 +234,12 @@
 
   <section class="page" id="page-agent">
     <header class="ph"><div><h1>Agent workspace</h1><p>Connect a local Agent runtime and manage project work from the browser.</p></div><span class="chip ac">Local runtime</span></header>
-    <div class="hero"><div class="in"><div><span class="live">AGENT / LOCAL RUNTIME</span><h2>Give it a task.<br>Review every change.</h2><p>The browser interface needs a local execution service for project files and commands. The static Pages site cannot execute terminal commands on your computer.</p></div><div class="agent-status"><div class="chip ac">Runtime setup</div><h3>Workflow</h3><div class="check"><span class="n">1</span><div><b>Choose a project</b><span>Upload a project archive or connect a GitHub repository.</span></div></div><div class="check"><span class="n">2</span><div><b>Describe the task</b><span>Use auto:coding or a model of your choice.</span></div></div><div class="check"><span class="n">3</span><div><b>Review the patch</b><span>Inspect changed files, logs and tests before exporting.</span></div></div></div></div></div>
+    <div class="hero"><div class="in"><div><span class="live">Local runtime</span><h2>Give it a task.<br>Review every change.</h2><p>The browser interface needs a local execution service for project files and commands. The static Pages site cannot execute terminal commands on your computer.</p></div><div class="agent-status"><div class="chip ac">Runtime setup</div><h3>Workflow</h3><div class="check"><span class="n">1</span><div><b>Choose a project</b><span>Upload a project archive or connect a GitHub repository.</span></div></div><div class="check"><span class="n">2</span><div><b>Describe the task</b><span>Use auto:coding or a model of your choice.</span></div></div><div class="check"><span class="n">3</span><div><b>Review the patch</b><span>Inspect changed files, logs and tests before exporting.</span></div></div></div></div></div>
     <div class="notice mt"><b>Runtime requirement</b><p>GitHub Pages is static hosting. OpenCode and shell commands need a separate backend with isolated workspaces, per-user permissions and resource limits. The interface will not fake execution until that backend exists.</p></div>
   </section>
 
   <section class="page" id="page-router">
-    <header class="ph"><div><h1>Router status</h1><p>Live status from the AI Monster Router endpoint connected in Settings.</p></div><button class="btn" id="refreshStatus">↻ Check status</button></header>
+    <header class="ph"><div><h1>Router status</h1><p>Live status from the AI Monster Router endpoint connected in Settings.</p></div><button class="btn" id="refreshStatus">Check status</button></header>
     <div class="grid g4 mb" id="routerStats">
       <div class="card cb router-placeholder"><span class="muted small">Router status</span><h2>Not checked</h2><p class="muted small">Connect to a running Router to display live statistics.</p></div>
     </div>
@@ -219,7 +250,7 @@
     <header class="ph"><div><h1>Settings</h1><p>Connect AI Monster Router or any OpenAI-compatible API endpoint.</p></div></header>
     <div class="grid g32">
       <div class="grid settings-stack">
-        <div class="card"><div class="ch"><div><h2>Provider connection</h2><p>Requests are sent directly from your browser to this endpoint.</p></div><span class="chip">01</span></div>
+        <div class="card"><div class="ch"><div><h2>Provider connection</h2><p>Requests are sent directly from your browser to this endpoint.</p></div></div>
           <div class="cb">
             <label class="label" for="providerPreset">Provider preset</label>
             <select id="providerPreset">
@@ -241,10 +272,10 @@
             <div class="result hide" id="connectionResult" role="status" aria-live="polite"></div>
           </div>
         </div>
-        <div class="card"><div class="ch"><div><h2>Privacy & browser data</h2><p>Control which information this browser remembers.</p></div><span class="chip">02</span></div>
+        <div class="card"><div class="ch"><div><h2>Privacy & browser data</h2><p>Control which information this browser remembers.</p></div></div>
           <div class="cb">
-            <div class="privacy-row"><div><b>API key storage</b><p>Session-only by default. Local storage is used only when you explicitly enable Remember API key.</p></div><span class="chip ok">LOCAL</span></div>
-            <div class="privacy-row"><div><b>Chat history</b><p>Conversation messages stay in this browser session and are cleared when the session ends.</p></div><button class="btn s" id="clearHistory">Clear chat</button></div>
+            <div class="privacy-row"><div><b>API key storage</b><p>Session-only by default. Local storage is used only when you explicitly enable Remember API key.</p></div><span class="chip ok">Local</span></div>
+            <div class="privacy-row"><div><b>Chat history</b><p>Conversation messages stay in this browser session and are cleared when the session ends.</p></div><button class="btn s" id="clearHistory">Clear chats</button></div>
             <div class="privacy-row"><div><b>Remove saved connection</b><p>Delete the endpoint and any remembered key from this browser.</p></div><button class="btn s d" id="clearSettings">Clear data</button></div>
           </div>
         </div>
@@ -265,13 +296,12 @@
           <div class="field mt"><code>http://127.0.0.1:4000/v1</code><button class="btn s ghost copy-literal" data-copy-text="http://127.0.0.1:4000/v1">Copy</button></div>
           <p class="xs muted mt">The website contacts 127.0.0.1 directly. Your browser may ask permission for local-network access.</p>
         </div></div>
-        <div class="card"><div class="ch"><h2>Using a provider directly?</h2></div><div class="cb"><p class="small muted">Choose a preset or enter a custom OpenAI-compatible endpoint. Load its models before sending a chat request.</p><button class="btn mt" data-goto="providers">Browse free providers →</button></div></div>
+        <div class="card"><div class="ch"><h2>Using a provider directly?</h2></div><div class="cb"><p class="small muted">Choose a preset or enter a custom OpenAI-compatible endpoint. Load its models before sending a chat request.</p><button class="btn mt" data-goto="providers">Browse free providers</button></div></div>
         <div class="notice"><b>Security</b><p>Never use a private API key on a shared device. Remote API URLs must use HTTPS. The website has no secret vault and does not proxy your requests.</p></div>
       </aside>
     </div>
   </section>
 
-  <footer class="site-footer">AI MONSTER · ONE WORKSPACE FOR AI · <a href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer">OPEN SOURCE ↗</a></footer>
 </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

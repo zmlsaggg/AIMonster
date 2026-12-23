@@ -11,6 +11,13 @@ and the monthly [`data-YYYY.MM` releases](https://github.com/nejib1/Free-LLM/rel
 
 ## [Unreleased]
 
+### Changed
+- **New look** for the website and the router dashboard: warm neutral light and dark themes, a collapsible sidebar with your chats, and a chat-first home page. The dashboard opens on the chat once the router can answer, and on the overview before that.
+- Chat: several conversations per browser tab, Markdown answers with copyable code, stop and retry. The website also has chat search, temporary chats and text-file attachments.
+
+### Fixed
+- Dashboard: the Copy buttons confirm the copy again (they raised a script error instead).
+
 ## [1.6.2] - 2026-12-04
 
 ### Added

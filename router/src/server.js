@@ -26,6 +26,16 @@ const BRAND_ASSETS = new Map([
   ['/brand/free-monster.png', { file: path.join(HERE, '..', 'public', 'brand', 'free-monster.png'), type: 'image/png' }],
   ['/brand/favicon.svg', { file: path.join(HERE, '..', 'public', 'brand', 'favicon.svg'), type: 'image/svg+xml; charset=utf-8' }],
 ]);
+// Shared look of the dashboard: a copy of the site's stylesheet, fonts and Markdown renderer (npm run sync-ui).
+const UI_DIR = path.join(HERE, '..', 'public', 'ui');
+for (const [name, type, cache] of [
+  ['styles.css', 'text/css; charset=utf-8', 'no-cache'],
+  ['markdown.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  ['assets/monster-mark.png', 'image/png'],
+  ['assets/icon.png', 'image/png'],
+  ...['onest-latin-wght', 'onest-latin-ext-wght', 'onest-cyrillic-wght', 'source-serif-4-latin-opsz', 'source-serif-4-cyrillic-opsz'].map((f) => [`assets/fonts/${f}-normal.woff2`, 'font/woff2']),
+  ['assets/fonts/source-serif-4-latin-opsz-italic.woff2', 'font/woff2'],
+]) BRAND_ASSETS.set('/ui/' + name, { file: path.join(UI_DIR, name), type, cache });
 /** Dashboard languages: router/public/i18n/<code>.json, each with a "_name" (native name). */
 function dashboardLangs() {
   const langs = { en: 'English' };
@@ -394,7 +404,7 @@ export async function startServer({ port, host, quiet } = {}) {
         res.writeHead(200, {
           'content-type': brandAsset.type,
           'content-length': body.length,
-          'cache-control': 'public, max-age=86400',
+          'cache-control': brandAsset.cache || 'public, max-age=86400',
           'x-content-type-options': 'nosniff',
         });
         res.end(body);

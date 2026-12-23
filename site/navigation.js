@@ -33,8 +33,8 @@ export function createPageNavigator({ document: doc, window: win, onNavigate = (
   }
 
   function syncFromLocation() {
-    const requested = (win.location.hash || "#overview").slice(1);
-    navigate(exists(requested) ? requested : "overview", { writeHistory: false });
+    const requested = (win.location.hash || "#playground").slice(1);
+    navigate(exists(requested) ? requested : "playground", { writeHistory: false });
   }
 
   function handleClick(event) {

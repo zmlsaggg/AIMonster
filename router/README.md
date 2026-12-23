@@ -310,6 +310,7 @@ router/
   src/proxy.js            HTTP(S) / SOCKS5 proxy support (no dependencies)
   src/usage.js            usage and daily-limit report
   public/dashboard.html   the dashboard (no build step)
+  public/ui/              stylesheet, fonts and Markdown renderer shared with site/ (npm run sync-ui)
   public/i18n/            dashboard translations, one JSON file per language
   test/                   npm test (router, features, filters, completion and i18n tests)
 ```

@@ -22,6 +22,7 @@ Open **Models → Your model presets** while connected to the local Router. Ente
 
 ## What works
 
+- Several chats per browser session (sidebar, search, delete), temporary chats, text-file attachments, Markdown answers, stop and retry.
 - Chat, model discovery, Router status and local request activity.
 - Same-domain provider directory from the bundled data snapshot.
 - Browser-based creation and deletion of named Router model chains.
