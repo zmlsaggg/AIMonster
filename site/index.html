@@ -285,21 +285,28 @@
   </section>
 
   <section class="page" id="page-models">
-    <header class="ph"><h1 data-i18n="page.models">Models</h1><div class="row"><button class="btn" id="refreshCustomChains">Refresh presets</button><button class="btn" id="refreshModels">Refresh models</button></div></header>
-    <div class="card mb custom-model-editor">
-      <div class="ch"><h2>Model presets</h2><span class="chip ac">Local config</span></div>
-      <div class="cb">
-        <form id="customChainForm" class="custom-model-form">
-          <label class="field-stack"><span class="label">Preset name</span><input id="customChainName" type="text" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,47}" placeholder="my-coding-model" title="Client model ID: chain:my-coding-model" required></label>
-          <label class="field-stack"><span class="label">Models · one per line</span><textarea id="customChainModels" rows="2" placeholder="groq-cloud/openai/gpt-oss-120b&#10;openrouter/qwen/qwen3-coder:free" required></textarea></label>
-          <div class="custom-model-actions"><label class="switch custom-fallback"><input id="customChainFallback" type="checkbox" checked><span><b>Automatic fallback</b></span></label><button class="btn p" id="saveCustomChain" type="submit">Save preset</button></div>
-        </form>
-        <div id="customChainFeedback" class="result hide" role="status" aria-live="polite"></div>
-        <div id="customChainsList" class="custom-chains-list"><div class="empty">Connect to the local AI Monster to load your saved models.</div></div>
+    <header class="ph models-page-header"><div class="models-header-main"><h1 data-i18n="page.models">Models</h1><div class="seg models-view-tabs" role="tablist" aria-label="Models views">
+      <button type="button" class="on" data-models-tab="models" role="tab" aria-selected="true" data-i18n="models.tabModels">Models</button>
+      <button type="button" data-models-tab="presets" role="tab" aria-selected="false" data-i18n="models.tabPresets">Presets</button>
+    </div></div><div class="row"><button class="btn" id="refreshCustomChains" hidden data-i18n="common.refreshPresets">Refresh presets</button><button class="btn" id="refreshModels" data-i18n="common.refreshModels">Refresh models</button></div></header>
+    <div class="models-pane hide" data-models-pane="presets">
+      <div class="card mb custom-model-editor">
+        <div class="ch"><h2 data-i18n="models.customPresets">Model presets</h2><span class="chip ac" data-i18n="models.localConfig">Local config</span></div>
+        <div class="cb">
+          <form id="customChainForm" class="custom-model-form">
+            <label class="field-stack"><span class="label" data-i18n="models.presetName">Preset name</span><input id="customChainName" type="text" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,47}" placeholder="my-coding-model" title="Client model ID: chain:my-coding-model" required></label>
+            <label class="field-stack"><span class="label" data-i18n="models.presetModels">Models · one per line</span><textarea id="customChainModels" rows="2" placeholder="groq-cloud/openai/gpt-oss-120b&#10;openrouter/qwen/qwen3-coder:free" required></textarea></label>
+            <div class="custom-model-actions"><label class="switch custom-fallback"><input id="customChainFallback" type="checkbox" checked><span><b data-i18n="models.automaticFallback">Automatic fallback</b></span></label><button class="btn p" id="saveCustomChain" type="submit" data-i18n="models.savePreset">Save preset</button></div>
+          </form>
+          <div id="customChainFeedback" class="result hide" role="status" aria-live="polite"></div>
+          <div id="customChainsList" class="custom-chains-list"><div class="empty" data-i18n="models.connectLocalToLoad">Connect to the local AI Monster to load your saved models.</div></div>
+        </div>
       </div>
     </div>
-    <div class="card mb"><div class="cb row"><div class="search grow"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="modelSearch" type="text" placeholder="Search by model or provider…" aria-label="Search models"></div><span class="chip" id="modelCount">Not loaded</span></div></div>
-    <div class="card"><div class="tw"><table><thead><tr><th>Model</th><th>Provider</th><th>ID</th><th></th></tr></thead><tbody id="modelList"><tr><td colspan="4"><div class="empty">Connect an endpoint to load its models.</div></td></tr></tbody></table></div></div>
+    <div class="models-pane" data-models-pane="models">
+      <div class="card mb"><div class="cb row"><div class="search grow"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="modelSearch" type="text" placeholder="Search by model or provider…" aria-label="Search models"></div><span class="chip" id="modelCount">Not loaded</span></div></div>
+      <div class="card"><div class="tw"><table><thead><tr><th>Model</th><th>Provider</th><th>ID</th><th></th></tr></thead><tbody id="modelList"><tr><td colspan="4"><div class="empty">Connect an endpoint to load its models.</div></td></tr></tbody></table></div></div>
+    </div>
   </section>
 
   <section class="page" id="page-activity">
@@ -336,6 +343,7 @@
       <div class="planpill"><span id="agentPlanText">Not connected</span><span class="sep">·</span><a href="#providers" data-goto="providers" id="agentPlanLink">Connect</a></div>
       <div class="chat" id="agentStream">
         <div id="agentLog" aria-live="polite"></div>
+        <div id="agentRouteStatus" class="agent-route-status" hidden role="status" aria-live="polite"></div>
         <div class="card hide" id="agentChangesCard">
           <div class="ch"><h2 id="agentChangeCount"></h2><div class="row"><button class="btn s" type="button" id="agentDiscard">Discard all</button><button class="btn s p" type="button" id="agentApply">Apply changes</button></div></div>
           <div id="agentChanges"></div>
@@ -399,11 +407,11 @@
     </header>
     <div class="swarm-layout">
       <div class="card swarm-workspace-card">
-        <div class="ch"><div><h2 data-i18n="swarm.workspace">Workspace</h2><p id="swarmWorkspaceMeta">Your folder stays on this device until a worker reads a file.</p></div><span class="chip" id="swarmFileCount">Open a folder or upload a project</span></div>
+        <div class="ch"><div><h2 data-i18n="swarm.workspace">Workspace</h2><p id="swarmWorkspaceMeta" data-i18n="swarm.workspaceHelp">Your folder stays on this device until a worker reads a file.</p></div><span class="chip" id="swarmFileCount">Open a folder or upload a project</span></div>
         <div class="cb">
           <div class="swarm-toolbar swarm-workspace-toolbar">
-            <button class="btn p" id="swarmOpen" type="button">Open workspace</button>
-            <button class="btn" id="swarmEmpty" type="button">Empty workspace</button>
+            <button class="btn p" id="swarmOpen" type="button" data-i18n="swarm.openWorkspace">Open workspace</button>
+            <button class="btn" id="swarmEmpty" type="button" data-i18n="swarm.emptyWorkspace">Empty workspace</button>
             <input id="swarmUpload" type="file" webkitdirectory multiple hidden>
             <span class="swarm-project-name" id="swarmProject">No workspace selected</span>
           </div>
@@ -443,15 +451,15 @@
         <div class="ch"><div><h2 data-i18n="swarm.taskTitle">What should the team accomplish?</h2><p>One task for the coordinator. It will split the goal into independent workstreams.</p></div><span class="chip">1–10 workers</span></div>
         <div class="cb">
           <textarea id="swarmTask" rows="3" placeholder="Describe the outcome, constraints and acceptance criteria…" aria-label="Task for the Swarm"></textarea>
-          <div class="swarm-task-footer"><span class="muted xs">Enter to run · Shift+Enter for a new line</span><span class="grow"></span><button class="btn" id="swarmNew" type="button">New run</button><button class="btn p" id="swarmRun" type="button">Run Swarm</button><button class="btn d" id="swarmStop" type="button" hidden>Stop</button></div>
+          <div class="swarm-task-footer"><span class="muted xs">Enter to run · Shift+Enter for a new line</span><span class="grow"></span><button class="btn" id="swarmNew" type="button" data-i18n="swarm.newRun">New run</button><button class="btn p" id="swarmRun" type="button" data-i18n="swarm.run">Run Swarm</button><button class="btn d" id="swarmStop" type="button" hidden data-i18n="swarm.stop">Stop</button></div>
         </div>
       </div>
       <div class="grid g2 swarm-panels">
-        <div class="card"><div class="ch"><div><h2>Team activity</h2><p>Live status and each specialist’s file operations.</p></div></div><div class="cb"><div id="swarmAgents" class="swarm-agent-grid"><div class="empty">The team will appear here when a run starts.</div></div></div></div>
-        <div class="card"><div class="ch"><div><h2>Independent reviews</h2><p>Read-only reviewers challenge the staged solution.</p></div></div><div class="cb"><div id="swarmReviews" class="swarm-review-list"><div class="empty">Audit findings will appear here.</div></div></div></div>
+        <div class="card"><div class="ch"><div><h2 data-i18n="swarm.teamActivity">Team activity</h2><p data-i18n="swarm.teamActivityHelp">Live status and each specialist’s file operations.</p></div></div><div class="cb"><div id="swarmAgents" class="swarm-agent-grid"><div class="empty">The team will appear here when a run starts.</div></div></div></div>
+        <div class="card"><div class="ch"><div><h2 data-i18n="swarm.reviews">Independent reviews</h2><p data-i18n="swarm.reviewsHelp">Read-only reviewers challenge the staged solution.</p></div></div><div class="cb"><div id="swarmReviews" class="swarm-review-list"><div class="empty">Audit findings will appear here.</div></div></div></div>
       </div>
-      <div class="card"><div class="ch"><div><h2>Execution log</h2><p>Coordinator, workers, merge and review events.</p></div></div><div class="cb"><div id="swarmLog" class="swarm-log" aria-live="polite"><div class="empty">Ready when you are.</div></div></div></div>
-      <div class="card swarm-final-card"><div class="ch"><div><h2>Delivery</h2><p id="swarmFinalSummary">Nothing has been changed in your project.</p></div></div><div class="cb"><div class="row"><span class="grow"></span><button class="btn" id="swarmDiscard" type="button" disabled>Discard staged changes</button><button class="btn p" id="swarmApply" type="button" disabled>Apply changes</button></div><p class="muted xs mt" id="swarmApplyHint">No changes are staged yet. Apply becomes available after an agent edits a file.</p><div class="card hide mt" id="swarmChangesCard"><div class="ch"><h3 id="swarmChangeCount">0 files staged</h3></div><div class="cb"><div id="swarmChanges"></div></div></div><div class="result hide mt" id="swarmApplyResult" role="status"></div><p class="muted xs mt">No file is written until you explicitly apply the reviewed changes. If folder write access is unavailable, Swarm downloads a ZIP. Shell commands and secret files are not exposed to workers.</p></div></div>
+      <div class="card"><div class="ch"><div><h2 data-i18n="swarm.executionLog">Execution log</h2><p data-i18n="swarm.executionLogHelp">Coordinator, workers, merge and review events.</p></div></div><div class="cb"><div id="swarmLog" class="swarm-log" aria-live="polite"><div class="empty" data-i18n="swarm.ready">Ready when you are.</div></div><div id="swarmRouteStatus" class="agent-route-status swarm-route-status" hidden role="status" aria-live="polite"></div></div></div>
+      <div class="card swarm-final-card"><div class="ch"><div><h2 data-i18n="swarm.delivery">Delivery</h2><p id="swarmFinalSummary">Nothing has been changed in your project.</p></div></div><div class="cb"><div class="row"><span class="grow"></span><button class="btn" id="swarmDiscard" type="button" disabled>Discard staged changes</button><button class="btn p" id="swarmApply" type="button" disabled>Apply changes</button></div><p class="muted xs mt" id="swarmApplyHint">No changes are staged yet. Apply becomes available after an agent edits a file.</p><div class="card hide mt" id="swarmChangesCard"><div class="ch"><h3 id="swarmChangeCount">0 files staged</h3></div><div class="cb"><div id="swarmChanges"></div></div></div><div class="result hide mt" id="swarmApplyResult" role="status"></div><p class="muted xs mt">No file is written until you explicitly apply the reviewed changes. If folder write access is unavailable, Swarm downloads a ZIP. Shell commands and secret files are not exposed to workers.</p></div></div>
     </div>
   </section>
 
