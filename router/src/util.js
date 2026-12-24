@@ -1,7 +1,7 @@
 // Small shared helpers. No dependencies.
 import crypto from 'node:crypto';
 
-export const VERSION = '1.7.0';
+export const VERSION = '1.8.0';
 export const APP_NAME = 'AI Monster';
 export const USER_AGENT = `free-llm-router/${VERSION} (+https://free-llm.com/router)`;
 

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { runInNewContext } from 'node:vm';
@@ -221,9 +222,9 @@ test('Models page can persist custom Router model chains from the browser', () =
   assert.match(html, /id="customChainName"/);
   assert.match(html, /id="customChainModels"/);
   assert.match(html, /chain:my-coding-model/);
-  assert.match(app, /adminEndpoint\("chains"\)/);
-  assert.match(app, /method:"POST"/);
-  assert.match(app, /method:"DELETE"/);
+  assert.match(app, /routerAdmin\("chains"\)/);
+  assert.match(app, /routerAdmin\("chains","POST"/);
+  assert.match(app, /routerAdmin\("chains","DELETE"/);
   assert.ok(app.includes('"chain:"+chain.name'));
   assert.match(app, /state\.customChains\.forEach/);
 });
@@ -327,4 +328,43 @@ test('the Router dashboard uses the same stylesheet and assets as the site', () 
   for (const file of ['styles.css', 'markdown.js', 'assets/monster-mark.png', 'assets/icon.png', ...fs.readdirSync(path.join(root, 'assets/fonts')).map((f) => 'assets/fonts/' + f)]) {
     assert.ok(fs.readFileSync(path.join(root, file)).equals(fs.readFileSync(path.resolve('router/public/ui', file))), file + ' differs: run npm run sync-ui');
   }
+});
+
+function loadProviders(fetchMock, saved = {}) {
+  const win = {}; vm.runInNewContext(read('providers.js'), { window: win, AbortController, setTimeout, clearTimeout, Map, Set, TypeError });
+  const storage = (data) => ({ getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; }, removeItem: (k) => { delete data[k]; } });
+  const local = saved, session = {};
+  const providers = win.MonsterProviders.createProviders({ fetch: fetchMock, local: storage(local), session: storage(session) });
+  const make = (slug, extra) => ({ slug, name: slug.toUpperCase(), openai_base_url: `https://${slug}.test/v1`, models: [{ id: 'm1' }, { id: 'm2' }], ...extra });
+  providers.setCatalog([make('a'), make('b'), make('free', { anonymous_key: '' }), make('account', { needs: ['account_id'] }), make('template', { openai_base_url: 'https://x.test/{id}/v1' })]);
+  return { providers, local, session };
+}
+
+test('browser providers: several at once, each key only to its own provider, next one when one fails', async () => {
+  const calls = [];
+  const { providers } = loadProviders(async (url, init) => {
+    calls.push([url, init.headers.Authorization, JSON.parse(init.body).model]);
+    return url.startsWith('https://a.') ? new Response('{"error":{"message":"busy"}}', { status: 429 }) : new Response('{}');
+  });
+  providers.setRemember(false);
+  assert.deepEqual(Array.from(providers.all, (p) => p.slug).sort(), ['a', 'b', 'free']);
+  await assert.rejects(providers.request({ model: 'auto' }), /Turn on a provider/);
+  providers.setKey('a', 'key-a'); providers.setKey('b', 'key-b'); providers.toggle('free', true);
+  assert.equal(providers.models().length, 6);
+  assert.equal((await providers.request({ model: 'auto' })).served, 'b/m1');
+  assert.deepEqual(calls, [['https://a.test/v1/chat/completions', 'Bearer key-a', 'm1'], ['https://b.test/v1/chat/completions', 'Bearer key-b', 'm1']]);
+  calls.length = 0; await providers.request({ model: 'auto' });
+  assert.equal(calls[0][1], 'Bearer key-b', 'a busy provider rests');
+  calls.length = 0; await assert.rejects(providers.request({ model: 'a/m2' }), /busy/);
+  assert.equal(calls.length, 1, 'a model picked by name never moves to another provider');
+  providers.toggle('b', false);
+  await assert.rejects(providers.request({ model: 'b/m1' }), /off/);
+});
+
+test('browser providers: keys reach localStorage only when they are to be remembered', () => {
+  const { providers, local, session } = loadProviders(async () => new Response('{}'));
+  providers.setRemember(false); providers.setKey('a', 'key-a');
+  assert.ok(!JSON.stringify(local).includes('key-a') && JSON.stringify(session).includes('key-a'));
+  providers.setRemember(true); assert.ok(JSON.stringify(local).includes('key-a'));
+  providers.clear(); assert.ok(!JSON.stringify([local, session]).includes('key-a'));
 });

@@ -137,10 +137,13 @@ Every provider above gives a *small* free plan, each with its own key and limits
 ```bash
 irm https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.ps1 | iex        # Windows (PowerShell)
 curl -fsSL https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.sh | sh    # macOS / Linux
-# no Node.js to set up, no admin rights; with Node.js 18+: npm install -g github:nejib1/Free-LLM
+# no Node.js to set up, no admin rights; with Node.js 18+: npm install -g github:zmlsaggg/AIMonster
 free-llm                                # guided setup, then open http://localhost:4000
+free-llm service install                 # optional: start in the background at every login
 free-llm setup claude                   # Claude Code on free models (also: codex, opencode, aider)
 ```
+
+The step-by-step guide is in [router/README.md](router/README.md#get-started), on the website under **Settings → Local server**, and in the dashboard under **Settings → Installation**.
 
 <p align="center"><a href="router/README.md"><img src="router/docs/dashboard.png" width="760" alt="AI Monster Router dashboard"></a></p>
 

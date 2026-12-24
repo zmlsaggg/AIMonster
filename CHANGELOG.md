@@ -11,6 +11,20 @@ and the monthly [`data-YYYY.MM` releases](https://github.com/nejib1/Free-LLM/rel
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-24
+
+### Added
+- Website: **several providers at once**. Settings lists every provider that can be called from a browser with a switch and its own key; `auto` moves to the next one when a provider is busy. The same list manages the providers of a connected local server.
+- Dashboard: a switch for every provider, filters, and buttons to turn on all providers without a key or turn everything off.
+- An installation guide for Windows, macOS and Linux in the settings of the website and of the dashboard.
+
+### Changed
+- Settings are split into sections. A connection saved by an older version of the website is kept.
+
+### Fixed
+- The key of a provider that is turned off is still shown and can be tested.
+- README: the npm command installed the upstream project instead of this one.
+
 ## [1.7.0] - 2026-12-24
 
 ### Added

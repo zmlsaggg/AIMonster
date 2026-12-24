@@ -1,0 +1,193 @@
+// Several providers at once, called straight from the browser: which are on, their keys, and which one answers.
+// Also draws the provider list of the Settings page, for this browser and for the local server.
+(() => {
+  "use strict";
+  const ON_KEY = "free-monster-providers-v1", KEYS_KEY = "free-monster-provider-keys-v1";
+  const FIRST = ["groq-cloud", "google-ai-studio", "openrouter", "cerebras", "nvidia-nim", "sambanova", "cohere", "z-ai", "huggingface-router", "modelscope", "siliconflow"];
+  const MAX_TRIES = 8, HEADER_TIMEOUT = 30000;
+
+  const cleanBase = (p) => String(p.openai_base_url || "").replace(/\/+$/, "");
+  const chatModels = (p) => (p.models || []).filter((m) => m.id && (m.kind || "chat") === "chat");
+  const usable = (p) => /^https:\/\/[^{}?#@]+$/.test(cleanBase(p)) && p.openai_compatible !== false && !p.needs?.length && chatModels(p).length > 0;
+
+  function createProviders({ fetch: send = (...a) => fetch(...a), local, session, now = Date.now } = {}) {
+    const read = (storage, key, fallback) => { try { return JSON.parse(storage?.getItem(key)) || fallback; } catch { return fallback; } };
+    const write = (storage, key, value) => { try { if (value === null) storage.removeItem(key); else storage.setItem(key, JSON.stringify(value)); } catch { /* storage is blocked */ } };
+    let list = [], bySlug = new Map(), remember = false;
+    const saved = read(local, ON_KEY, []);
+    let on = new Set(Array.isArray(saved) ? saved : []), keys = {};
+    const resting = new Map();
+
+    const persist = () => { write(local, ON_KEY, [...on]); write(session, KEYS_KEY, keys); write(local, KEYS_KEY, remember && Object.keys(keys).length ? keys : null); };
+    const noKey = (p) => p.anonymous_key != null;
+    const ready = (p) => on.has(p.slug) && (noKey(p) || Boolean(keys[p.slug]));
+    const active = () => list.filter(ready);
+    const idOf = (p, m) => p.slug + "/" + m.id;
+
+    /** "auto": providers with your own key first (they are faster); the first model of every provider, then the second ones… Those that failed lately go last. */
+    function candidates(model) {
+      if (model !== "auto") {
+        const slug = model.split("/")[0], p = bySlug.get(slug);
+        return p && ready(p) ? [{ p, model: model.slice(slug.length + 1) }] : [];
+      }
+      const providers = active().sort((a, b) => Boolean(keys[b.slug]) - Boolean(keys[a.slug])), all = [], depth = Math.max(0, ...providers.map((p) => chatModels(p).length));
+      for (let i = 0; i < depth; i++) for (const p of providers) { const m = chatModels(p)[i]; if (m) all.push({ p, model: m.id }); }
+      const rests = (c) => (Math.max(resting.get(c.p.slug) || 0, resting.get(c.p.slug + "/" + c.model) || 0) > now() ? 1 : 0);
+      return all.map((c, i) => ({ c, i, rest: rests(c) })).sort((a, b) => a.rest - b.rest || a.i - b.i).slice(0, MAX_TRIES).map((x) => x.c);
+    }
+
+    async function call(p, body, signal) {
+      const key = keys[p.slug] || p.anonymous_key || "", control = new AbortController();
+      const stop = () => control.abort(signal.reason), timer = setTimeout(() => control.abort(new Error("no answer in 30 seconds")), HEADER_TIMEOUT);
+      if (signal?.aborted) stop(); else signal?.addEventListener("abort", stop, { once: true });
+      try {
+        return await send(cleanBase(p) + "/chat/completions", { method: "POST", signal: control.signal, headers: { "Content-Type": "application/json", ...(key ? { Authorization: "Bearer " + key } : {}) }, body: JSON.stringify(body) });
+      } finally { clearTimeout(timer); }
+    }
+    const errorText = async (response) => {
+      const text = await response.text().catch(() => "");
+      let detail = text; try { const j = JSON.parse(text); detail = j.error?.message || j.message || j.error || text; } catch { /* plain text */ }
+      return "HTTP " + response.status + (typeof detail === "string" && detail ? ": " + detail.slice(0, 160) : "");
+    };
+    const networkText = (error) => (error instanceof TypeError ? "not reachable from a browser (offline, or it blocks other websites)" : error.message);
+
+    /** One chat request. With "auto" a provider that fails is skipped for a while and the next one is asked. */
+    async function request(body, signal) {
+      const tries = candidates(body.model), failed = [];
+      if (!tries.length) throw new Error(active().length ? "This model's provider is off. Pick another model." : "Turn on a provider in Settings.");
+      for (const { p, model } of tries) {
+        const served = p.slug + "/" + model;
+        try {
+          const response = await call(p, { ...body, model }, signal);
+          if (response.ok) return { response, served };
+          const whole = [401, 402, 403].includes(response.status);
+          resting.set(whole ? p.slug : served, now() + (whole ? 600000 : response.status === 429 ? 60000 : 300000));
+          failed.push(p.name + ": " + await errorText(response));
+        } catch (error) {
+          if (signal?.aborted) throw error;
+          resting.set(p.slug, now() + 300000); failed.push(p.name + ": " + networkText(error));
+        }
+      }
+      throw new Error((failed.length > 1 ? "No provider answered. " : "") + failed.join(" · "));
+    }
+
+    return {
+      get all() { return list; }, active, ready, noKey, request,
+      isOn: (slug) => on.has(slug), keyOf: (slug) => keys[slug] || "",
+      has: (slug) => bySlug.has(slug),
+      setCatalog(providers) {
+        const rank = (p) => { const i = FIRST.indexOf(p.slug); return noKey(p) ? -1 : i < 0 ? FIRST.length : i; };
+        list = providers.filter(usable).sort((a, b) => rank(a) - rank(b) || chatModels(b).length - chatModels(a).length);
+        bySlug = new Map(list.map((p) => [p.slug, p]));
+      },
+      setRemember(value) {
+        if (!Object.keys(keys).length) keys = { ...(value ? read(local, KEYS_KEY, {}) : {}), ...read(session, KEYS_KEY, {}) };
+        remember = Boolean(value); persist();
+      },
+      toggle(slug, value) { if (value) { on.add(slug); resting.delete(slug); } else on.delete(slug); persist(); },
+      setKey(slug, key) { if (key) { keys[slug] = key; resting.delete(slug); on.add(slug); } else { delete keys[slug]; } persist(); },
+      clear() { on = new Set(); keys = {}; remember = false; persist(); },
+      models: () => active().flatMap((p) => chatModels(p).map((m) => ({ id: idOf(p, m), name: m.name || m.id, owned_by: p.name }))),
+      modelCount: (p) => chatModels(p).length,
+      async test(slug) {
+        const p = bySlug.get(slug), started = now();
+        try {
+          const response = await call(p, { model: chatModels(p)[0].id, messages: [{ role: "user", content: "Reply with OK" }], max_tokens: 16 });
+          if (!response.ok) return { ok: false, status: response.status, text: await errorText(response) };
+          await response.body?.cancel?.(); resting.delete(slug);
+          return { ok: true, text: "Works · " + ((now() - started) / 1000).toFixed(1) + " s" };
+        } catch (error) { return { ok: false, text: networkText(error) }; }
+      },
+    };
+  }
+
+  // ---------- the list ----------
+  const node = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; };
+  const button = (text, className, onClick) => { const b = node("button", className, text); b.type = "button"; b.addEventListener("click", onClick); return b; };
+
+  /**
+   * box: element to fill. source: { items() -> [{ slug, name, meta, on, noKey, keys: [{ id, text, bad }], keyUrl }],
+   * toggle(slug, on), addKey(slug, key) -> { ok, text }, removeKey(slug, id), test(slug) -> { ok, text } }.
+   */
+  function createList(box, source, { onError }) {
+    let query = "", filter = "all", all = false, order = [];
+    const open = new Set(), results = new Map();
+    const needsKey = (i) => !i.noKey && !i.keys.length;
+    const search = node("input"); search.type = "search"; search.placeholder = "Search providers"; search.setAttribute("aria-label", "Search providers");
+    const wrap = node("label", "search grow"); wrap.append(search);
+    const seg = node("div", "seg"), bar = node("div", "plist-bar"), foot = node("div", "plist-foot"), rows = node("div", "plist"), count = node("span", "muted small grow");
+    [["all", "All"], ["on", "On"], ["free", "No key needed"]].forEach(([id, label]) => {
+      const b = button(label, "", () => { filter = id; draw(); }); b.dataset.filter = id; seg.append(b);
+    });
+    const guard = async (work) => { try { await work(); } catch (error) { onError(error); } draw(); };
+    const many = async (items, value) => { for (const i of items) await source.toggle(i.slug, value); };
+    const allFree = button("Turn on all without a key", "btn s", () => guard(() => many(source.items().filter((i) => i.noKey && !i.on), true)));
+    const allOff = button("Turn off all", "btn s", () => guard(() => many(source.items().filter((i) => i.on), false)));
+    bar.append(wrap, seg); foot.append(count, allFree, allOff); box.replaceChildren(bar, foot, rows);
+    search.addEventListener("input", () => { query = search.value.trim().toLowerCase(); draw(); });
+
+    async function saveKey(item, input) {
+      const key = input.value.trim(); if (!key) { input.focus(); return; }
+      results.set(item.slug, { text: "Checking the key…" }); draw();
+      await guard(async () => { results.delete(item.slug); const r = await source.addKey(item.slug, key); if (r) results.set(item.slug, r); });
+    }
+    function row(item) {
+      const el = node("div", "pitem"), head = node("div", "phead"), expanded = open.has(item.slug);
+      const main = button("", "pmain", () => { if (expanded) open.delete(item.slug); else open.add(item.slug); draw(); });
+      main.setAttribute("aria-expanded", String(expanded)); main.dataset.focus = "row:" + item.slug;
+      const text = node("span", "ptext"); text.append(node("b", "", item.name), node("small", "", item.meta));
+      const mark = node("span", "provider-monogram", item.name.trim().charAt(0).toUpperCase()); mark.setAttribute("aria-hidden", "true");
+      main.append(mark, text);
+      if (item.keys.some((k) => k.bad)) main.append(node("span", "chip bad", "Key rejected"));
+      else if (item.noKey && !item.keys.length) main.append(node("span", "chip", "No key needed"));
+      const label = node("label", "switch bare"), box = node("input"); box.type = "checkbox"; box.checked = item.on; box.setAttribute("role", "switch"); box.setAttribute("aria-label", item.name); box.dataset.focus = "switch:" + item.slug;
+      box.addEventListener("change", () => {
+        if (box.checked && needsKey(item)) { open.add(item.slug); draw(); rows.querySelector('[data-key="' + CSS.escape(item.slug) + '"]')?.focus(); return; }
+        guard(() => source.toggle(item.slug, box.checked));
+      });
+      label.append(box); head.append(main, label); el.append(head);
+      if (!expanded) return el;
+      const body = node("div", "pbody");
+      item.keys.forEach((k) => {
+        const line = node("div", "pkey"); line.append(node("code", "grow", k.text));
+        if (k.bad) line.append(node("span", "small muted", k.bad));
+        line.append(button("Remove", "btn s ghost d", () => guard(() => { results.delete(item.slug); return source.removeKey(item.slug, k.id); }))); body.append(line);
+      });
+      const form = node("form", "secret-field"), input = node("input"); input.type = "password"; input.autocomplete = "off"; input.spellcheck = false; input.dataset.key = item.slug;
+      input.placeholder = item.keys.length ? "Paste another key" : item.noKey ? "Optional: your own key" : "Paste your " + item.name + " key"; input.setAttribute("aria-label", item.name + " API key");
+      const add = node("button", "btn", needsKey(item) ? "Add and turn on" : "Add key"); add.type = "submit";
+      form.append(input, add); form.addEventListener("submit", (event) => { event.preventDefault(); saveKey(item, input); }); body.append(form);
+      const acts = node("div", "row");
+      if (/^https:\/\//.test(item.keyUrl || "")) { const a = node("a", "btn s", item.noKey ? "Website" : "Get a key"); a.href = item.keyUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; acts.append(a); }
+      if (item.keys.length || (item.noKey && source.testsWithoutKey)) acts.append(button("Test", "btn s", () => { results.set(item.slug, { text: "Testing…" }); draw(); guard(async () => { results.delete(item.slug); results.set(item.slug, await source.test(item.slug)); }); }));
+      body.append(acts);
+      const result = results.get(item.slug); if (result) { const r = node("div", "result" + (result.ok === undefined ? "" : result.ok ? " ok" : " bad"), result.text); r.setAttribute("role", "status"); body.append(r); }
+      el.append(body); return el;
+    }
+    function draw() {
+      const focused = document.activeElement?.dataset?.focus, typed = document.activeElement?.dataset?.key, items = source.items(), value = typed && document.activeElement.value;
+      // Keep every row where it is while the user is switching; what is on moves up the next time the list opens.
+      const place = new Map(order.map((slug, i) => [slug, i]));
+      items.sort((a, b) => (place.get(a.slug) ?? 1e6) - (place.get(b.slug) ?? 1e6));
+      const found = items.filter((i) => (!query || (i.name + " " + i.slug).toLowerCase().includes(query)) && (filter === "all" || (filter === "on" ? i.on : i.noKey)));
+      const shown = all || query || filter !== "all" ? found : found.slice(0, Math.max(16, items.filter((i) => i.on).length + 8));
+      seg.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.filter === filter); b.setAttribute("aria-pressed", String(b.dataset.filter === filter)); });
+      const on = items.filter((i) => i.on);
+      count.textContent = on.length + " of " + items.length + " on";
+      allFree.disabled = !items.some((i) => i.noKey && !i.on); allOff.disabled = !on.length;
+      rows.replaceChildren(...shown.map(row));
+      if (!found.length) rows.append(node("div", "empty", filter === "on" && !query ? "Nothing is on yet." : "No providers match."));
+      if (shown.length < found.length) { const more = node("div", "pmore"); more.append(button("Show all " + found.length, "btn", () => { all = true; draw(); })); rows.append(more); }
+      const again = typed && rows.querySelector('[data-key="' + CSS.escape(typed) + '"]'); if (again && value && !results.get(typed)) { again.value = value; again.focus(); }
+      if (focused) rows.querySelector('[data-focus="' + CSS.escape(focused) + '"]')?.focus();
+    }
+    return {
+      draw,
+      /** Fresh order: what is on first. */
+      open() { order = source.items().sort((a, b) => b.on - a.on).map((i) => i.slug); draw(); },
+      reveal(slug) { open.add(slug); filter = "all"; query = search.value = ""; order = [slug, ...order.filter((s) => s !== slug)]; draw(); rows.querySelector('[data-key="' + CSS.escape(slug) + '"]')?.focus(); },
+    };
+  }
+
+  window.MonsterProviders = { createProviders, createList };
+})();

@@ -242,7 +242,7 @@
   function fillModels() {
     const select = $("agentModel"), { preset, model, models } = api.config(), ids = models.map((m) => m.id).filter(Boolean);
     const kept = select.value;
-    const options = [...new Set([...(preset === "router" ? ["auto:coding", "auto:smart", "auto"] : []), model, ...ids].filter(Boolean))];
+    const options = [...new Set([...(preset === "router" ? ["auto:coding", "auto:smart", "auto"] : []), model, ...(preset === "multi" && ids.length ? ["auto"] : []), ...ids].filter(Boolean))];
     select.replaceChildren(...options.map((id) => new Option(id, id)));
     if (!options.length) select.add(new Option("Connect a provider first", ""));
     select.value = options.includes(kept) ? kept : options[0] || "";

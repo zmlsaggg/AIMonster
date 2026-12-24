@@ -194,10 +194,11 @@ export function providerCfg(cfg, slug) {
  * Safety: each key is pinned to the provider's domain the first time it is used.
  * Pass the provider's current domain as `host`: keys pinned to another domain are
  * left out, so a changed (or tampered) catalog can never send a key elsewhere.
+ * A provider that is off has no keys to use; `evenOff` still returns them, to show or test them.
  */
-export function providerKeys(cfg, slug, host = null) {
+export function providerKeys(cfg, slug, host = null, evenOff = false) {
   const p = cfg.providers[slug];
-  if (!p || p.enabled === false) return [];
+  if (!p || (p.enabled === false && !evenOff)) return [];
   const out = [];
   let pinned = false;
   for (const k of p.keys || []) {
