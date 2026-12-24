@@ -911,6 +911,26 @@ test('Swarm exposes ten workers, parallelism, selectable board layouts and optio
 });
 
 
+test('global search covers every main workspace route and handles keyboard selection without stale indices', () => {
+  const features = read('features.js');
+  const html = read('index.html');
+  for (const route of ['overview','providers','connections','models','chats','agent','swarm','connect','activity','projects','library','router','settings']) {
+    assert.ok(features.includes('"' + route + '"'), 'global search should expose ' + route);
+  }
+  assert.match(features, /let searchSequence = 0, activeSearchIndex = -1/);
+  assert.match(features, /const q = String\(query \|\| ""\)\.trim\(\)\.toLowerCase\(\)/);
+  assert.match(features, /const projects = q \? \(await window\.MonsterAgent/);
+  assert.match(features, /activeSearchIndex = -1/);
+  assert.match(html, /data-i18n-placeholder="search\.placeholder"/);
+  assert.match(html, /data-i18n="search\.navigate"/);
+});
+
+test('Browser Agent explains that shell commands are unavailable instead of using a generic permission error', () => {
+  const agent = read('agent.js');
+  assert.match(agent, /This browser Agent has no terminal or shell/);
+  assert.match(agent, /Terminal commands aren't available in Browser Agent/);
+  assert.match(agent, /Connect a coding tool via Connect tools/);
+});
 test('CLōD free text models are included as a verified shared-quota provider', () => {
   const local = JSON.parse(fs.readFileSync(path.resolve('router/catalog.local.json'), 'utf8'));
   const directory = JSON.parse(read('data/providers.json'));

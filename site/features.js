@@ -421,7 +421,7 @@
     }).catch((error) => list.append(el("div", "empty", "Could not load projects: " + error.message)));
   }
 
-  let searchSequence = 0;
+  let searchSequence = 0, activeSearchIndex = -1;
   function showSearch() {
     const overlay = $("globalSearch");
     if (!overlay) return;
@@ -436,42 +436,63 @@
     if (!overlay) return;
     overlay.hidden = true;
     overlay.setAttribute("aria-hidden", "true");
+    activeSearchIndex = -1;
   }
   async function renderSearch(query) {
     const token = ++searchSequence;
+    activeSearchIndex = -1;
     const list = $("globalSearchResults");
     if (!list) return;
     list.replaceChildren();
-    const q = esc(query).toLowerCase();
+    // Search text is user data; do not HTML-escape it before comparing strings.
+    const q = String(query || "").trim().toLowerCase();
+    const tr = (key, fallback) => {
+      const value = window.MonsterI18n?.t(key);
+      return !value || value === key ? fallback : value;
+    };
     const rows = [];
     const commands = [
-      ["New chat", "Start a new conversation", "newchat"],
-      ["Projects", "Open saved workspaces", "projects"],
-      ["Library", "Saved prompts and templates", "library"],
-      ["Plugins", "Connected accounts and integrations", "connections"],
-      ["Models", "Browse available models", "models"],
-      ["Agent", "Work with a local project folder", "agent"],
-      ["Settings", "Preferences, privacy, and local server", "settings"]
+      [tr("nav.new", "New chat"), tr("search.newChatDesc", "Start a new conversation"), "newchat"],
+      [tr("menu.overview", "Overview"), tr("search.overviewDesc", "Workspace summary and setup"), "overview"],
+      [tr("nav.providers", "Providers"), tr("search.providersDesc", "Manage API keys and enabled providers"), "providers"],
+      [tr("nav.plugins", "Connections"), tr("search.connectionsDesc", "Connected accounts and integrations"), "connections"],
+      [tr("nav.models", "Models"), tr("search.modelsDesc", "Browse available models"), "models"],
+      [tr("nav.chats", "Chats"), tr("search.chatsDesc", "Find saved conversations"), "chats"],
+      [tr("nav.agent", "Agent"), tr("search.agentDesc", "Edit a local project folder"), "agent"],
+      [tr("nav.swarm", "Swarm"), tr("search.swarmDesc", "Run a coordinated team of agents"), "swarm"],
+      [tr("nav.connectTools", "Connect tools"), tr("search.connectDesc", "Connect AI Monster to coding tools"), "connect"],
+      [tr("nav.activity", "Activity"), tr("search.activityDesc", "Recent requests and model usage"), "activity"],
+      [tr("nav.projects", "Projects"), tr("search.projectsDesc", "Open saved workspaces"), "projects"],
+      [tr("nav.library", "Library"), tr("search.libraryDesc", "Saved prompts and templates"), "library"],
+      [tr("menu.routerStatus", "Router status"), tr("search.routerDesc", "Local Router status and health"), "router"],
+      [tr("menu.settings", "Settings"), tr("search.settingsDesc", "Preferences, privacy, and local server"), "settings"]
     ];
-    commands.filter(([name, desc]) => !q || (name + " " + desc).toLowerCase().includes(q))
-      .forEach(([name, desc, route]) => rows.push({ type: "command", name, desc, run: () => { closeSearch(); if (route === "newchat") window.MonsterApi?.createChat?.(); else window.MonsterApi?.navigate(route); } }));
+    const common = new Set(["newchat", "chats", "providers", "models", "agent", "swarm", "activity", "projects"]);
+    commands.filter(([name, desc, route]) => q
+      ? (name + " " + desc + " " + route).toLowerCase().includes(q)
+      : common.has(route))
+      .forEach(([name, desc, route]) => rows.push({
+        type: "command", name, desc,
+        run: () => { closeSearch(); if (route === "newchat") window.MonsterApi?.createChat?.(); else window.MonsterApi?.navigate(route); }
+      }));
     const catalog = window.MonsterApi?.searchCatalog?.(q) || { providers: [], models: [] };
     catalog.providers.forEach(provider => rows.push({ type: "provider", name: provider.name, desc: provider.desc, run: () => { closeSearch(); window.MonsterApi?.openProviderCatalog?.(provider.slug); } }));
     catalog.models.forEach(model => rows.push({ type: "model", name: model.name, desc: model.desc, run: () => { closeSearch(); window.MonsterApi?.openModelCatalog?.(model.id); } }));
     const chats = window.MonsterApi?.searchChats?.(q) || [];
-    chats.forEach((chat) => rows.push({
+    chats.forEach(chat => rows.push({
       type: "chat", name: chat.title || "Untitled chat", desc: chat.excerpt || "Conversation",
       run: () => { closeSearch(); window.MonsterApi?.openChatById?.(chat.id); }
     }));
-    getLibrary().filter((item) => !q || (item.title + " " + item.prompt).toLowerCase().includes(q)).slice(0, 6)
-      .forEach((item) => rows.push({ type: "library", name: item.title, desc: item.prompt.slice(0, 130), run: () => { closeSearch(); useText(item.prompt); } }));
-    const projects = await window.MonsterAgent?.projects?.list?.().catch?.(() => []) || [];
+    getLibrary().filter(item => !q || (item.title + " " + item.prompt).toLowerCase().includes(q)).slice(0, 6)
+      .forEach(item => rows.push({ type: "library", name: item.title, desc: item.prompt.slice(0, 130), run: () => { closeSearch(); useText(item.prompt); } }));
+    // Opening the empty palette should be instant; only search saved workspaces for a real query.
+    const projects = q ? (await window.MonsterAgent?.projects?.list?.().catch?.(() => []) || []) : [];
     if (token !== searchSequence) return;
-    projects.filter((item) => !q || (item.name + " " + item.instructions).toLowerCase().includes(q)).slice(0, 6)
-      .forEach((item) => rows.push({ type: "project", name: item.name, desc: item.instructions || "Saved workspace", run: async () => { closeSearch(); try { await window.MonsterAgent.projects.resume(item.id); window.MonsterApi?.navigate("agent"); } catch (error) { window.MonsterApi?.toast?.(error.message); } } }));
+    projects.filter(item => (item.name + " " + item.instructions).toLowerCase().includes(q)).slice(0, 6)
+      .forEach(item => rows.push({ type: "project", name: item.name, desc: item.instructions || "Saved workspace", run: async () => { closeSearch(); try { await window.MonsterAgent.projects.resume(item.id); window.MonsterApi?.navigate("agent"); } catch (error) { window.MonsterApi?.toast?.(error.message); } } }));
     const filtered = rows.slice(0, 18);
-    if (!filtered.length) { list.append(el("div", "empty", "No results found.")); return; }
-    filtered.forEach((row) => {
+    if (!filtered.length) { list.append(el("div", "empty", tr("search.noResults", "No results found."))); return; }
+    filtered.forEach(row => {
       const item = button("", "global-search-result", row.run);
       const body = el("span", "global-search-copy");
       body.append(el("b", "", row.name), el("small", "", row.desc));
@@ -646,6 +667,7 @@
     window.addEventListener("aimonster:language-change", () => {
       renderLibrary();
       if ($("page-library")?.classList.contains("active")) renderPublicPrompts();
+      if (!$("globalSearch")?.hidden) renderSearch($("globalSearchInput")?.value || "");
     });
 
     $("globalSearchInput")?.addEventListener("input", (event) => renderSearch(event.target.value));
@@ -656,20 +678,25 @@
       if (!items.length) return;
       event.preventDefault();
       const current = items.indexOf(document.activeElement);
-      const next = current < 0 ? 0 : (current + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      const next = current < 0
+        ? (event.key === "ArrowDown" ? 0 : items.length - 1)
+        : (current + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      activeSearchIndex = next;
       items.forEach((item, index) => item.classList.toggle("selected", index === next));
       items[next].focus();
     });
-    let activeSearchIndex = 0;
     $("globalSearchInput")?.addEventListener("keydown", (event) => {
       const items = Array.from($("globalSearchResults")?.querySelectorAll(".global-search-result") || []);
       if (!items.length) return;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault(); activeSearchIndex = (activeSearchIndex + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        event.preventDefault();
+        activeSearchIndex = activeSearchIndex < 0
+          ? (event.key === "ArrowDown" ? 0 : items.length - 1)
+          : (activeSearchIndex + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
         items.forEach((item, index) => item.classList.toggle("selected", index === activeSearchIndex));
         items[activeSearchIndex].focus();
       } else if (event.key === "Enter" && event.target === $("globalSearchInput")) {
-        event.preventDefault(); items[activeSearchIndex]?.click();
+        event.preventDefault(); items[activeSearchIndex < 0 ? 0 : activeSearchIndex]?.click();
       }
     });
     $("settingsSearch")?.addEventListener("input", (event) => {
