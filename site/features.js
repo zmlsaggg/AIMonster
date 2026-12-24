@@ -98,34 +98,200 @@
     });
   }
 
+  function parsePromptCsv(text) {
+    const rows = [];
+    let row = [], field = "", quoted = false;
+    const source = String(text || "").replace(/^\uFEFF/, "");
+    for (let i = 0; i < source.length; i++) {
+      const char = source[i];
+      if (quoted) {
+        if (char === '"' && source[i + 1] === '"') { field += '"'; i++; }
+        else if (char === '"') quoted = false;
+        else field += char;
+      } else if (char === '"') quoted = true;
+      else if (char === ",") { row.push(field); field = ""; }
+      else if (char === "\n") { row.push(field.replace(/\r$/, "")); rows.push(row); row = []; field = ""; }
+      else field += char;
+    }
+    if (field.length || row.length) { row.push(field.replace(/\r$/, "")); rows.push(row); }
+    const header = (rows.shift() || []).map((value) => value.trim());
+    return rows.filter((values) => values.some((value) => String(value || "").trim())).map((values) =>
+      Object.fromEntries(header.map((key, index) => [key, values[index] || ""]))
+    );
+  }
+
+  function promptTitleCase(value) {
+    return String(value || "").replace(/[_-]+/g, " ").replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+  }
+
+  function categoryForCommunityPrompt(item) {
+    const type = String(item.type || "").toUpperCase();
+    const text = (String(item.act || "") + " " + String(item.prompt || "")).toLowerCase();
+    if (type === "IMAGE") return "Image generation";
+    if (item.for_devs === "TRUE") return "Development";
+    const rules = [
+      [/marketing|advertis|brand strategy|social media|seo|campaign|copywrit|sales funnel/, "Marketing"],
+      [/translate|translator|translation|language learning/, "Translation"],
+      [/research|analy|evaluate|compare|summariz|fact check|report/, "Research & analysis"],
+      [/teach|tutor|lesson|student|curriculum|learn/, "Education"],
+      [/business|startup|entrepreneur|product launch|pricing|strategy/, "Business"],
+      [/data|spreadsheet|sql|database|statistics|dashboard/, "Data & analytics"],
+      [/customer support|customer service|help desk/, "Customer support"],
+      [/story|fiction|poem|novel|screenplay|creative writing/, "Creative writing"],
+      [/email|schedule|organize|plan|workflow|productivity/, "Productivity"],
+      [/write|writing|edit|proofread|essay|article|blog/, "Writing"]
+    ];
+    for (const [pattern, category] of rules) if (pattern.test(text)) return category;
+    return type === "STRUCTURED" ? "Structured output" : "General";
+  }
+
+  function promptTensorCategory(domain) {
+    const categories = {
+      product_reviews: "Product reviews",
+      marketing: "Marketing",
+      science_tech: "Science & technology",
+      business: "Business",
+      education: "Education",
+      academic_research: "Research & analysis",
+      customer_support: "Customer support",
+      creative_writing: "Creative writing",
+      legal_policy: "Legal & policy",
+      health: "Health & wellness",
+      legal: "Legal & policy",
+      policy: "Legal & policy",
+      software_engineering: "Development",
+      writing: "Writing",
+      machine_learning: "Development"
+    };
+    return categories[domain] || promptTitleCase(domain || "General");
+  }
+
+  let publicPromptRenderSequence = 0;
+
   async function loadPublicPrompts() {
     if (publicPrompts) return publicPrompts;
     if (!publicPromptsRequest) {
       publicPromptsRequest = (async () => {
-        const response = await fetch("data/prompts.json", { cache: "force-cache", signal: AbortSignal.timeout(15000) });
-        if (!response.ok) throw new Error("Prompt collection returned HTTP " + response.status);
-        const data = await response.json();
-        if (!Array.isArray(data.prompts)) throw new Error("Prompt collection has an invalid format.");
-        publicPrompts = data.prompts.filter((item) => item && typeof item.title === "string" && typeof item.prompt === "string" && item.prompt.length > 30);
-        const select = $("publicPromptCategory");
-        if (select) {
-          const categories = [...new Set(publicPrompts.map((item) => item.category).filter(Boolean))].sort();
-          select.replaceChildren(new Option(tr("library.allCategories", "All categories"), ""), ...categories.map((category) => new Option(category, category)));
+        const manifestResponse = await fetch("data/prompts.json?v=20261224-r13", {
+          cache: "no-cache", signal: AbortSignal.timeout(60000)
+        });
+        if (!manifestResponse.ok) throw new Error("Prompt catalog manifest returned HTTP " + manifestResponse.status);
+        const manifest = await manifestResponse.json();
+        if (manifest.schema !== 2 || !Array.isArray(manifest.sources) || !manifest.sources.length) {
+          throw new Error("Prompt catalog manifest has an unsupported format.");
         }
+
+        const sourcePayloads = await Promise.all(manifest.sources.map(async (source) => {
+          if (!Array.isArray(source.files) || !source.files.length) throw new Error(source.name + " has no data files.");
+          const parts = await Promise.all(source.files.map(async (file) => {
+            const response = await fetch(file, { cache: "force-cache", signal: AbortSignal.timeout(60000) });
+            if (!response.ok) throw new Error(file + " returned HTTP " + response.status);
+            return response.text();
+          }));
+          return { source, parts };
+        }));
+        const prompts = [];
+        for (const payload of sourcePayloads) {
+          const source = payload.source;
+          let sourceCount = 0;
+          if (source.format === "csv") {
+            for (const part of payload.parts) {
+              parsePromptCsv(part).forEach((row) => {
+                const prompt = String(row.prompt || "").trim();
+                if (prompt.length <= 30) return;
+                const legacyIndex = sourceCount++;
+                prompts.push({
+                  id: "prompts-chat-" + legacyIndex,
+                  title: String(row.act || "Untitled prompt").trim(),
+                  prompt,
+                  category: categoryForCommunityPrompt(row),
+                  author: String(row.contributor || source.attribution || source.name).trim(),
+                  sourceId: source.id,
+                  sourceName: source.name,
+                  sourceUrl: source.dataUrl,
+                  license: source.license,
+                  licenseLabel: source.licenseLabel,
+                  licenseUrl: source.licenseUrl,
+                  kind: row.type || "TEXT",
+                  forDevs: row.for_devs === "TRUE"
+                });
+              });
+            }
+          } else if (source.format === "jsonl") {
+            for (const part of payload.parts) {
+              part.split(/\r?\n/).forEach((line) => {
+                if (!line.trim()) return;
+                const row = JSON.parse(line);
+                const prompt = String(row.prompt_text || "").trim();
+                if (prompt.length <= 30) return;
+                sourceCount++;
+                prompts.push({
+                  id: "prompttensor-" + row.prompt_id,
+                  title: promptTitleCase(row.subdomain || row.domain || "Prompt") + " · " +
+                    promptTitleCase(row.intent || "Prompt") + " (" + row.prompt_id + ")",
+                  prompt,
+                  category: promptTensorCategory(row.domain),
+                  author: source.attribution,
+                  sourceId: source.id,
+                  sourceName: source.name,
+                  sourceUrl: source.dataUrl,
+                  license: source.license,
+                  licenseLabel: source.licenseLabel,
+                  licenseUrl: source.licenseUrl,
+                  domain: row.domain,
+                  subdomain: row.subdomain,
+                  intent: row.intent,
+                  difficulty: row.difficulty,
+                  outputStyle: row.output_style,
+                  lengthTarget: row.length_target,
+                  constraints: Array.isArray(row.constraints) ? row.constraints : []
+                });
+              });
+            }
+          } else {
+            throw new Error("Unsupported prompt dataset format: " + source.format);
+          }
+          if (source.count && sourceCount !== source.count) {
+            throw new Error(source.name + " contains " + sourceCount + " usable prompts; expected " + source.count + ".");
+          }
+        }
+        if (manifest.count && prompts.length !== manifest.count) {
+          throw new Error("Prompt catalog count mismatch: received " + prompts.length + ", expected " + manifest.count + ".");
+        }
+        publicPrompts = prompts;
+
+        const categorySelect = $("publicPromptCategory");
+        if (categorySelect) {
+          const categories = [...new Set(publicPrompts.map((item) => item.category).filter(Boolean))].sort();
+          categorySelect.replaceChildren(new Option(tr("library.allCategories", "All categories"), ""),
+            ...categories.map((category) => new Option(category, category)));
+        }
+        const sourceSelect = $("publicPromptSource");
+        if (sourceSelect) {
+          sourceSelect.replaceChildren(new Option("All databases", ""),
+            ...manifest.sources.map((source) => new Option(source.name + " · " + source.licenseLabel, source.id)));
+        }
+        const badge = $("publicPromptDatasetBadge");
+        if (badge) badge.textContent = publicPrompts.length.toLocaleString() + " prompts · " + manifest.sources.length + " open datasets";
         return publicPrompts;
       })().catch((error) => { publicPromptsRequest = null; throw error; });
     }
     return publicPromptsRequest;
   }
 
-  function savePublicPrompt(item, index) {
-    const id = "prompts-chat-" + index;
+  function savePublicPrompt(item) {
+    const id = item.id || ("public-prompt-" + uid());
     const saved = getLibrary();
     if (saved.some((entry) => entry.id === id)) {
       window.MonsterApi?.toast?.(tr("library.alreadySaved", "This prompt is already in your Library."));
       return;
     }
-    saved.unshift({ id, title: item.title, prompt: item.prompt, tags: [item.category || "General", "prompts.chat"], createdAt: Date.now() });
+    saved.unshift({
+      id, title: item.title, prompt: item.prompt,
+      tags: [item.category || "General", item.sourceName || "Open prompts", item.license || ""].filter(Boolean),
+      sourceName: item.sourceName, sourceUrl: item.sourceUrl, license: item.license, author: item.author,
+      createdAt: Date.now()
+    });
     saveLibrary(saved);
     renderLibrary();
     window.MonsterApi?.toast?.(tr("library.saved", "Added to your Library."));
@@ -134,16 +300,22 @@
   function renderPublicPrompts() {
     const list = $("publicPromptList");
     if (!list) return;
-    const search = esc($("publicPromptSearch")?.value).toLowerCase();
-    const category = $("publicPromptCategory")?.value || "";
     const count = $("publicPromptCount"), more = $("publicPromptMore");
+    const renderSequence = ++publicPromptRenderSequence;
     loadPublicPrompts().then((items) => {
-      const filtered = items.map((item, index) => ({ ...item, index })).filter((item) =>
+      if (renderSequence !== publicPromptRenderSequence) return;
+      const search = esc($("publicPromptSearch")?.value).toLowerCase();
+      const category = $("publicPromptCategory")?.value || "";
+      const source = $("publicPromptSource")?.value || "";
+      const filtered = items.filter((item) =>
         (!category || item.category === category) &&
-        (!search || (item.title + " " + item.prompt + " " + item.category + " " + item.author).toLowerCase().includes(search))
+        (!source || item.sourceId === source) &&
+        (!search || (item.title + " " + item.prompt + " " + item.category + " " +
+          item.author + " " + item.sourceName + " " + item.license + " " +
+          (item.domain || "") + " " + (item.subdomain || "")).toLowerCase().includes(search))
       );
       const shown = filtered.slice(0, publicPromptLimit);
-      if (count) count.textContent = filtered.length + " " + tr("library.savedPrompts", "prompts");
+      if (count) count.textContent = filtered.length.toLocaleString() + " " + tr("library.savedPrompts", "prompts");
       list.replaceChildren();
       if (!shown.length) {
         list.append(el("div", "empty", tr("common.noPromptMatches", "No matching prompts. Try another search or category.")));
@@ -153,14 +325,21 @@
           const head = el("div", "library-card-head");
           head.append(el("h3", "", item.title), el("span", "chip", item.category || "General"));
           const body = el("p", "library-prompt public-prompt-text", item.prompt);
-          const author = el("p", "muted xs", item.author ? "By " + item.author + " · CC0" : "prompts.chat · CC0");
+          const credit = el("p", "muted xs public-prompt-credit");
+          credit.append(document.createTextNode((item.author ? "By " + item.author : item.sourceName) + " · " +
+            (item.licenseLabel || item.license || "License not specified") + " · "));
+          const sourceLink = el("a", "prompt-source-link", item.sourceName || "Source");
+          sourceLink.href = item.sourceUrl;
+          sourceLink.target = "_blank";
+          sourceLink.rel = "noopener noreferrer";
+          credit.append(sourceLink);
           const actions = el("div", "row library-actions");
           actions.append(
             button(tr("library.useChat", "Use in chat"), "btn s p", () => useText(item.prompt, "chat")),
             button(tr("library.useAgent", "Use in Agent"), "btn s", () => useText(item.prompt, "agent")),
-            button(tr("library.addToLibrary", "Add to my Library"), "btn s ghost", () => savePublicPrompt(item, item.index))
+            button(tr("library.addToLibrary", "Add to my Library"), "btn s ghost", () => savePublicPrompt(item))
           );
-          card.append(head, body, author, actions);
+          card.append(head, body, credit, actions);
           list.append(card);
         });
       }
@@ -169,6 +348,7 @@
         more.disabled = shown.length >= filtered.length;
       }
     }).catch((error) => {
+      if (renderSequence !== publicPromptRenderSequence) return;
       list.replaceChildren(el("div", "empty", tr("library.loadFailed", "Could not load the prompt collection: ") + error.message));
       if (count) count.textContent = tr("library.catalogUnavailable", "Prompt collection unavailable");
       if (more) more.hidden = true;
@@ -416,6 +596,7 @@
     $("librarySearch")?.addEventListener("input", renderLibrary);
     $("publicPromptSearch")?.addEventListener("input", () => { publicPromptLimit = 40; renderPublicPrompts(); });
     $("publicPromptCategory")?.addEventListener("change", () => { publicPromptLimit = 40; renderPublicPrompts(); });
+    $("publicPromptSource")?.addEventListener("change", () => { publicPromptLimit = 40; renderPublicPrompts(); });
     $("publicPromptMore")?.addEventListener("click", () => { publicPromptLimit += 40; renderPublicPrompts(); });
     renderLibrary(); renderPublicPrompts();
     $("libraryForm")?.addEventListener("submit", (event) => {
