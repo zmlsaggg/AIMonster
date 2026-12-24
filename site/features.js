@@ -302,7 +302,6 @@
     const container = $("purchaseAlertWidget");
     const frame = $("purchaseAlertFrame");
     const activation = $("purchaseAlertActivation");
-    const activate = $("purchaseAlertActivate");
     if (!container || !frame) return;
     try {
       if (sessionStorage.getItem("aimonster-purchase-widget-dismissed") === "1") {
@@ -311,24 +310,25 @@
       }
       if (sessionStorage.getItem("aimonster-purchase-widget-activated") === "1" && activation) activation.hidden = true;
     } catch {}
+    const markActivated = () => {
+      if (!activation || activation.hidden) return;
+      activation.hidden = true;
+      container.classList.add("widget-activated");
+      try { sessionStorage.setItem("aimonster-purchase-widget-activated", "1"); } catch {}
+    };
     $("purchaseAlertClose")?.addEventListener("click", () => {
       container.hidden = true;
       try { sessionStorage.setItem("aimonster-purchase-widget-dismissed", "1"); } catch {}
     });
-    activate?.addEventListener("click", () => {
-      // This is a genuine user gesture in the top-level page. The cross-origin iframe
-      // cannot be clicked or inspected by its parent; focus it so its own controls receive
-      // the next real click if Flovvy still requests one.
-      try { sessionStorage.setItem("aimonster-purchase-widget-activated", "1"); } catch {}
-      if (activation) activation.hidden = true;
-      frame.focus();
-      frame.contentWindow?.focus();
-      container.classList.add("widget-activated");
-    });
+    // The hint does not intercept pointer events. The visitor's real click lands inside
+    // the cross-origin Flovvy frame, which is the only place that can activate its own UI.
+    document.addEventListener("pointerdown", (event) => {
+      if (event.target === frame) markActivated();
+    }, true);
+    frame.addEventListener("focus", markActivated);
     frame.addEventListener("load", () => container.classList.add("widget-ready"), { once: true });
-    // Flovvy controls its own two-minute sale-alert display. Keep the iframe alive between events.
+    // The parent cannot inspect, style or synthesize trusted clicks inside a cross-origin iframe.
   }
-
   function setupProjectInstructions() {
     const bar = document.querySelector("#page-agent .chatbar");
     if (!bar || $("projectInstructions")) return;
