@@ -275,6 +275,16 @@
     const box = $("swarmLog"), item = node("div", "swarm-log-item", new Date().toLocaleTimeString() + " · " + message);
     box.append(item); while (box.children.length > 120) box.firstElementChild.remove(); box.scrollTop = box.scrollHeight;
   }
+  function setRouteStatus(worker, from, to) {
+    const status = $("swarmRouteStatus");
+    if (!status) return;
+    const translate = window.MonsterI18n?.t;
+    status.textContent = translate
+      ? translate("swarm.routeFallback", { worker, from, to })
+      : worker + " · " + from + " → " + to;
+    status.hidden = false;
+  }
+  function clearRouteStatus() { const status = $("swarmRouteStatus"); if (status) { status.textContent = ""; status.hidden = true; } }
   function stage(name, status, label) {
     document.querySelectorAll("[data-swarm-stage]").forEach((item) => {
       item.classList.toggle("is-active", item.dataset.swarmStage === name && status === "active");
@@ -286,17 +296,21 @@
   }
   function agentGlyph(title) {
     const value = String(title || "").toLowerCase();
-    if (/architect|plan/.test(value)) return "🧭";
-    if (/integrat|merge/.test(value)) return "🔀";
-    if (/security|audit/.test(value)) return "🛡️";
-    if (/quality|test|review/.test(value)) return "✓";
-    if (/performance/.test(value)) return "⚡";
-    if (/document/.test(value)) return "✎";
-    if (/accessib/.test(value)) return "◉";
-    if (/data|storage/.test(value)) return "▤";
-    if (/release|deploy/.test(value)) return "📦";
-    if (/compatib|api/.test(value)) return "⌘";
-    return "⚙";
+    const paths = /architect|plan/.test(value) ? ["M12 3 14.8 9.2 21 12l-6.2 2.8L12 21l-2.8-6.2L3 12l6.2-2.8L12 3Z","M12 12 16.5 7.5"]
+      : /integrat|merge/.test(value) ? ["M6 4v5a4 4 0 0 0 4 4h8","m14 9 4 4-4 4","M6 20v-3a4 4 0 0 1 4-4"]
+      : /security|audit/.test(value) ? ["M12 3 20 7v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4Z","m8.5 12 2.2 2.2 4.8-5"]
+      : /quality|test|review/.test(value) ? ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z","m8 12 2.5 2.5L16 9"]
+      : /performance/.test(value) ? ["M3 12h4l3-8 4 16 3-8h4","M4 5h2"]
+      : /document/.test(value) ? ["M6 3h8l4 4v14H6z","M14 3v5h5","M9 12h6M9 16h6"]
+      : /accessib/.test(value) ? ["M12 12a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z","M4 8h16","M12 12v8","m8 15 4-3 4 3"]
+      : /data|storage/.test(value) ? ["M4 5c0-2 16-2 16 0s-16 2-16 0Z","M4 5v7c0 2 16 2 16 0V5","M4 12v7c0 2 16 2 16 0v-7"]
+      : /release|deploy/.test(value) ? ["M4 7 12 3l8 4v10l-8 4-8-4V7Z","m4 7 8 4 8-4","M12 11v10","M8 5l8 4"]
+      : /compatib|api/.test(value) ? ["M8 8 4 12l4 4","m16 8 4 4-4 4","m14 5-4 14"]
+      : ["M12 3v3","M12 18v3","M3 12h3","M18 12h3","m5.6 5.6 2.1 2.1","m16.3 16.3 2.1 2.1","m18.4 5.6-2.1 2.1","m7.7 16.3-2.1 2.1","M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"];
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+    paths.forEach(d => { const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", d); svg.append(path); });
+    return svg;
   }
   function setAgentStatus(id, status, detail) {
     const card = cards.get(id); if (!card) return;
@@ -310,8 +324,8 @@
     let card = cards.get(id);
     if (!card) {
       card = node("article", "swarm-agent-card");
-      const head = node("div", "swarm-agent-head"), avatar = node("span", "swarm-agent-avatar", agentGlyph(title)), copy = node("div", "swarm-agent-copy");
-      avatar.setAttribute("aria-hidden", "true");
+      const head = node("div", "swarm-agent-head"), avatar = node("span", "swarm-agent-avatar"), copy = node("div", "swarm-agent-copy");
+      avatar.setAttribute("aria-hidden", "true"); avatar.append(agentGlyph(title));
       const name = node("b", "swarm-agent-name", title), modelLabel = node("small", "swarm-agent-model", model);
       copy.append(name, modelLabel);
       const badge = node("span", "chip swarm-agent-state", status); head.append(avatar, copy, badge);
@@ -474,8 +488,9 @@
     if (!discardChanges()) return;
     workspace.changes.clear(); cards.clear(); $("swarmAgents").replaceChildren(); $("swarmReviews").replaceChildren(); $("swarmLog").replaceChildren();
     $("swarmApplyResult").classList.add("hide"); $("swarmTask").value = "";
-    const runId = ++runNumber, base = cloneWorkspace(workspace), config = api.config(), routes = failoverRoutesFor(config, model);
+    const runId = ++runNumber, historyId = "swarm:" + (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)), base = cloneWorkspace(workspace), config = api.config(), routes = failoverRoutesFor(config, model);
     if (!routes.length) { api.toast(config.preset === "multi" ? "Turn on at least one provider in Providers before starting Swarm." : "No model route is available."); return; }
+    clearRouteStatus();
     const routePool = config.preset === "multi" ? createSwarmRoutePool(routes) : null;
     const requested = Math.max(1, Math.min(10, Number($("swarmWorkers").value) || 4));
     const parallelism = Math.max(1, Math.min(10, Number($("swarmParallel").value) || 4));
@@ -487,7 +502,7 @@
       stage("planning", "active", "Chief architect is planning the work");
       agentCard("planner", "Chief architect", routes[0].model, "Working", "Inspecting the project and splitting the goal.");
       const plan = await planTask(task, requested, routes, signal, base, (event) => {
-        if (event.type === "route-fallback") log("Coordinator switched provider · " + event.from + " → " + event.to + (event.reason ? " · " + event.reason : ""));
+        if (event.type === "route-fallback") setRouteStatus("Coordinator", event.from, event.to);
       }, routePool);
       signal.throwIfAborted(); setAgentStatus("planner", "Done", plan.summary);
       stage("planning", "done", plan.tasks.length + " workstreams defined"); log("Plan ready · " + plan.tasks.map((item) => item.title).join(" · "));
@@ -505,7 +520,7 @@
               else if (event.type === "tool") activity(workerId, (event.ok ? "✓ " : "⚠ ") + event.name + " " + (event.args?.path || event.args?.query || ""), !event.ok);
               else if (event.type === "text" && event.text) setAgentStatus(workerId, "Working", event.text.slice(0, 220));
               else if (event.type === "route-fallback") {
-                log(job.title + " switched provider · " + event.from + " → " + event.to + (event.reason ? " · " + event.reason : ""));
+                setRouteStatus(job.title, event.from, event.to);
                 const workerCard = cards.get(workerId); if (workerCard?._model) workerCard._model.textContent = event.to;
                 setAgentStatus(workerId, "Working", "Route switched · " + event.to);
               }
@@ -571,7 +586,16 @@
           : "The run could not finish: " + detail + " No file changes were staged, so Apply remains disabled.";
         stage("final", "error", "Run needs attention"); api.toast(detail);
       }
-    } finally { if (current()) { controller = null; busyControls(false); renderChanges(); } }
+    } finally {
+      if (current()) { controller = null; busyControls(false); renderChanges(); }
+      const logLines = [...$("swarmLog").querySelectorAll(".swarm-log-item")].slice(-45).map(item => item.textContent).filter(Boolean);
+      const summary = $("swarmFinalSummary")?.textContent || "Swarm run ended.";
+      api.saveHistoryChat?.({
+        id: historyId, mode: "swarm", title: task,
+        messages: [{ role: "user", content: task }, { role: "assistant", content: summary + (logLines.length ? "\n\nExecution log:\n" + logLines.join("\n") : "") }],
+        updated: Date.now()
+      });
+    }
   }
   function renderChanges() {
     const box = $("swarmChanges"), card = $("swarmChangesCard"); if (!box || !card) return;
@@ -644,7 +668,7 @@
   }
   function resetRun() {
     if (busy() || !discardChanges()) return;
-    workspace?.changes.clear(); cards.clear(); $("swarmAgents").replaceChildren(); $("swarmReviews").replaceChildren(); $("swarmLog").replaceChildren();
+    workspace?.changes.clear(); cards.clear(); $("swarmAgents").replaceChildren(); $("swarmReviews").replaceChildren(); $("swarmLog").replaceChildren(); clearRouteStatus();
     $("swarmFinalSummary").textContent = "Ready for a new task."; $("swarmApplyResult").classList.add("hide");
     ["planning", "workers", "integration", "review", "final"].forEach((name) => stage(name, "idle", "Ready")); renderChanges();
   }
