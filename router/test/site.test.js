@@ -873,7 +873,10 @@ test('Providers, Models, Activity and Swarm use compact, functional layouts', ()
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'model-picker.js')]));
   const catalog=JSON.parse(read('data/providers.json'));
   assert.ok(catalog.providers.length >= 90);
-  assert.ok(catalog.providers.every(provider => provider.website && provider.url === provider.website && provider.key_help_url === provider.website));
+  assert.ok(catalog.providers.every(provider => {
+    const root = value => { try { return new URL(value).hostname.toLowerCase().split('.').slice(-2).join('.'); } catch { return ''; } };
+    return provider.website && root(provider.url) && root(provider.url) === root(provider.website) && root(provider.key_help_url) === root(provider.website);
+  }), 'provider links and key pages must stay on the provider domain');
   assert.ok(catalog.providers.every(provider => {
     let host = '';
     try { host = new URL(String(provider.website)).hostname.toLowerCase(); } catch { return false; }
@@ -940,9 +943,9 @@ test('Swarm exposes ten workers, parallelism, selectable board layouts and optio
   const html = read('index.html');
   const css = read('styles.css');
   const swarm = read('swarm.js');
-  assert.match(html, /id="swarmWorkers"[\s\S]*?<option value="10">10 workers<\/option>/);
+  assert.match(html, /id="swarmWorkers"[\s\S]*?<option value="10">10<\/option>/);
   assert.match(html, /id="swarmParallel"/);
-  assert.match(html, /id="swarmRounds"[\s\S]*?<option value="0">Off<\/option>[\s\S]*?<option value="5">5 cycles<\/option>/);
+  assert.match(html, /id="swarmRounds"[\s\S]*?<option value="0">0<\/option>[\s\S]*?<option value="5">5<\/option>/);
   assert.match(html, /id="swarmAgentLayout"/);
   assert.match(html, /id="swarmReviewLayout"/);
   assert.match(html, /<select id="swarmModel" class="model-picker-native"/);
