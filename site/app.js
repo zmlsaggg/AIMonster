@@ -8,6 +8,8 @@
   const OLD_STORAGE = "free-monster-web-v1", OLD_KEY_STORAGE = "free-monster-api-key-v1";
   const LEGACY_CHAT_STORAGE = "free-monster-chat-v1";
   const CHATS_STORAGE = "free-monster-chats-v2";
+  const CHAT_DELETED_STORAGE = "free-monster-chats-deleted-v1";
+  const CHAT_SYNC_STORAGE = "aimonster-chat-sync-enabled-v1";
   const SIDEBAR_STORAGE = "free-monster-sidebar-v1";
   const MAX_FILE_BYTES = 200*1024;
   const ACTIVITY_STORAGE = "free-monster-activity-v1";
@@ -17,7 +19,7 @@
   // Where answers come from: "multi" (providers called from this browser), "router" (local server) or "custom" (one API).
   const blankConfig=()=>({preset:"multi",routerBase:ROUTER_BASE,customBase:"",models:{multi:"auto",router:"auto",custom:""},rememberKey:false});
   const state = {
-    page:"playground", section:"local",view:"mine", chats:[], chat:null, files:[], abort:null, models:[], activity:[], customChains:[], providerCatalog:[], providerCatalogLoaded:false, connected:false, loading:false,
+    page:"playground", section:"local",view:"mine", chats:[], deletedChats:{}, chat:null, files:[], abort:null, models:[], activity:[], customChains:[], providerCatalog:[], providerCatalogLoaded:false, connected:false, loading:false,
     config:blankConfig(), keys:{router:"",custom:""}, routerProviders:null
   };
   const providers=window.MonsterProviders.createProviders({local:storageOf("localStorage"),session:storageOf("sessionStorage")});
@@ -243,7 +245,7 @@
       if(!response.ok)throw new Error(response.status===401&&from==="router"?"The router key was rejected. Press Connect to get the current one.":await responseError(response));
       const data=await response.json(),models=Array.isArray(data.data)?data.data:Array.isArray(data.models)?data.models:[];
       if(!same())return;
-      if(from==="router"){setBadge("Connected","ok");await loadRouterProviders();syncKeys();checkRouterVersion();}
+      if(from==="router"){setBadge("Connected","ok");await loadRouterProviders();syncKeys();checkRouterVersion();if(chatSyncEnabled())syncChatsWithRouter(false);}
       if(!quiet&&source()!==from){state.config.preset=from;}
       if(source()===from){state.models=models;state.connected=true;if(from==="custom"&&!state.config.models.custom&&models[0])useModel(models[0].id);populateModelSelect();renderModels();}
       saveSettings();showSection(state.section);
@@ -381,8 +383,7 @@
     label.textContent=selectedOption?.textContent||selected||"Select a model";
     trigger.title=selectedOption?selectedOption.textContent:"Choose a model";
     if(from==="multi"){
-      const active=providers.active().length;
-      detail.textContent=active+" connected · "+state.models.length+" models";
+      detail.textContent=state.models.length+" models available";
       summary.textContent=active+" providers";
     }else if(from==="router"){
       detail.textContent="Local Router · smart routing";
@@ -461,7 +462,7 @@
     if(from==="multi"&&state.providerCatalogLoaded&&currentModel()!=="auto"&&!state.models.some(m=>m.id===currentModel())){state.config.models.multi="auto";saveSettings();}
     const selected=currentModel();
     el.model.replaceChildren();
-    if(from==="multi")el.model.add(new Option(state.connected||!state.providerCatalogLoaded?"auto · your providers":"No provider on","auto"));
+    if(from==="multi")el.model.add(new Option(state.connected||!state.providerCatalogLoaded?"auto":"No provider on","auto"));
     if(from==="router")el.model.add(new Option("auto · smart routing","auto"));
     if(from==="router")state.customChains.forEach(chain=>el.model.add(new Option(chain.name+" · custom preset","chain:"+chain.name)));
     if(from==="custom"&&!selected)el.model.add(new Option("Select a model…",""));
@@ -632,21 +633,91 @@
     b.append(icon(name));b.addEventListener("click",onClick);return b;
   }
   const blankChat=(temp=false)=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:"",updated:Date.now(),messages:[],temp});
+  const chatSyncEnabled=()=>{try{return localStorage.getItem(CHAT_SYNC_STORAGE)==="true";}catch{return false;}};
+  function validChatList(value){return Array.isArray(value)?value.filter(c=>c&&typeof c.id==="string"&&Array.isArray(c.messages)&&c.messages.length&&!c.temp):[];}
+  function mergeChatLists(...lists){
+    const map=new Map();
+    for(const list of lists)for(const chat of validChatList(list)){
+      const current=map.get(chat.id);
+      if(!current||Number(chat.updated||0)>Number(current.updated||0))map.set(chat.id,chat);
+    }
+    return [...map.values()].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,50);
+  }
   function loadChats(){
     state.chats=[];
     try{
-      const saved=JSON.parse(sessionStorage.getItem(CHATS_STORAGE)||"[]");
-      if(Array.isArray(saved))state.chats=saved.filter(c=>c&&c.id&&Array.isArray(c.messages)&&c.messages.length);
-      const legacy=JSON.parse(sessionStorage.getItem(LEGACY_CHAT_STORAGE)||"[]");
-      if(Array.isArray(legacy)&&legacy.length){const chat=blankChat();chat.messages=legacy;chat.title=chatTitle(legacy[0]);state.chats.unshift(chat);persistChats();}
+      const local=JSON.parse(localStorage.getItem(CHATS_STORAGE)||"[]");
+      const tab=JSON.parse(sessionStorage.getItem(CHATS_STORAGE)||"[]");
+      state.chats=mergeChatLists(local,tab);
+      state.deletedChats=JSON.parse(localStorage.getItem(CHAT_DELETED_STORAGE)||"{}")||{};
+      const legacyLocal=JSON.parse(localStorage.getItem(LEGACY_CHAT_STORAGE)||"[]");
+      const legacyTab=JSON.parse(sessionStorage.getItem(LEGACY_CHAT_STORAGE)||"[]");
+      const legacy=Array.isArray(legacyLocal)&&legacyLocal.length?legacyLocal:legacyTab;
+      if(Array.isArray(legacy)&&legacy.length){
+        const chat=blankChat();chat.messages=legacy;chat.title=chatTitle(legacy[0]);
+        state.chats=mergeChatLists([chat],state.chats);
+      }
+      localStorage.removeItem(LEGACY_CHAT_STORAGE);
       sessionStorage.removeItem(LEGACY_CHAT_STORAGE);
+      safeStore(localStorage,CHATS_STORAGE,JSON.stringify(state.chats));
+      sessionStorage.removeItem(CHATS_STORAGE);
     }catch{}
     state.chat=blankChat();
   }
   const chatTitle=(message)=>(String(message?.display??message?.content??"").trim()||message?.files?.[0]||"New chat").replace(/\s+/g," ").slice(0,80);
+  let chatSyncTimer=null,chatSyncInFlight=null,chatSyncAgain=false;
+  function scheduleChatSync(){
+    if(!chatSyncEnabled()||!state.keys.router)return;
+    clearTimeout(chatSyncTimer);
+    chatSyncTimer=setTimeout(()=>syncChatsWithRouter(false),1200);
+  }
   function persistChats(){
-    state.chats=state.chats.slice(0,50);
-    if(!safeStore(sessionStorage,CHATS_STORAGE,JSON.stringify(state.chats.map(c=>({...c,messages:c.messages.slice(-60)})))))toast("Browser storage is full: this chat will not survive a reload");
+    state.chats=state.chats.filter(c=>!c.temp).slice(0,50);
+    const chats=state.chats.map(c=>({...c,messages:(c.messages||[]).slice(-60)}));
+    const serialized=JSON.stringify(chats);
+    if(!safeStore(localStorage,CHATS_STORAGE,serialized)){
+      // Preserve the newest work first when browser storage is close to its quota.
+      while(chats.length>1&&!safeStore(localStorage,CHATS_STORAGE,JSON.stringify(chats.slice(0,-1))))chats.pop();
+      if(chats.length<=1)safeStore(localStorage,CHATS_STORAGE,JSON.stringify(chats));
+      state.chats=state.chats.filter(c=>chats.some(saved=>saved.id===c.id));
+      toast("Local storage is nearly full. Older chats were removed to keep the newest ones.");
+    }
+    safeStore(localStorage,CHAT_DELETED_STORAGE,JSON.stringify(state.deletedChats||{}));
+    scheduleChatSync();
+  }
+  function mergeChatSnapshots(local,remote){
+    const deleted={...(local?.deleted||{}),...(remote?.deleted||{})};
+    for(const id of Object.keys(deleted))deleted[id]=Math.max(Number(local?.deleted?.[id]||0),Number(remote?.deleted?.[id]||0));
+    const merged=mergeChatLists(local?.chats||[],remote?.chats||[]).filter(chat=>(deleted[chat.id]||0)<Number(chat.updated||0));
+    return {chats:merged.slice(0,50),deleted};
+  }
+  async function syncChatsWithRouter(tell=false){
+    if(!chatSyncEnabled()||!state.keys.router||location.origin!=="https://zmlsaggg.github.io")return;
+    if(chatSyncInFlight){chatSyncAgain=true;return chatSyncInFlight;}
+    chatSyncInFlight=(async()=>{
+      const local={chats:state.chats,deleted:state.deletedChats||{}};
+      const remote=await routerAdmin("chats/sync");
+      let merged=mergeChatSnapshots(local,remote);
+      const saved=await routerAdmin("chats/sync","POST",merged);
+      merged=mergeChatSnapshots(merged,saved);
+      state.chats=merged.chats;
+      state.deletedChats=merged.deleted;
+      safeStore(localStorage,CHATS_STORAGE,JSON.stringify(state.chats));
+      safeStore(localStorage,CHAT_DELETED_STORAGE,JSON.stringify(state.deletedChats));
+      if(state.chat?.id){
+        const current=state.chats.find(chat=>chat.id===state.chat.id);
+        if(current&&current.updated>state.chat.updated)state.chat=current;
+      }
+      renderChatLists();
+      if(state.page==="chats")renderChatList();
+      if(tell)toast("Chat history synced with your local Router");
+    })().catch(error=>{
+      if(tell)toast("Chat sync unavailable: "+friendlyError(error,"router"));
+    }).finally(()=>{
+      chatSyncInFlight=null;
+      if(chatSyncAgain){chatSyncAgain=false;scheduleChatSync();}
+    });
+    return chatSyncInFlight;
   }
   function touchChat(chat){
     chat.updated=Date.now();
@@ -661,6 +732,7 @@
   function newChat(){openChat(blankChat());}
   function deleteChat(chat){
     if(state.abort?.chat===chat)state.abort.controller.abort();
+    state.deletedChats ||= {}; state.deletedChats[chat.id]=Date.now();
     state.chats=state.chats.filter(c=>c!==chat);persistChats();
     if(state.chat===chat){state.chat=blankChat();renderChat();}else renderChatLists();
     toast("Chat deleted");
@@ -684,7 +756,7 @@
   function renderChatList(){
     const query=$("chatSearch").value.trim().toLowerCase(),list=$("chatList");
     const found=state.chats.filter(c=>!query||(c.title+" "+c.messages.map(m=>m.display??m.content).join(" ")).toLowerCase().includes(query));
-    $("chatCount").textContent=query?found.length+" matching":state.chats.length+(state.chats.length===1?" chat":" chats")+" in this browser session";
+    $("chatCount").textContent=query?found.length+" matching":state.chats.length+(state.chats.length===1?" chat":" chats")+" saved on this device";
     list.replaceChildren();
     if(!found.length){const empty=providerText("div",query?"No chats match your search.":"No chats yet.");empty.className="empty";list.append(empty);return;}
     found.forEach(chat=>{
@@ -904,7 +976,7 @@
       $("routerAuth").textContent="Not tested";
     }
   }
-  function clearHistory(){state.abort?.controller.abort();state.chats=[];state.chat=blankChat();persistChats();renderChat();toast("Chat history cleared");}
+  function clearHistory(){state.abort?.controller.abort();state.deletedChats ||= {};for(const chat of state.chats)state.deletedChats[chat.id]=Date.now();state.chats=[];state.chat=blankChat();persistChats();renderChat();toast("Chat history cleared");}
   function clearSettings(){
     providers.clear();keysByBase.clear();window.MonsterConnections.forget();
     resetSync();state.config=blankConfig();state.keys={router:"",custom:""};state.routerProviders=null;state.customChains=[];state.models=[];state.connected=false;
@@ -1087,6 +1159,8 @@
     $("connectRouter").addEventListener("click",()=>{readForm();connect("router");});
     $("clearSettings").addEventListener("click",clearSettings);
     $("clearHistory").addEventListener("click",clearHistory);
+    const chatSyncToggle=$("chatSyncEnabled");
+    if(chatSyncToggle){chatSyncToggle.checked=chatSyncEnabled();chatSyncToggle.addEventListener("change",()=>{try{localStorage.setItem(CHAT_SYNC_STORAGE,String(chatSyncToggle.checked));}catch{}if(chatSyncToggle.checked){if(state.keys.router)syncChatsWithRouter(true);else toast("Connect the local Router first to sync chats.");}else toast("Chat sync with the local Router is off.");});}
     $("resetSite").addEventListener("click",()=>{if(confirm("Delete all AI Monster data in this browser: chats, keys, settings, cookies and cached pages?"))window.MonsterFresh?.clearEverything();});
     ["newChat","newChat2"].forEach(id=>$(id).addEventListener("click",newChat));
     const pipButton=$("pipChat");
@@ -1229,7 +1303,7 @@
     });
   }
   const isDark=()=>(document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))==="dark";
-  function showThemeLabel(){$("themeLabel").textContent=isDark()?"Light theme":"Dark theme";}
+  function showThemeLabel(){$("themeLabel").textContent=window.MonsterI18n?.t(isDark()?"menu.themeLight":"menu.themeDark")||(isDark()?"Light theme":"Dark theme");}
   function initAppearance(){
     try{
       const saved=localStorage.getItem("fllm_theme");
