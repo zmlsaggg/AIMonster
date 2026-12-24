@@ -1,11 +1,18 @@
-// Config + encrypted key storage, all under ~/.free-llm (or $FREE_LLM_HOME).
+// Config + encrypted key storage, all under ~/.aimonster (or $AIMONSTER_HOME).
+import './env.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { uid } from './util.js';
 
-export const HOME = process.env.FREE_LLM_HOME || path.join(os.homedir(), '.free-llm');
+/** ~/.aimonster, or the ~/.free-llm folder of an install made before 1.9.0: it holds the keys, the app and the autostart paths. */
+function defaultHome(base = os.homedir()) {
+  const now = path.join(base, '.aimonster');
+  const before = path.join(base, '.free-llm');
+  return !fs.existsSync(now) && fs.existsSync(before) ? before : now;
+}
+export const HOME = process.env.FREE_LLM_HOME || defaultHome();
 export const PATHS = {
   home: HOME,
   config: path.join(HOME, 'config.json'),
@@ -155,7 +162,7 @@ export function loadConfig() {
   cfg.aliases = { ...DEFAULTS.aliases, ...(raw.aliases || {}) };
   let changed = false;
   if (!cfg.api_key) {
-    cfg.api_key = 'fllm-' + uid('', 40);
+    cfg.api_key = 'aim-' + uid('', 40);
     changed = true;
   }
   if (process.env.FREE_LLM_API_KEY) cfg.api_key = process.env.FREE_LLM_API_KEY;
@@ -310,7 +317,7 @@ export function importEnvKeys(cfg) {
   return added;
 }
 
-/** Copy a file into ~/.free-llm/backups before an agent config is changed. */
+/** Copy a file into ~/.aimonster/backups before an agent config is changed. */
 export function backupFile(file) {
   if (!fs.existsSync(file)) return null;
   ensureHome();

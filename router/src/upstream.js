@@ -142,8 +142,8 @@ export function upstreamHeaders(target) {
   const h = { 'content-type': 'application/json', accept: 'text/event-stream, application/json', 'user-agent': USER_AGENT };
   if (target.key.value) h.authorization = `Bearer ${target.key.value}`;
   if (target.provider.slug === 'openrouter') {
-    h['http-referer'] = 'https://free-llm.com/router';
-    h['x-title'] = 'Free-LLM Router';
+    h['http-referer'] = 'https://github.com/zmlsaggg/AIMonster';
+    h['x-title'] = 'AI Monster';
   }
   return h;
 }
@@ -242,6 +242,7 @@ function extractMessage(text) {
  * request (headers OK) — returns { events (async iterator), headers }.
  */
 export async function callChat(target, body, { signal, timeoutMs = 300000, connectTimeoutMs = 60000, hasTools, hasImages } = {}) {
+  if (target.byName) return (await import('./connections.js')).callChatgpt(target, body, { signal, timeoutMs });
   const ctrl = new AbortController();
   const onAbort = () => ctrl.abort(signal.reason);
   signal?.addEventListener('abort', onAbort, { once: true });

@@ -33,6 +33,7 @@ jobs:
           test -s site/index.html
           test -s site/app.js
           test -s site/providers.js
+          test -s site/connections.js
           test -s site/markdown.js
           test -s site/styles.css
           test -s site/manifest.webmanifest

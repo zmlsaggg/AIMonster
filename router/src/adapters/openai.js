@@ -4,12 +4,9 @@ import { uid, sendJson, sseHeaders } from '../util.js';
 
 export function routerHeaders(meta) {
   if (!meta) return {};
-  return {
-    'x-free-llm-provider': meta.provider,
-    'x-free-llm-model': meta.model,
-    'x-free-llm-attempts': String(meta.attempts?.length || 1),
-    ...(meta.cached ? { 'x-free-llm-cache': 'hit' } : {}),
-  };
+  const info = { provider: meta.provider, model: meta.model, attempts: String(meta.attempts?.length || 1), ...(meta.cached ? { cache: 'hit' } : {}) };
+  // x-free-llm-*: the names used before 1.9.0.
+  return Object.fromEntries(Object.entries(info).flatMap(([k, v]) => [[`x-aimonster-${k}`, v], [`x-free-llm-${k}`, v]]));
 }
 
 export function toChatCompletion(r, requested) {
@@ -23,7 +20,7 @@ export function toChatCompletion(r, requested) {
     model: r.meta ? `${r.meta.provider}/${r.meta.model}` : requested,
     choices: [{ index: 0, message, finish_reason: r.finish, logprobs: null }],
     usage: { prompt_tokens: r.usage.in, completion_tokens: r.usage.out, total_tokens: r.usage.in + r.usage.out },
-    system_fingerprint: 'free-llm-router',
+    system_fingerprint: 'aimonster',
   };
 }
 
@@ -44,7 +41,7 @@ export async function handleChat(cfg, body, res, ctx) {
   let model = body.model;
   let started = false;
   const chunk = (delta, finish = null, extra = {}) =>
-    `data: ${JSON.stringify({ id, object: 'chat.completion.chunk', created, model, system_fingerprint: 'free-llm-router', choices: [{ index: 0, delta, finish_reason: finish, logprobs: null }], ...extra })}\n\n`;
+    `data: ${JSON.stringify({ id, object: 'chat.completion.chunk', created, model, system_fingerprint: 'aimonster', choices: [{ index: 0, delta, finish_reason: finish, logprobs: null }], ...extra })}\n\n`;
 
   let usage = null;
   for await (const ev of gen) {

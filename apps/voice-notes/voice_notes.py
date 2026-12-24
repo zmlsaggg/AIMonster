@@ -3,7 +3,7 @@
 Usage:  python voice_notes.py memo.m4a
         python voice_notes.py meeting.mp3 --lang fr --out notes.md
 Env:    GROQ_API_KEY (free at console.groq.com/keys, no card) for the transcription,
-        FREE_LLM_BASE_URL, FREE_LLM_API_KEY, FREE_LLM_MODEL for the notes.
+        AIMONSTER_BASE_URL, AIMONSTER_API_KEY, AIMONSTER_MODEL for the notes.
 
 Files up to 25 MB on Groq's free tier (≈ 1 h of compressed audio). Longer?
 Split first:  ffmpeg -i long.mp3 -f segment -segment_time 1800 -c copy part%02d.mp3
@@ -16,10 +16,10 @@ from openai import OpenAI
 
 groq = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=os.environ.get("GROQ_API_KEY", "missing-key"))
 llm = OpenAI(
-    base_url=os.environ.get("FREE_LLM_BASE_URL", "http://localhost:4000/v1"),
-    api_key=os.environ.get("FREE_LLM_API_KEY", "missing-key"),
+    base_url=os.environ.get("AIMONSTER_BASE_URL", "http://localhost:4000/v1"),
+    api_key=os.environ.get("AIMONSTER_API_KEY", "missing-key"),
 )
-MODEL = os.environ.get("FREE_LLM_MODEL", "auto")
+MODEL = os.environ.get("AIMONSTER_MODEL", "auto")
 WHISPER = os.environ.get("WHISPER_MODEL", "whisper-large-v3-turbo")
 
 

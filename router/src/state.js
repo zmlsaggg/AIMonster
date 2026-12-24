@@ -1,4 +1,4 @@
-// Live health + usage tracking. Persisted to ~/.free-llm/state.json so cooldowns,
+// Live health + usage tracking. Persisted to ~/.aimonster/state.json so cooldowns,
 // learned limits and stats survive restarts.
 import fs from 'node:fs';
 import { PATHS } from './config.js';

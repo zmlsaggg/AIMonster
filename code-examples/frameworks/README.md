@@ -1,6 +1,6 @@
 # Free LLM APIs in your framework
 
-> Last checked: November 29, 2026. Copy-paste starters that run **only on free models**, through the [Free-LLM Router](../../router/README.md) or straight on one free provider.
+> Last checked: November 29, 2026. Copy-paste starters that run **only on free models**, through the [AI Monster](../../router/README.md) or straight on one free provider.
 
 | Framework | Language | Starter |
 |:---|:---|:---|

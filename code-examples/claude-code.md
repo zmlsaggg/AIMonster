@@ -4,7 +4,7 @@ Claude Code can run on free models, but there's one catch that most guides get w
 
 So there are three ways to do it:
 
-0. **Let the Free-LLM Router do it** (the short way, below). One command, no key needed to start, and it moves to another free model when one runs out of quota.
+0. **Let the AI Monster do it** (the short way, below). One command, no key needed to start, and it moves to another free model when one runs out of quota.
 1. **Use a provider that has a native Anthropic-compatible endpoint.** Two environment variables and you're done.
 2. **Put a small translation proxy in front of an OpenAI-only provider** (Groq, Cerebras, NVIDIA NIM, Gemini, Cloudflare…). LiteLLM or claude-code-router do the conversion.
 
@@ -14,9 +14,9 @@ Always set `ANTHROPIC_MODEL` too. Otherwise Claude Code sends its own model name
 
 ---
 
-## The short way: Free-LLM Router
+## The short way: AI Monster
 
-The [Free-LLM Router](../router/README.md) from this repo runs on your computer and speaks the Anthropic Messages API itself, so Claude Code talks to it directly. It works before you add any key, and each free key you add later (Gemini, Groq, OpenRouter, NVIDIA…) gives it more models to fall back on. When one provider hits its limit in the middle of a session, the next one answers and Claude Code keeps going.
+The [AI Monster](../router/README.md) from this repo runs on your computer and speaks the Anthropic Messages API itself, so Claude Code talks to it directly. It works before you add any key, and each free key you add later (Gemini, Groq, OpenRouter, NVIDIA…) gives it more models to fall back on. When one provider hits its limit in the middle of a session, the next one answers and Claude Code keeps going.
 
 ```powershell
 irm https://free-llm.com/install.ps1 | iex        # Windows (PowerShell)
@@ -29,7 +29,7 @@ curl -fsSL https://free-llm.com/install.sh | sh   # macOS / Linux
 Then:
 
 ```bash
-free-llm setup claude     # points Claude Code at the router (and can undo it)
+aimonster setup claude     # points Claude Code at the router (and can undo it)
 claude
 ```
 
@@ -145,17 +145,17 @@ ccr ui      # add your provider (base URL, key, model) in the web UI
 
 The router then serves Claude Code on `http://127.0.0.1:3456`. See the [project README](https://github.com/musistudio/claude-code-router) for its config file format.
 
-### With the Free-LLM Router (this repo)
+### With the AI Monster (this repo)
 
-The [Free-LLM Router](../router/README.md) runs locally, speaks the Anthropic Messages API itself, and spreads requests over all the free keys you add (Gemini, Groq, OpenRouter, NVIDIA…), switching provider when one hits its limit:
+The [AI Monster](../router/README.md) runs locally, speaks the Anthropic Messages API itself, and spreads requests over all the free keys you add (Gemini, Groq, OpenRouter, NVIDIA…), switching provider when one hits its limit:
 
 ```bash
 curl -fsSL https://free-llm.com/install.sh | sh    # Windows: irm https://free-llm.com/install.ps1 | iex
-free-llm keys add groq gsk_your_groq_key           # add as many free keys as you like
-free-llm setup claude                              # points Claude Code at the router
+aimonster keys add groq gsk_your_groq_key           # add as many free keys as you like
+aimonster setup claude                              # points Claude Code at the router
 ```
 
-With Node.js 18+ already installed, `npm install -g github:nejib1/Free-LLM` works too.
+With Node.js 18+ already installed, `npm install -g github:zmlsaggg/AIMonster` works too.
 
 ---
 

@@ -7,6 +7,7 @@ import { PATHS, providerKeys, providerAccountId, hostOf, chainDef } from './conf
 import { proxyFor } from './proxy.js';
 import { trimToolOutputs } from './trim.js';
 import * as st from './state.js';
+import { chatgptTargets } from './connections.js';
 import { buildBody, callChat, callJson, UpstreamError } from './upstream.js';
 import { thinkStripper, toolRescuer } from './filters.js';
 import { estimateTokens, modelKey, sha1, uid, HttpError, contentText } from './util.js';
@@ -115,6 +116,7 @@ export function allTargets(cfg, kind = 'chat') {
       for (const key of keys) out.push({ id: `${prov.slug}/${model.id}#${key.id}`, provider: prov, model, key, accountId, proxy });
     }
   }
+  if (kind === 'chat' && cfg.providers.chatgpt?.enabled !== false) out.push(...chatgptTargets(cfg));
   return out;
 }
 
@@ -134,7 +136,7 @@ export function resolve(cfg, requested, targets) {
     const name = r.slice(6);
     if (!findChain(cfg, name)) {
       const known = Object.keys(cfg.chains || {});
-      throw new HttpError(404, `Unknown chain '${name}'. ${known.length ? `Defined chains: ${known.join(', ')}.` : 'No chain is defined yet.'} Add one in the dashboard (Settings) or with: free-llm chain add ${name || '<name>'} <provider/model> …`, 'model_not_found');
+      throw new HttpError(404, `Unknown chain '${name}'. ${known.length ? `Defined chains: ${known.join(', ')}.` : 'No chain is defined yet.'} Add one in the dashboard (Settings) or with: aimonster chain add ${name || '<name>'} <provider/model> …`, 'model_not_found');
     }
     return chainPlan(cfg, name, r);
   }
@@ -153,6 +155,7 @@ export function resolve(cfg, requested, targets) {
     const ex = targets.filter((t) => t.provider.slug === slug && (t.model.id === id || t.model.key === modelKey(id)));
     if (ex.length) return { exact: ex, profile: cfg.fallback_to_auto ? 'auto' : null, label: r, pinned: true };
   }
+  targets = targets.filter((t) => !t.byName); // the ChatGPT plan is used only when named as chatgpt/<model>
   const byId = targets.filter((t) => t.model.id === r || t.model.id.toLowerCase() === r.toLowerCase());
   if (byId.length) return { exact: byId, profile: cfg.fallback_to_auto ? 'auto' : null, label: r };
   const k = modelKey(r.replace(/^[^/]+\//, ''));
@@ -470,7 +473,7 @@ export async function* runChat(cfg, req, ctx = {}) {
   }
   if (plan.profile && !(plan.pinned && !cfg.fallback_to_auto)) {
     const seen = new Set(ordered.map((t) => t.id));
-    ordered = ordered.concat(rankTargets(list.filter((t) => !seen.has(t.id)), plan, cfg, req));
+    ordered = ordered.concat(rankTargets(list.filter((t) => !t.byName && !seen.has(t.id)), plan, cfg, req));
   }
   const stickyId = st.getSticky(req._sticky);
   if (stickyId) {
@@ -494,7 +497,7 @@ export async function* runChat(cfg, req, ctx = {}) {
     const why = skippedSummary(skipped);
     log.status = 503; log.error = 'no available model'; log.ms = Date.now() - started;
     logRequest(cfg, log);
-    if (plan.chain) throw new HttpError(503, `No model of chain '${plan.chain}' is available right now (${why || 'none of its models has a key or is in the catalog'}) and the chain does not fall back to other models. Check it with: free-llm chain list`, 'all_busy');
+    if (plan.chain) throw new HttpError(503, `No model of chain '${plan.chain}' is available right now (${why || 'none of its models has a key or is in the catalog'}) and the chain does not fall back to other models. Check it with: aimonster chain list`, 'all_busy');
     throw new HttpError(503, `Every configured free model is busy or unsuitable right now (${why || 'none match'}). ${sizeBound(skipped) ? sizeNote() : 'Add more free providers in the dashboard to widen the pool.'}`, 'all_busy');
   }
 
@@ -685,7 +688,7 @@ export async function collect(gen) {
 
 async function* runFusion(cfg, req, ctx, all, log, started) {
   const { list } = eligible(all, req);
-  const ranked = rankTargets(list, { profile: 'auto:smart' }, cfg, req);
+  const ranked = rankTargets(list.filter((t) => !t.byName), { profile: 'auto:smart' }, cfg, req);
   // 3 drafts from different providers and different model families.
   const picks = [];
   const fam = (t) => t.model.key.split('-').slice(0, 2).join('-');
@@ -795,14 +798,14 @@ export function listModels(cfg, { all = false, ready = false } = {}) {
   const created = Math.floor(Date.now() / 1000);
   const anyReady = readyIds.size > 0;
   const profiles = ready && !anyReady ? [] : [
-    ...Object.entries(PROFILES).map(([id, d]) => ({ id, object: 'model', created, owned_by: 'free-llm-router', description: d, ready: anyReady })),
-    ...Object.keys(cfg.profiles || {}).map((n) => ({ id: `auto:${n}`, object: 'model', created, owned_by: 'free-llm-router', description: 'custom profile', ready: anyReady })),
+    ...Object.entries(PROFILES).map(([id, d]) => ({ id, object: 'model', created, owned_by: 'aimonster', description: d, ready: anyReady })),
+    ...Object.keys(cfg.profiles || {}).map((n) => ({ id: `auto:${n}`, object: 'model', created, owned_by: 'aimonster', description: 'custom profile', ready: anyReady })),
   ];
   const chains = Object.keys(cfg.chains || {}).map((n) => {
     const ch = findChain(cfg, n);
     const fallback = ch.fallback ?? cfg.chain_fallback !== false;
     const chainReady = (fallback && anyReady) || allTargets(cfg, 'chat').some((t) => readyIds.has(t.id) && ch.models.some((e) => chainEntryMatches(e, t)));
-    return { id: `chain:${n}`, object: 'model', created, owned_by: 'free-llm-router', description: `your chain: ${ch.models.join(' → ')}${fallback ? ' → auto' : ''}`, ready: chainReady };
+    return { id: `chain:${n}`, object: 'model', created, owned_by: 'aimonster', description: `your chain: ${ch.models.join(' → ')}${fallback ? ' → auto' : ''}`, ready: chainReady };
   }).filter((c) => !ready || c.ready);
   const data = [
     ...profiles,
@@ -818,7 +821,7 @@ export function listModels(cfg, { all = false, ready = false } = {}) {
     const done = new Set();
     for (const t of targets) {
       const id = `${t.provider.slug}/${t.model.id}`;
-      if (done.has(id)) continue;
+      if (t.byName || done.has(id)) continue;
       done.add(id);
       const c = capabilities(t);
       const r = targets.some((x) => x.provider.slug === t.provider.slug && x.model.id === t.model.id && readyIds.has(x.id));

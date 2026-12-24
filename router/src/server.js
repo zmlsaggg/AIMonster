@@ -16,6 +16,7 @@ import { handleResponses, handleGetResponse } from './adapters/responses.js';
 import { handleOllama } from './adapters/ollama.js';
 import { handleMcp } from './mcp.js';
 import { testKey } from './upstream.js';
+import { initConnections, connectionsView, connectionAction, connectionTools, runConnectionTool, oauthCallback } from './connections.js';
 import { snippets, urls, sshTunnelHint, AGENTS } from './setup.js';
 import { readJson, sendJson, HttpError, VERSION, APP_NAME, uid } from './util.js';
 
@@ -31,6 +32,7 @@ const UI_DIR = path.join(HERE, '..', 'public', 'ui');
 for (const [name, type] of [
   ['styles.css', 'text/css; charset=utf-8'],
   ['markdown.js', 'text/javascript; charset=utf-8'],
+  ['connections.js', 'text/javascript; charset=utf-8'],
   ['assets/monster-mark.png', 'image/png'],
   ['assets/icon.png', 'image/png'],
   ...['onest-latin-wght', 'onest-latin-ext-wght', 'onest-cyrillic-wght', 'source-serif-4-latin-opsz', 'source-serif-4-cyrillic-opsz'].map((f) => [`assets/fonts/${f}-normal.woff2`, 'font/woff2']),
@@ -230,6 +232,24 @@ async function admin(cfg, req, res, p, body) {
     const cat = catalog();
     return sendJson(res, 200, { providers: [...cat.providers.values()].map((pv) => providerView(cfg, pv)) });
   }
+  if (p === 'keys/export' && m === 'POST') {
+    // Full keys leave the router only for its own dashboard page, opened on this computer, and only for the providers ticked there.
+    // Another website is refused even when it knows the router key: the browser itself sets sec-fetch-site, a page cannot.
+    // The dashboard sends no referrer, so the browser may leave its origin out or give it as "null".
+    const from = req.headers.origin;
+    if (!isLoopback(req) || !isLocalHost(req) || (from !== 'null' && foreignOrigin(req)) || req.headers['sec-fetch-site'] !== 'same-origin') throw new HttpError(403, 'Keys can only be copied from the dashboard on this computer');
+    const out = {};
+    for (const slug of Array.isArray(body.providers) ? body.providers : []) {
+      const prov = catalog()?.providers.get(String(slug));
+      const key = prov && providerKeys(cfg, prov.slug, hostOf(prov.base), true)[0]?.value;
+      if (key) out[prov.slug] = key;
+    }
+    return sendJson(res, 200, { keys: out }, { 'cache-control': 'no-store' });
+  }
+  if (p === 'connections' && m === 'GET') return sendJson(res, 200, { connections: connectionsView() });
+  if (p === 'connections/tools' && m === 'GET') return sendJson(res, 200, { tools: connectionTools() });
+  if (p === 'connections/call' && m === 'POST') return sendJson(res, 200, { result: await runConnectionTool(String(body.name || ''), body.args || {}, body.confirmed === true) });
+  if (p.startsWith('connections/') && m === 'POST') return sendJson(res, 200, { connections: await connectionAction(p.slice(12), body) });
   if (p === 'keys' && m === 'POST') {
     const slug = String(body.provider || '');
     const prov = catalog()?.providers.get(slug);
@@ -349,7 +369,7 @@ async function admin(cfg, req, res, p, body) {
     return sendJson(res, 200, { snippets: snippets(cfg), tunnel: sshTunnelHint(cfg), host: cfg.host, port: cfg.port });
   }
   if (p === 'api-key/rotate' && m === 'POST') {
-    cfg.api_key = 'fllm-' + uid('', 40);
+    cfg.api_key = 'aim-' + uid('', 40);
     saveConfig(cfg);
     return sendJson(res, 200, { ok: true, api_key: cfg.api_key });
   }
@@ -362,6 +382,7 @@ export async function startServer({ port, host, quiet } = {}) {
   const cfg = loadConfig();
   if (port) cfg.port = Number(port);
   if (host) cfg.host = host;
+  initConnections(cfg);
   st.loadState();
   st.startStateAutosave();
   await loadCatalog(cfg);
@@ -382,7 +403,7 @@ export async function startServer({ port, host, quiet } = {}) {
     if (!isPage) res.setHeader('access-control-allow-origin', '*');
     res.setHeader('access-control-allow-headers', 'authorization, content-type, x-api-key, anthropic-version, anthropic-beta, openai-organization, x-stainless-arch, x-stainless-os, x-stainless-lang, x-stainless-package-version, x-stainless-runtime, x-stainless-runtime-version, x-stainless-retry-count, x-stainless-timeout, mcp-protocol-version, mcp-session-id');
     res.setHeader('access-control-allow-methods', 'GET, POST, DELETE, OPTIONS');
-    res.setHeader('x-powered-by', `free-llm-router/${VERSION}`);
+    res.setHeader('x-powered-by', `aimonster/${VERSION}`);
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
     try {
@@ -390,10 +411,19 @@ export async function startServer({ port, host, quiet } = {}) {
       if (p === '/health' || p === '/healthz') return sendJson(res, 200, { ok: true, app: APP_NAME, version: VERSION, uptime_s: Math.round((Date.now() - STARTED) / 1000) });
       if (p === '/' || p === '/dashboard') {
         let html = fs.readFileSync(DASHBOARD, 'utf8');
-        const trusted = isLoopback(req) && isLocalHost(req) && !foreignOrigin(req) && req.headers['sec-fetch-site'] !== 'cross-site';
-        html = html.replace('__BOOT__', JSON.stringify({ key: trusted ? cfg.api_key : null, version: VERSION, langs: dashboardLangs() }).replace(/</g, '\\u003c'));
+        // Following a link from another site is fine: that site cannot read the page or frame it. Its scripts are not.
+        const opened = req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
+        const trusted = isLoopback(req) && isLocalHost(req) && !foreignOrigin(req) && (opened || req.headers['sec-fetch-site'] !== 'cross-site');
+        html = html.replace('__BOOT__', JSON.stringify({ key: trusted ? cfg.api_key : null, version: VERSION, langs: dashboardLangs(), sites: ['https://zmlsaggg.github.io', ...(cfg.site_origins || [])] }).replace(/</g, '\\u003c'));
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' });
         res.end(html);
+        return;
+      }
+      if (p === '/auth/callback' && req.method === 'GET') {
+        const r = await oauthCallback(url.searchParams);
+        const text = r.text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+        res.writeHead(r.ok ? 200 : 400, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'" });
+        res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>AI Monster</title><link rel="stylesheet" href="/ui/styles.css"><main class="signed-in"><img src="/ui/assets/monster-mark.png" alt=""><h1>${r.ok ? 'Connected' : 'Not connected'}</h1><p>${text}</p></main>`);
         return;
       }
       if (p === '/favicon.ico') { res.writeHead(204); res.end(); return; }
@@ -479,7 +509,7 @@ export async function startServer({ port, host, quiet } = {}) {
       }
     } catch (e) {
       const status = e.status || 500;
-      if (status >= 500 && !(e instanceof HttpError)) console.error('[free-llm] internal error:', e);
+      if (status >= 500 && !(e instanceof HttpError)) console.error('[aimonster] internal error:', e);
       errorFor(style, res, status, e.message || String(e), e.type);
     }
   });
@@ -492,6 +522,7 @@ export async function startServer({ port, host, quiet } = {}) {
     server.once('error', reject);
     server.listen(cfg.port, cfg.host, resolve);
   });
+  initConnections(cfg, server.address().port);
   try { fs.writeFileSync(PATHS.pid, String(process.pid)); } catch { /* ignore */ }
   const shutdown = () => {
     st.saveState();
@@ -514,7 +545,7 @@ function printBanner(cfg) {
   const c = catalogStatus();
   const lines = [
     '',
-    `  ⚡ AI Monster Router ${VERSION} is running`,
+    `  ⚡ AI Monster ${VERSION} is running`,
     '',
     `  Dashboard   ${u.root}`,
     `  OpenAI API  ${u.v1}`,
@@ -522,12 +553,12 @@ function printBanner(cfg) {
     '',
     `  Catalog     ${c.providers} providers · ${c.models} models (${c.source})`,
     !targets.length
-      ? `  Next step   add your first free key (1 minute, most need no card): ${u.root}/#keys  or  free-llm providers`
+      ? `  Next step   add your first free key (1 minute, most need no card): ${u.root}/#keys  or  aimonster providers`
       : guest
       ? '  Mode        guest — works now with no keys, but slowly. Add free keys in the dashboard for real speed.'
       : `  Your keys   ${provs} provider${provs === 1 ? '' : 's'} · ${new Set(targets.map((t) => t.model.key)).size} models ready`,
     '',
-    '  Use it with:  free-llm setup claude | codex | opencode | aider   (or see the dashboard → Connect)',
+    '  Use it with:  aimonster setup claude | codex | opencode | aider   (or see the dashboard → Connect)',
     '',
   ];
   const up = routerUpdate();
@@ -537,7 +568,7 @@ function printBanner(cfg) {
     lines.push(
       '  Over SSH?    the dashboard only answers on this machine. On your own computer, run:',
       `              ${tunnel.command}`,
-      `              then open ${tunnel.url}   (or share it on your network: free-llm start --host 0.0.0.0)`,
+      `              then open ${tunnel.url}   (or share it on your network: aimonster start --host 0.0.0.0)`,
       '',
     );
   }

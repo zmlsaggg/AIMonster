@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Monster Router</title>
+<title>AI Monster</title>
 <meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
-<meta name="description" content="AI Monster Router: one address for free AI models.">
+<meta name="description" content="AI Monster: one address for free AI models.">
 <link rel="icon" type="image/png" href="/ui/assets/icon.png">
 <link rel="stylesheet" href="/ui/styles.css">
 <style>
@@ -52,6 +52,7 @@
 .numrow{display:flex;align-items:center;gap:12px;padding-top:14px}.numrow input{width:88px;min-height:36px;padding:6px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);text-align:right}
 .cb>textarea{font:13px/1.55 var(--mono)}
 .savebar{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;padding:16px 0;background:var(--bg)}
+.pairkeys{display:grid;gap:8px;max-height:220px;overflow:auto;margin-top:8px}.pairkeys label{display:flex;align-items:center;gap:8px;font-size:14px}.pairkeys code{margin-left:auto}
 .loginwrap{min-height:70vh;display:grid;place-items:center}.login{width:min(440px,100%);padding:28px}.login img{height:34px;display:block;margin-bottom:16px}.login h1{font:500 24px/1.25 var(--serif);margin:0 0 8px}.login .row{flex-wrap:nowrap}.login .btn{min-height:38px}
 .empty svg.i{margin:0 auto 8px}
 .prov .switch{margin:0;min-height:30px;align-items:center}.guide .cmd+.cmd{margin-top:8px}
@@ -64,17 +65,19 @@
 <div class="app">
 <nav id="sidebar">
   <div class="navtop"><button class="iconbtn" id="toggleSidebar" type="button" data-tt="Toggle sidebar" data-i="panel"></button><a class="logo" href="#playground" data-new>AI Monster</a></div>
-  <a class="nl" id="newChat" href="#playground" data-p="playground" data-new data-i="plus" data-tt="New chat"><span class="nt" data-t="New chat">New chat</span></a>
-  <a class="nl" href="#keys" data-p="keys" data-i="key" data-tt="Free keys"><span class="nt" data-t="Free keys">Free keys</span><span class="count hide" id="nkeys"></span></a>
+  <a class="nl" id="newChat" href="#playground" data-p="playground" data-new data-i="plus" data-tt="New"><span class="nt" data-t="New">New</span></a>
   <a class="nl" href="#models" data-p="models" data-i="layers" data-tt="Models"><span class="nt" data-t="Models">Models</span><span class="count hide" id="nmodels"></span></a>
-  <a class="nl" href="#connect" data-p="connect" data-i="plug" data-tt="Connect your tools"><span class="nt" data-t="Connect your tools">Connect your tools</span></a>
+  <a class="nl" href="#providers" data-p="providers" data-i="key" data-tt="Providers"><span class="nt" data-t="Providers">Providers</span><span class="count hide" id="nkeys"></span></a>
+  <a class="nl" href="#connections" data-p="connections" data-i="plug" data-tt="Connections"><span class="nt" data-t="Connections">Connections</span></a>
+  <a class="nl" href="https://zmlsaggg.github.io/AIMonster/#agent" target="_blank" rel="noopener" data-i="code" data-tt="Agent (opens the website)"><span class="nt" data-t="Agent">Agent</span></a>
+  <a class="nl" href="#connect" data-p="connect" data-i="terminal" data-tt="Connect tools"><span class="nt" data-t="Connect tools">Connect tools</span></a>
   <a class="nl" href="#activity" data-p="activity" data-i="activity" data-tt="Activity"><span class="nt" data-t="Activity">Activity</span></a>
-  <a class="nl" href="#home" data-p="home" data-i="home" data-tt="Overview"><span class="nt" data-t="Overview">Overview</span></a>
   <div class="recents"><div class="navlabel"><span data-t="Chats">Chats</span></div><div id="recentChats"></div></div>
   <div class="navfoot">
     <div class="menu account-menu" id="accountMenu" hidden>
       <div class="menu-head"><span data-t="Runs on this computer">Runs on this computer</span><br><span id="navaddr">—</span></div>
       <a href="#settings" data-p="settings" data-i="sliders"><span data-t="Settings">Settings</span></a>
+      <a href="#home" data-p="home" data-i="home"><span data-t="Overview">Overview</span></a>
       <button id="theme" type="button" data-i="theme"><span data-t="Light / dark theme">Light / dark theme</span></button>
       <a href="https://free-llm.com" target="_blank" rel="noopener" data-i="globe"><span data-t="Provider directory">Provider directory</span></a>
       <a href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener" data-i="code"><span data-t="Source code on GitHub">Source code on GitHub</span></a>
@@ -94,6 +97,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/ui/markdown.js"></script>
+<script src="/ui/connections.js"></script>
 <script>
 window.BOOT = __BOOT__;
 const $ = (s, el = document) => el.querySelector(s);
@@ -218,9 +222,9 @@ function login() {
   $('#main').className = 'page active';
   $('#main').innerHTML = `<div class="loginwrap"><div class="card login">
     <img src="${MARK}" alt="AI Monster"><h1>${t('Unlock the dashboard')}</h1>
-    <p class="muted small" style="margin:0 0 16px">${t('This dashboard needs the router key: you opened it from another device, or the key was changed. It is printed when the router starts, and stored in <code>~/.free-llm/config.json</code>.')}</p>
+    <p class="muted small" style="margin:0 0 16px">${t('This dashboard needs the router key: you opened it from another device, or the key was changed. It is printed when the router starts, and stored in <code>~/.aimonster/config.json</code>.')}</p>
     <label class="label" for="k">${t('Router key')}</label>
-    <div class="row"><input type="password" id="k" class="grow" placeholder="fllm-…" autocomplete="off"><button class="btn p" id="go">${t('Open')}</button></div><p class="muted xs" style="margin:16px 0 0">AI Monster Router v${esc(BOOT.version)}</p></div></div>`;
+    <div class="row"><input type="password" id="k" class="grow" placeholder="aim-…" autocomplete="off"><button class="btn p" id="go">${t('Open')}</button></div><p class="muted xs" style="margin:16px 0 0">AI Monster v${esc(BOOT.version)}</p></div></div>`;
   const go = () => { KEY = $('#k').value.trim(); try { localStorage.setItem('fllm_key', KEY); } catch {} route(); };
   $('#go').onclick = go;
   $('#k').onkeydown = (e) => { if (e.key === 'Enter') go(); };
@@ -247,7 +251,7 @@ pages.home = async () => {
   const rate = td.requests ? Math.round((td.ok / td.requests) * 100) : null;
   const total7 = (stats.days || []).reduce((a, d) => a + (d.requests || 0), 0);
   const steps = [
-    [s.providers_with_keys > 0, t('Add a free key'), t('Gemini, Groq or OpenRouter take a minute, no card needed.'), '#keys', t('Add a key')],
+    [s.providers_with_keys > 0, t('Add a free key'), t('Gemini, Groq or OpenRouter take a minute, no card needed.'), '#providers', t('Add a key')],
     [total7 > 0, t('Send a first message'), t('Check that everything answers, right here in the browser.'), '#playground', t('Open the playground')],
     [Boolean(s.tool_connected), t('Connect your tools'), t('Claude Code, Codex, Cursor, Open WebUI… one command or a copy-paste.'), '#connect', t('See recipes')],
   ];
@@ -275,7 +279,7 @@ pages.home = async () => {
     ${s.update && s.update.available ? `<div class="trust mb">${I('refresh')}<div class="grow"><b>${t('Version {v} is out', { v: esc(s.update.latest) })}</b>
       <p>${t('You have {v}. Keys and settings are kept when you upgrade.', { v: esc(s.version) })} <code>${esc(s.update.command)}</code></p></div>${copyBtn(s.update.command)}<a class="btn" href="${esc(s.update.notes_url)}" target="_blank" rel="noopener">${t('What changed')}</a></div>` : ''}
     ${s.guest_mode || !s.providers_with_keys ? `<div class="trust">${I(s.guest_mode ? 'check' : 'key')}<div class="grow"><b>${s.guest_mode ? t('It already works, with no key at all') : t('One step left: add a free key')}</b>
-      <p>${s.guest_mode ? t('You are in guest mode: a few no-account models answer right now. Want it faster? Add 2–3 free keys (a minute each, most without a card) to unlock dozens of strong models.') : t('The router needs at least one provider key before it can answer. Most take a minute and need no card.')}</p></div><a class="btn ${s.guest_mode ? '' : 'p'}" href="#keys">${s.guest_mode ? t('Make it faster') : t('Add a key')}</a></div>` : ''}
+      <p>${s.guest_mode ? t('You are in guest mode: a few no-account models answer right now. Want it faster? Add 2–3 free keys (a minute each, most without a card) to unlock dozens of strong models.') : t('The router needs at least one provider key before it can answer. Most take a minute and need no card.')}</p></div><a class="btn ${s.guest_mode ? '' : 'p'}" href="#providers">${s.guest_mode ? t('Make it faster') : t('Add a key')}</a></div>` : ''}
     <div class="grid g4 mb">
       <div class="card kpi"><span class="ic">${I('layers')}</span><div><b>${fmt(s.models)}</b><span>${t('free models ready')}</span></div></div>
       <div class="card kpi"><span class="ic">${I('key')}</span><div><b>${fmt(s.providers_with_keys)}</b><span>${t('providers connected')}</span></div></div>
@@ -324,10 +328,10 @@ function chart(raw) {
 const TRUST = () => `<div class="trust">${I('shield')}<div class="grow"><b>${t('100% local: your keys never leave this computer')}</b>
   <p>${t('Stored encrypted here, sent only to the provider that issued them. No account, no telemetry.')}</p>
   <details><summary>${t('How your keys are protected')}</summary><ul>
-  <li>${t('<b>Stored only here</b>, encrypted (AES-256-GCM) in <code>~/.free-llm</code>. Not on free-llm.com, not in any cloud.')}</li>
+  <li>${t('<b>Stored only here</b>, encrypted (AES-256-GCM) in <code>~/.aimonster</code>. Not on free-llm.com, not in any cloud.')}</li>
   <li>${t('<b>Each key goes only to its own provider</b> (your Groq key only to <code>api.groq.com</code>) and is locked to that address: if it ever changed, the router would refuse to send it.')}</li>
   <li>${t('<b>No telemetry, no analytics.</b> The only other download is the public list of free models; nothing about you is sent.')}</li>
-  <li>${t('<b>Open source</b>: every line is on <a href="https://github.com/nejib1/Free-LLM/tree/main/router" target="_blank" rel="noopener">GitHub</a>.')}</li></ul></details></div></div>`;
+  <li>${t('<b>Open source</b>: every line is on <a href="https://github.com/zmlsaggg/AIMonster/tree/main/router" target="_blank" rel="noopener">GitHub</a>.')}</li></ul></details></div></div>`;
 // Where you stand: guest mode, a couple of keys, or enough providers to never get stuck.
 const LEVEL = (n, guest) => {
   const at = n >= 3 ? 2 : n >= 1 ? 1 : 0;
@@ -338,8 +342,8 @@ const LEVEL = (n, guest) => {
   ];
   return `<div class="level">${cells.map(([k, title, text], i) => `<div class="${i === at ? 'on' : ''}"><small>${k}${i === at ? ' · ' + t('you are here') : ''}</small><b>${title}</b>${text}</div>`).join('')}</div>`;
 };
-// Providers, general settings and the installation guide share one frame, like the sections of claude.ai's settings.
-const SECTIONS = (at) => `<div class="setnav">${[['keys', 'key', t('Providers')], ['settings', 'sliders', t('General')], ['install', 'terminal', t('Installation')]].map(([id, icon, label]) => `<a href="#${id}" ${id === at ? 'class="on" aria-current="page"' : ''}>${I(icon)}${label}</a>`).join('')}</div>`;
+// General settings and the installation guide share one frame, like the sections of claude.ai's settings.
+const SECTIONS = (at) => `<div class="setnav">${[['settings', 'sliders', t('General')], ['install', 'terminal', t('Installation')]].map(([id, icon, label]) => `<a href="#${id}" ${id === at ? 'class="on" aria-current="page"' : ''}>${I(icon)}${label}</a>`).join('')}</div>`;
 let lastAdd = null; // result of the last "Add and test", shown on that provider's row
 const SIGNUP = { no: ['ok', 'No card'], registration: ['', 'Email sign-up'], phone_verification: ['warn', 'Phone check'], credit_card: ['bad', 'Card required'] };
 let provFilter = '';
@@ -350,7 +354,7 @@ async function setProvider(p, on) {
   await api('/admin/api/providers/toggle', { method: 'POST', body: { provider: p.slug, enabled: on } });
   if (on && p.guest && !p.keys.length && !p.guest_enabled) await api('/admin/api/providers/toggle', { method: 'POST', body: { provider: p.slug, guest: true } });
 }
-pages.keys = async () => {
+pages.providers = async () => {
   const { providers } = await api('/admin/api/providers');
   const usable = providers.filter((p) => p.usable && p.chat_models > 0);
   usable.sort((a, b) => (b.keys.length > 0) - (a.keys.length > 0) || b.score - a.score);
@@ -362,9 +366,8 @@ pages.keys = async () => {
   const restShown = showAll || provFilter || provShow !== 'all' ? rest : rest.slice(0, Math.max(10, 18 - conn.length));
   $('#nkeys').textContent = mine.length; $('#nkeys').classList.toggle('hide', !mine.length);
   $('#main').innerHTML = `
-    ${header(t('Free keys'), t('Each key unlocks more free models. Get a key from the provider (usually a minute), paste it here: it is tested right away.'), `<span class="chip ok">${t('{n} connected', { n: mine.length })}</span><span class="chip">${t('{n} providers', { n: usable.length })}</span>`)}
-    <div class="setlayout">${SECTIONS('keys')}<div class="setbody">
-    ${TRUST()}
+    ${header(t('Providers'), t('Each key unlocks more free models. Get a key from the provider (usually a minute), paste it here: it is tested right away.'), `<span class="chip ok">${t('{n} connected', { n: mine.length })}</span><span class="chip">${t('{n} providers', { n: usable.length })}</span>`)}
+        ${TRUST()}
     ${LEVEL(mine.length, usable.some((p) => p.guest && p.guest_enabled))}
     <div class="search mb">${I('search')}<input type="text" id="pf" placeholder="${t('Search a provider: Gemini, Groq, OpenRouter…')}" value="${esc(provFilter)}"></div>
     <div class="row mb"><div class="seg">${[['all', t('All')], ['on', t('On')], ['free', t('No key needed')]].map(([id, label]) => `<button type="button" data-show="${id}" class="${provShow === id ? 'on' : ''}" aria-pressed="${provShow === id}">${label}</button>`).join('')}</div>
@@ -373,10 +376,10 @@ pages.keys = async () => {
     ${conn.length ? `<div class="sec">${t('Connected')}</div><div class="card">${conn.map(provRow).join('')}</div>` : ''}
     ${rest.length ? `<div class="sec">${conn.length ? t('Add more providers') : t('Recommended providers')}</div><div class="card">${restShown.map(provRow).join('')}
       ${restShown.length < rest.length ? `<div style="text-align:center;padding:14px"><button class="btn" id="more">${t('Show all {n} providers', { n: rest.length })}</button></div>` : ''}</div>` : ''}
-    ${!list.length ? `<div class="card empty">${I('search')}<div>${provFilter ? t('No provider matches “{q}”.', { q: esc(provFilter) }) : t('Nothing is on yet.')}</div></div>` : ''}</div></div>`;
+    ${!list.length ? `<div class="card empty">${I('search')}<div>${provFilter ? t('No provider matches “{q}”.', { q: esc(provFilter) }) : t('Nothing is on yet.')}</div></div>` : ''}`;
   const bySlug = new Map(usable.map((p) => [p.slug, p]));
-  const change = async (items, value) => { try { for (const p of items) await setProvider(p, value); } catch (e) { toast(e.message); } await pages.keys(); };
-  document.querySelectorAll('[data-show]').forEach((b) => b.onclick = async () => { provShow = b.dataset.show; await pages.keys(); $(`[data-show=${provShow}]`)?.focus(); });
+  const change = async (items, value) => { try { for (const p of items) await setProvider(p, value); } catch (e) { toast(e.message); } await pages.providers(); };
+  document.querySelectorAll('[data-show]').forEach((b) => b.onclick = async () => { provShow = b.dataset.show; await pages.providers(); $(`[data-show=${provShow}]`)?.focus(); });
   $('#allFree').onclick = () => change(usable.filter((p) => p.guest && !isOn(p)), true);
   $('#allOff').onclick = () => change(on, false);
   document.querySelectorAll('[data-use]').forEach((box) => box.onchange = async () => {
@@ -385,13 +388,13 @@ pages.keys = async () => {
     await change([p], box.checked);
     $(`[data-use="${CSS.escape(p.slug)}"]`)?.focus();
   });
-  $('#pf').oninput = (e) => { provFilter = e.target.value.toLowerCase(); clearTimeout(window._pf); window._pf = setTimeout(() => pages.keys().then(() => { const i = $('#pf'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }), 250); };
-  if ($('#more')) $('#more').onclick = () => { showAll = true; pages.keys(); };
+  $('#pf').oninput = (e) => { provFilter = e.target.value.toLowerCase(); clearTimeout(window._pf); window._pf = setTimeout(() => pages.providers().then(() => { const i = $('#pf'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }), 250); };
+  if ($('#more')) $('#more').onclick = () => { showAll = true; pages.providers(); };
   document.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => addKey(b.dataset.add));
   document.querySelectorAll('input[id^="key-"]').forEach((inp) => inp.onkeydown = (e) => { if (e.key === 'Enter') addKey(inp.id.slice(4)); });
-  document.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => { if (!confirm(t('Remove this key?'))) return; await api('/admin/api/keys', { method: 'DELETE', body: { provider: b.dataset.p, id: b.dataset.del } }); toast(t('Key removed')); pages.keys(); });
-  document.querySelectorAll('[data-test]').forEach((b) => b.onclick = async () => { b.disabled = true; b.innerHTML = I('refresh') + t('Testing…'); const r = await api('/admin/api/keys/test', { method: 'POST', body: { provider: b.dataset.test } }); toast(r.results.every((x) => x.ok) ? t('The key works') : t('Problem: {e}', { e: r.results.find((x) => !x.ok)?.error || '' })); pages.keys(); });
-  document.querySelectorAll('[data-guest]').forEach((b) => b.onclick = async () => { await api('/admin/api/providers/toggle', { method: 'POST', body: { provider: b.dataset.guest, guest: b.dataset.on !== '1' } }); pages.keys(); });
+  document.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => { if (!confirm(t('Remove this key?'))) return; await api('/admin/api/keys', { method: 'DELETE', body: { provider: b.dataset.p, id: b.dataset.del } }); toast(t('Key removed')); pages.providers(); });
+  document.querySelectorAll('[data-test]').forEach((b) => b.onclick = async () => { b.disabled = true; b.innerHTML = I('refresh') + t('Testing…'); const r = await api('/admin/api/keys/test', { method: 'POST', body: { provider: b.dataset.test } }); toast(r.results.every((x) => x.ok) ? t('The key works') : t('Problem: {e}', { e: r.results.find((x) => !x.ok)?.error || '' })); pages.providers(); });
+  document.querySelectorAll('[data-guest]').forEach((b) => b.onclick = async () => { await api('/admin/api/providers/toggle', { method: 'POST', body: { provider: b.dataset.guest, guest: b.dataset.on !== '1' } }); pages.providers(); });
 };
 function provRow(p) {
   const [cls, label0] = SIGNUP[p.signup] || ['', p.signup || ''];
@@ -431,8 +434,39 @@ async function addKey(slug) {
     lastAdd = { slug, ok: !r.test || r.test.ok, ms: r.test ? r.test.ms : null, gain, error: r.test && !r.test.ok ? r.test.error : '' };
     toast(!r.test ? t('Saved') : r.test.ok ? (gain > 0 ? t('It works ({time}): {n} more models ready', { time: ms(r.test.ms), n: gain }) : t('It works ({time}): models unlocked', { time: ms(r.test.ms) })) : t('Saved, but the test failed: {e}', { e: r.test.error }));
   } catch (e) { lastAdd = null; toast(e.message); }
-  pages.keys();
+  pages.providers();
 }
+
+// ---- accounts the user signed in to; the list itself is shared with the website (/ui/connections.js) ----
+let connections = null;
+const connRequest = (path, method = 'GET', body) => api('/admin/api/' + path, { method, body });
+pages.connections = async () => {
+  $('#main').innerHTML = `${header(t('Connections'), t('Sign in with your own account on the page of the service. Chats can then use it. The sign-in is kept encrypted on this computer.'))}<div class="card" id="connList"></div>`;
+  connections = MonsterConnections.mount($('#connList'), { request: connRequest, onError: (e) => toast(e.message), onChange: MonsterConnections.forget });
+};
+
+// ---- the website asks for access: it opens this page in a window and gets the answer as a message ----
+const siteAllowed = (o) => { try { const u = new URL(o); return u.origin === o && (BOOT.sites.includes(o) || (u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname))); } catch { return false; } };
+pages.pair = async (query) => {
+  const origin = query.get('origin') || '', state = query.get('state') || '';
+  const done = (text) => { $('#main').innerHTML = `<div class="loginwrap"><div class="card login"><img src="${MARK}" alt="AI Monster"><h1>${text}</h1><p class="muted small">${t('You can close this window.')}</p></div></div>`; };
+  if (!opener || !siteAllowed(origin) || !state) return done(t('This request cannot be answered here'));
+  const { providers } = await api('/admin/api/providers');
+  const mine = providers.filter((p) => p.keys.length);
+  $('#main').innerHTML = `<div class="loginwrap"><div class="card login"><img src="${MARK}" alt="AI Monster"><h1>${t('Connect this website?')}</h1>
+    <p><code>${esc(origin)}</code></p><p class="muted small">${t('It will be able to use your models, change the settings of this router and act through your connected accounts.')}</p>
+    ${mine.length ? `<details ${query.get('keys') ? 'open' : ''}><summary>${t('Also copy provider keys to the browser')}</summary><p class="muted small">${t('The website then works without this router. The keys go straight from this window to that tab.')}</p><div class="pairkeys">${mine.map((p) => `<label><input type="checkbox" value="${esc(p.slug)}" ${query.get('keys') ? 'checked' : ''}> ${esc(p.name)} <code>${esc(p.keys[0].masked)}</code></label>`).join('')}</div></details>` : ''}
+    <div class="row mt"><button class="btn p" id="allow">${t('Allow')}</button><button class="btn" id="deny">${t('Cancel')}</button></div></div></div>`;
+  $('#deny').onclick = () => { done(t('Nothing was shared')); window.close(); };
+  $('#allow').onclick = async () => {
+    try {
+      const chosen = [...document.querySelectorAll('.pairkeys input:checked')].map((i) => i.value);
+      const { keys } = chosen.length ? await api('/admin/api/keys/export', { method: 'POST', body: { providers: chosen } }) : { keys: {} };
+      opener.postMessage({ type: 'aimonster-connect', state, key: KEY, keys }, origin); // only a page of this exact origin receives it
+      done(t('Connected')); setTimeout(() => window.close(), 600);
+    } catch (e) { toast(e.message); }
+  };
+};
 
 pages.connect = async () => {
   const { snippets, tunnel, host, port } = await api('/admin/api/setup');
@@ -441,10 +475,13 @@ pages.connect = async () => {
   const localOnly = !host || ['127.0.0.1', 'localhost', '::1'].includes(host);
   const groups = { agent: ['terminal', t('Coding agents')], editor: ['code', t('Editors and IDE extensions')], app: ['chat', t('Chat apps')], mcp: ['box', t('MCP: free models as a tool')], code: ['cpu', t('Code and SDKs')] };
   $('#main').innerHTML = `
-    ${header(t('Connect your tools'), t('Anything that speaks the OpenAI or Anthropic API works. For the tools below there is a ready-made recipe.'))}
+    ${header(t('Connect tools'), t('Anything that speaks the OpenAI or Anthropic API works. For the tools below there is a ready-made recipe.'))}
+    <div class="card cb mb"><div class="row" style="align-items:flex-start;gap:14px"><span class="kpi" style="padding:0"><span class="ic">${I('key')}</span></span><div class="grow">
+      <h2>${t('Router key')}</h2><p class="muted small" style="margin:3px 0 10px">${t('Apps on this computer sign in to AI Monster with it. Treat it like a password.')}</p>
+      <div class="cmd"><span>${esc(KEY.slice(0, 8))}…${esc(KEY.slice(-4))}</span>${copyBtn(KEY, t('Copy the router key'))}</div></div></div></div>
     <div class="card cb mb"><div class="row" style="align-items:flex-start;gap:14px"><span class="kpi" style="padding:0"><span class="ic">${I('terminal')}</span></span><div class="grow">
       <h2>${t('Fastest: one command')}</h2><p class="muted small" style="margin:3px 0 10px">${t('Your coding agent now runs on free models. Undo any time with <code>--remove</code>; your previous settings are backed up.')}</p>
-      <div class="cmd"><span>free-llm setup claude</span>${copyBtn('free-llm setup claude')}</div>
+      <div class="cmd"><span>aimonster setup claude</span>${copyBtn('aimonster setup claude')}</div>
       <p class="xs muted" style="margin:8px 0 0">${t('Also:')} <code>codex</code> · <code>opencode</code> · <code>aider</code></p></div></div></div>
     <div class="card cb mb"><div class="row" style="align-items:flex-start;gap:14px"><span class="kpi" style="padding:0"><span class="ic">${I('globe')}</span></span><div class="grow">
       <h2>${t('Using it from another computer?')}</h2>
@@ -453,8 +490,8 @@ pages.connect = async () => {
         : t('Listening on {addr} (remote browsers sign in with the router key). Or keep it localhost-only and use an SSH tunnel:', { addr: `<code>${esc(host)}:${p}</code>` })}</p>
       <div class="cmd"><span>${esc(sshCmd)}</span>${copyBtn(sshCmd)}</div>
       <p class="xs muted" style="margin:8px 0 0">${localOnly
-        ? t('Or share it on your network (the dashboard asks for the router key): {cmd}', { cmd: '<code>free-llm start --host 0.0.0.0</code>' })
-        : t('To restrict it to this machine again: {cmd}', { cmd: '<code>free-llm start --host 127.0.0.1</code>' })}</p></div></div></div>
+        ? t('Or share it on your network (the dashboard asks for the router key): {cmd}', { cmd: '<code>aimonster start --host 0.0.0.0</code>' })
+        : t('To restrict it to this machine again: {cmd}', { cmd: '<code>aimonster start --host 127.0.0.1</code>' })}</p></div></div></div>
     ${Object.entries(groups).map(([g, [icon, title]]) => {
       const items = snippets.filter((s) => s.kind === g);
       if (!items.length) return '';
@@ -501,7 +538,7 @@ pages.playground = async () => {
   if (location.hash !== '#playground') return; // the user moved on while this was loading
   STATUS = s; navInfo(s);
   const opts = models.data.map((m) => `<option value="${esc(m.id)}">${esc(m.id)}${m.description ? ' — ' + esc(m.description) : ''}</option>`).join('');
-  const pill = s.providers_with_keys ? [`${fmt(s.models)} ${t('free models ready')}`, '#models', t('Models')] : [s.guest_mode ? t('Guest mode') : t('No key'), '#keys', t('Add a free key')];
+  const pill = s.providers_with_keys ? [`${fmt(s.models)} ${t('free models ready')}`, '#models', t('Models')] : [s.guest_mode ? t('Guest mode') : t('No key'), '#providers', t('Add a free key')];
   $('#main').className = '';
   $('#main').innerHTML = `<div id="page-playground"><h1 class="sr">${t('Playground')}</h1><div class="chatwrap" id="chatWrap">
       <div class="chatbar"><b id="chatTitle"></b></div>
@@ -509,7 +546,7 @@ pages.playground = async () => {
       <div class="chat" id="chat" aria-live="polite"></div>
       <div class="welcome-chat"><img src="${MARK}" alt="AI Monster"><h2>${greeting()}</h2></div>
       <div class="composer"><textarea id="q" rows="1" aria-label="${t('Ask anything')}"></textarea>
-        <div class="composer-row"><span class="grow"></span><label class="modelsel"><select id="model" aria-label="${t('Model')}">${opts}</select>${I('down', 'chev')}</label>
+        <div class="composer-row"><button class="btn s ghost hide" id="accounts" type="button"></button><span class="grow"></span><label class="modelsel"><select id="model" aria-label="${t('Model')}">${opts}</select>${I('down', 'chev')}</label>
         <button class="send-btn" id="send" type="button">${I('up', 'go')}${I('stop', 'halt')}</button></div></div>
       <div class="sugg">${SUGG().map((x) => `<button type="button" data-s="${esc(x)}">${esc(x)}</button>`).join('')}</div>
       <p class="disclaimer">${t('AI Monster can make mistakes. Please double-check responses.')} ${t('Tip: pick <code>auto:fusion</code> to get one answer merged from three different models.')}</p>
@@ -519,6 +556,10 @@ pages.playground = async () => {
   sel.onchange = () => { chatModel = sel.value; };
   q.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
   q.oninput = sizePrompt;
+  const accounts = () => { const on = MonsterConnections.enabled(); $('#accounts').textContent = on ? t('Accounts: on') : t('Accounts: off'); $('#accounts').title = t('Lets the model use the accounts from Connections'); $('#accounts').setAttribute('aria-pressed', String(on)); };
+  $('#accounts').onclick = () => { MonsterConnections.setEnabled(!MonsterConnections.enabled()); accounts(); };
+  MonsterConnections.forget(); accounts();
+  connRequest('connections/tools').then((r) => $('#accounts')?.classList.toggle('hide', !r.tools.length)).catch(() => {});
   $('#send').onclick = () => (running ? running.ac.abort() : send());
   document.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { q.value = b.dataset.s; send(); });
   $('#chat').onclick = (e) => {
@@ -583,11 +624,20 @@ async function generate() {
     if (follow) el.scrollTop = el.scrollHeight;
   };
   try {
-    const r = await fetch('/v1/chat/completions', { method: 'POST', signal: me.ac.signal, headers: { authorization: 'Bearer ' + KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ model: $('#model').value, stream: true, messages: list.filter((m) => !m.error).map(({ role, content }) => ({ role, content })) }) });
-    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error?.message || 'HTTP ' + r.status); }
-    const tries = Number(r.headers.get('x-free-llm-attempts') || 1);
-    a.meta = `${r.headers.get('x-free-llm-provider')}/${r.headers.get('x-free-llm-model')}${tries > 1 ? ` · ${t('switched {n}× before answering', { n: tries - 1 })}` : ''}`;
+    const model = $('#model').value, messages = list.filter((m) => !m.error).map(({ role, content }) => ({ role, content }));
+    const ask = async (body) => {
+      const r = await fetch('/v1/chat/completions', { method: 'POST', signal: me.ac.signal, headers: { authorization: 'Bearer ' + KEY, 'content-type': 'application/json' }, body: JSON.stringify({ model, ...body }) });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error?.message || 'HTTP ' + r.status); }
+      const tries = Number(r.headers.get('x-aimonster-attempts') || 1);
+      a.meta = `${r.headers.get('x-aimonster-provider')}/${r.headers.get('x-aimonster-model')}${tries > 1 ? ` · ${t('switched {n}× before answering', { n: tries - 1 })}` : ''}`;
+      return r;
+    };
+    const tools = await MonsterConnections.tools(connRequest);
+    if (tools.length) {
+      const onStep = (name) => { if (chat === me.chat && $('#live')) $('#live').textContent = name.replace(/_/g, ' ') + '…'; };
+      me.text = (await MonsterConnections.converse({ request: connRequest, list: tools, messages, signal: me.ac.signal, onStep, call: async (body) => (await ask(body)).json() })).text;
+    }
+    const r = tools.length ? new Response('') : await ask({ stream: true, messages });
     const reader = r.body.getReader();
     const dec = new TextDecoder();
     let buf = '';
@@ -681,7 +731,7 @@ function whyLine(r) {
 function starNudge(today) {
   let hidden = null; try { hidden = localStorage.getItem('fllm_star'); } catch {}
   if (hidden || !today || !(today.rescued >= 3)) return '';
-  return `<div class="result ok mb" style="align-items:center;margin-top:0;flex-wrap:wrap">${I('swap')}<div style="flex:1">${t('The router is free and open source. If it saved you a few errors today, a star on GitHub helps other people find it.')}</div><a class="btn s" href="https://github.com/nejib1/Free-LLM" target="_blank" rel="noopener">${t('Star on GitHub')}</a><button class="btn s ghost" data-starhide>${t('Hide')}</button></div>`;
+  return `<div class="result ok mb" style="align-items:center;margin-top:0;flex-wrap:wrap">${I('swap')}<div style="flex:1">${t('The router is free and open source. If it saved you a few errors today, a star on GitHub helps other people find it.')}</div><a class="btn s" href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener">${t('Star on GitHub')}</a><button class="btn s ghost" data-starhide>${t('Hide')}</button></div>`;
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-starhide]');
@@ -775,7 +825,7 @@ pages.settings = async () => {
         <label class="label mt" for="pproxy">${t('Per provider (JSON; "direct" skips the proxy)')}</label><textarea id="pproxy" rows="4" placeholder='{ "groq-cloud": "http://user:pass@proxy.local:3128" }'>${Object.keys(s.provider_proxies || {}).length ? esc(JSON.stringify(s.provider_proxies, null, 2)) : ''}</textarea></div></div>
     </div>
     <div class="savebar"><button class="btn p" id="save">${I('check')}${t('Save settings')}</button><span class="muted xs" id="savehint"></span></div>
-    <div class="card"><div class="ch"><div><h2>${t('Maintenance')}</h2><p>${t('Listening on {addr}. To share on your network: {cmd} (the dashboard then asks for the router key).', { addr: `<code>${esc(s.host)}:${esc(s.port)}</code>`, cmd: '<code>free-llm start --host 0.0.0.0</code>' })}</p></div></div>
+    <div class="card"><div class="ch"><div><h2>${t('Maintenance')}</h2><p>${t('Listening on {addr}. To share on your network: {cmd} (the dashboard then asks for the router key).', { addr: `<code>${esc(s.host)}:${esc(s.port)}</code>`, cmd: '<code>aimonster start --host 0.0.0.0</code>' })}</p></div></div>
       <div class="cb row"><button class="btn" id="refresh">${I('refresh')}${t('Update model catalog now')}</button><button class="btn d" id="rotate">${I('key')}${t('Generate a new router key')}</button></div></div></div></div>`;
   $('#save').onclick = async () => {
     let aliases, chains, pproxy;
@@ -795,7 +845,7 @@ pages.settings = async () => {
   };
   $('#refresh').onclick = async () => { const r = await api('/admin/api/catalog/refresh', { method: 'POST', body: {} }); toast(t('Catalog: {p} providers, {m} models', { p: fmt(r.catalog.providers), m: fmt(r.catalog.models) })); };
   $('#rotate').onclick = async () => {
-    if (!confirm(t('Generate a new key? Every tool using the old one must be updated (free-llm setup … again).'))) return;
+    if (!confirm(t('Generate a new key? Every tool using the old one must be updated (aimonster setup … again).'))) return;
     const r = await api('/admin/api/api-key/rotate', { method: 'POST', body: {} });
     KEY = r.api_key; try { localStorage.setItem('fllm_key', KEY); } catch {}
     toast(t('New key created'));
@@ -811,11 +861,11 @@ pages.install = async () => {
     <div class="setlayout">${SECTIONS('install')}<div class="setbody">
     ${card(t('Install or update'), `<p>${t('Open PowerShell on Windows, or Terminal on macOS and Linux, and paste the line. Run it again to update: keys and settings are kept.')}</p>
       <p><b>Windows</b></p>${cmd(`irm ${raw}install.ps1 | iex`)}<p><b>macOS, Linux</b></p>${cmd(`curl -fsSL ${raw}install.sh | sh`)}`)}
-    ${card(t('Start and stop'), `<p>${t('Start it in a terminal window that stays open:')}</p>${cmd('free-llm')}<p>${t('Start it in the background at every login:')}</p>${cmd('free-llm service install')}<p>${t('Stop a router that runs in the background:')}</p>${cmd('free-llm stop')}`)}
-    ${card(t('Connect the website'), `<p>${t('Copy the router key, then paste it on the website under Settings, Local server.')}</p>${cmd(KEY, KEY.slice(0, 8) + '…')}<p><a class="btn" href="https://zmlsaggg.github.io/AIMonster/#settings" target="_blank" rel="noopener">${t('Open the website')} ${I('ext')}</a></p>`)}
+    ${card(t('Start and stop'), `<p>${t('Start it in a terminal window that stays open:')}</p>${cmd('aimonster')}<p>${t('Start it in the background at every login:')}</p>${cmd('aimonster service install')}<p>${t('Stop a router that runs in the background:')}</p>${cmd('aimonster stop')}`)}
+    ${card(t('Connect the website'), `<p>${t('On the website, open Settings, Local server and press Connect. This key is only needed to connect by hand:')}</p>${cmd(KEY, KEY.slice(0, 8) + '…')}<p><a class="btn" href="https://zmlsaggg.github.io/AIMonster/#settings" target="_blank" rel="noopener">${t('Open the website')} ${I('ext')}</a></p>`)}
     ${card(t('Other ways to install'), `<p>${t('With Node.js 18.17 or newer:')}</p>${cmd('npm install -g github:zmlsaggg/AIMonster')}<p>${t('From a copy of the repository, in its folder:')}</p>${cmd('npm run local-app')}
-      <p>${t('With Docker. The last command shows the router key:')}</p>${cmd('docker build -t free-llm https://github.com/zmlsaggg/AIMonster.git')}${cmd('docker run -d --name free-llm -p 4000:4000 -v free-llm:/data free-llm')}${cmd('docker logs free-llm')}`)}
-    ${card(t('If it does not work'), `<p>${t('When <code>free-llm</code> is not found, open a new terminal. For anything else, run the check:')}</p>${cmd('free-llm doctor')}`)}
+      <p>${t('With Docker. The last command shows the router key:')}</p>${cmd('docker build -t aimonster https://github.com/zmlsaggg/AIMonster.git')}${cmd('docker run -d --name aimonster -p 4000:4000 -v aimonster:/data aimonster')}${cmd('docker logs aimonster')}`)}
+    ${card(t('If it does not work'), `<p>${t('When <code>aimonster</code> is not found, open a new terminal. For anything else, run the check:')}</p>${cmd('aimonster doctor')}`)}
     </div></div>`;
 };
 
@@ -827,13 +877,15 @@ async function route() {
     try { STATUS = await api('/admin/api/status'); } catch (e) { if (e.message === 'unauthorized') return; }
     if (!location.hash) history.replaceState(null, '', STATUS && (STATUS.providers_with_keys || STATUS.guest_mode) ? '#playground' : '#home');
   }
-  const p = location.hash.slice(1);
+  const [page, query] = location.hash.slice(1).split('?');
+  const p = page === 'keys' ? 'providers' : page; // #keys: the name before 1.9.0
+  connections?.stop(); connections = null;
   document.querySelectorAll('nav a[data-p]').forEach((a) => a.classList.toggle('on', a.dataset.p === (pages[p] ? p : 'home')));
   $('#sidebar').classList.remove('open'); menu(false);
   renderRecents();
   if (p !== 'playground') $('#main').className = 'page active';
   if (!STATUS) api('/admin/api/status').then((s) => { STATUS = s; navInfo(s); }).catch(() => {});
-  try { await (pages[p] || pages.home)(); } catch (e) { if (e.message !== 'unauthorized') { $('#main').className = 'page active'; $('#main').innerHTML = `<div class="card cb"><h2>${t('Something went wrong')}</h2><p class="muted">${esc(e.message)}</p><button class="btn mt" onclick="route()">${I('refresh')}${t('Try again')}</button></div>`; } }
+  try { await (pages[p] || pages.home)(new URLSearchParams(query)); } catch (e) { if (e.message !== 'unauthorized') { $('#main').className = 'page active'; $('#main').innerHTML = `<div class="card cb"><h2>${t('Something went wrong')}</h2><p class="muted">${esc(e.message)}</p><button class="btn mt" onclick="route()">${I('refresh')}${t('Try again')}</button></div>`; } }
 }
 addEventListener('hashchange', route);
 (async () => {

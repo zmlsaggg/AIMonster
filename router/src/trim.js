@@ -35,7 +35,7 @@ export function collapseRepeats(s, min = 3) {
     while (j < lines.length && lines[j] === lines[i]) j++;
     const n = j - i;
     if (n >= min && lines[i].trim() !== '') {
-      out.push(lines[i], `[… previous line repeated ${n - 1} more times, collapsed by Free-LLM Router …]`);
+      out.push(lines[i], `[… previous line repeated ${n - 1} more times, collapsed by AI Monster …]`);
     } else {
       for (let k = i; k < j; k++) out.push(lines[k]);
     }
@@ -73,7 +73,7 @@ export function headTail(s, maxBytes, headBytes, tailBytes) {
   const dropped = j - i + 1;
   if (dropped <= 0) return s;
   const droppedBytes = byteLen(lines.slice(i, j + 1).join('\n'));
-  return [...head, `[… ${dropped} line${dropped === 1 ? '' : 's'} (${fmtKb(droppedBytes)}) trimmed by Free-LLM Router to save context …]`, ...tail].join('\n');
+  return [...head, `[… ${dropped} line${dropped === 1 ? '' : 's'} (${fmtKb(droppedBytes)}) trimmed by AI Monster to save context …]`, ...tail].join('\n');
 }
 
 /** "10%\r50%\r100%" → "100%": a terminal only shows the last redraw of a line. */

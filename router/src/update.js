@@ -1,5 +1,5 @@
 // Which way the router was installed, whether a newer release exists, and
-// `free-llm upgrade`. The "newer release" information comes with the catalog the
+// `aimonster upgrade`. The "newer release" information comes with the catalog the
 // router already downloads: no extra request is made to find out.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +8,15 @@ import { fileURLToPath } from 'node:url';
 import { VERSION, compareVersions } from './util.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const TARBALL = 'https://github.com/zmlsaggg/AIMonster/releases/latest/download/free-llm.tgz';
+export const TARBALL = 'https://github.com/zmlsaggg/AIMonster/releases/latest/download/aimonster.tgz';
+
+/** Version of our newest release (tag router-v1.9.0-8), or null when GitHub cannot be asked. */
+export async function latestRelease() {
+  try {
+    const r = await fetch('https://api.github.com/repos/zmlsaggg/AIMonster/releases/latest', { signal: AbortSignal.timeout(8000), headers: { 'user-agent': `aimonster/${VERSION}` } });
+    return String((await r.json()).tag_name || '').match(/(\d+\.\d+\.\d+)/)?.[1] || null;
+  } catch { return null; }
+}
 
 let cached = null;
 /** installer | docker | npx | npm | git | other */
@@ -31,7 +39,7 @@ export function installMethod(root = ROOT) {
 /** How to get the newest version, for each way of installing. */
 export function upgradeHint(method = installMethod()) {
   switch (method) {
-    case 'installer': return 'free-llm upgrade';
+    case 'installer': return 'aimonster upgrade';
     case 'docker': return 'pull or rebuild the image, then restart the container';
     case 'npx': return 'npx github:zmlsaggg/AIMonster   (npx fetches the newest version when its cache is cleared: npx clear-npx-cache)';
     case 'npm': return 'npm install -g github:zmlsaggg/AIMonster';
@@ -78,7 +86,7 @@ export async function upgradeInstall({ url = process.env.FREE_LLM_TARBALL || TAR
     if (x.status !== 0) throw new Error(`could not unpack the download${x.stderr ? `: ${x.stderr.trim().split('\n')[0]}` : x.error ? `: ${x.error.message}` : ''}`);
     const fresh = path.join(tmp, 'package');
     const pkg = JSON.parse(fs.readFileSync(path.join(fresh, 'package.json'), 'utf8'));
-    if (pkg.name !== 'free-llm' || !fs.existsSync(path.join(fresh, 'router', 'bin', 'free-llm.js'))) throw new Error('the download is not the router archive');
+    if (!['aimonster', 'free-llm'].includes(pkg.name) || !fs.existsSync(path.join(fresh, 'router', 'bin', 'aimonster.js'))) throw new Error('the download is not the router archive');
     fs.writeFileSync(path.join(fresh, '.install-method'), 'installer\n');
     // Swap: app → app.old, new → app. A rename is atomic enough that a crash leaves one of the two.
     const old = `${root}.old-${Date.now()}`;

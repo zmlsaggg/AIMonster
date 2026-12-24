@@ -6,18 +6,18 @@ Run LiteLLM on free models only: no credit card, no paid OpenAI key.
 
 ## Settings used below
 
-| Variable | Free-LLM Router (recommended) | Or one free provider directly (Groq example) |
+| Variable | AI Monster (recommended) | Or one free provider directly (Groq example) |
 |:---|:---|:---|
-| `FREE_LLM_BASE_URL` | `http://localhost:4000/v1` | `https://api.groq.com/openai/v1` |
-| `FREE_LLM_API_KEY` | your router key (`fllm-…`, shown by `free-llm` at start) | your Groq key ([console.groq.com/keys](https://console.groq.com/keys), no card) |
-| `FREE_LLM_MODEL` | `auto` (or `auto:coding`, `auto:fast`, `auto:smart`…) | `openai/gpt-oss-120b` |
+| `AIMONSTER_BASE_URL` | `http://localhost:4000/v1` | `https://api.groq.com/openai/v1` |
+| `AIMONSTER_API_KEY` | your router key (`aim-…`, shown by `aimonster` at start) | your Groq key ([console.groq.com/keys](https://console.groq.com/keys), no card) |
+| `AIMONSTER_MODEL` | `auto` (or `auto:coding`, `auto:fast`, `auto:smart`…) | `openai/gpt-oss-120b` |
 
-With the [Free-LLM Router](../../router/README.md) (`npx github:nejib1/Free-LLM`), every free key you add is used in turn: when one provider hits its limit, the next one answers, so your app never stops. Pointing straight at one provider works too, but you will hit its rate limit sooner. Any provider from the [directory](../../README.md#provider-directory) with an OpenAI-compatible base URL can replace Groq.
+With the [AI Monster](../../router/README.md) (`npx github:zmlsaggg/AIMonster`), every free key you add is used in turn: when one provider hits its limit, the next one answers, so your app never stops. Pointing straight at one provider works too, but you will hit its rate limit sooner. Any provider from the [directory](../../README.md#provider-directory) with an OpenAI-compatible base URL can replace Groq.
 
 ```bash
-export FREE_LLM_BASE_URL=http://localhost:4000/v1
-export FREE_LLM_API_KEY=fllm-...
-export FREE_LLM_MODEL=auto
+export AIMONSTER_BASE_URL=http://localhost:4000/v1
+export AIMONSTER_API_KEY=aim-...
+export AIMONSTER_MODEL=auto
 ```
 
 ## Install
@@ -33,9 +33,9 @@ import os
 import litellm
 
 resp = litellm.completion(
-    model="openai/" + os.environ.get("FREE_LLM_MODEL", "auto"),
-    api_base=os.environ.get("FREE_LLM_BASE_URL", "http://localhost:4000/v1"),
-    api_key=os.environ["FREE_LLM_API_KEY"],
+    model="openai/" + os.environ.get("AIMONSTER_MODEL", "auto"),
+    api_base=os.environ.get("AIMONSTER_BASE_URL", "http://localhost:4000/v1"),
+    api_key=os.environ["AIMONSTER_API_KEY"],
     messages=[{"role": "user", "content": "Hello!"}],
 )
 print(resp.choices[0].message.content)
@@ -43,7 +43,7 @@ print(resp.choices[0].message.content)
 
 ## Notes
 
-In a LiteLLM proxy `config.yaml`, add a model with `litellm_params: {model: openai/auto, api_base: http://localhost:4000/v1, api_key: os.environ/FREE_LLM_API_KEY}`.
+In a LiteLLM proxy `config.yaml`, add a model with `litellm_params: {model: openai/auto, api_base: http://localhost:4000/v1, api_key: os.environ/AIMONSTER_API_KEY}`.
 
 ## Which free model?
 

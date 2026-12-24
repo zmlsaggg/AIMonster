@@ -1,4 +1,4 @@
-// Shell completion for the free-llm CLI: `free-llm completion bash|zsh|fish`.
+// Shell completion for the aimonster CLI: `aimonster completion bash|zsh|fish`.
 // The scripts are generated from COMMANDS below, so adding a command here is
 // enough (a test checks that every command handled by the CLI is listed).
 import fs from 'node:fs';
@@ -63,15 +63,15 @@ function bash() {
     .filter(([, c]) => c.subs || c.flags)
     .map(([name, c]) => `    ${name}) opts=${shQuote(words([...(c.subs || []), ...(c.flags || [])]))} ;;`)
     .join('\n');
-  return `# free-llm bash completion. Add to ~/.bashrc:  source <(free-llm completion bash)
-_free_llm() {
+  return `# aimonster bash completion. Add to ~/.bashrc:  source <(aimonster completion bash)
+_aimonster() {
   local cur="\${COMP_WORDS[COMP_CWORD]}" cmd="\${COMP_WORDS[1]}" opts=""
   if [ "$COMP_CWORD" -eq 1 ]; then
     COMPREPLY=( $(compgen -W ${shQuote(words([...Object.keys(COMMANDS), ...GLOBAL_FLAGS]))} -- "$cur") )
     return
   fi
   if [ "$COMP_CWORD" -eq 3 ] && { [ "$cmd" = keys ] || [ "$cmd" = key ]; } && case "\${COMP_WORDS[2]}" in ${PROVIDER_SUBS.join('|')}) true ;; *) false ;; esac; then
-    COMPREPLY=( $(compgen -W "$(free-llm __complete providers 2>/dev/null)" -- "$cur") )
+    COMPREPLY=( $(compgen -W "$(aimonster __complete providers 2>/dev/null)" -- "$cur") )
     return
   fi
   case "$cmd" in
@@ -80,7 +80,7 @@ ${cases}
   [ "$COMP_CWORD" -gt 2 ] && opts=$(printf '%s\\n' $opts | grep -- '^-')
   COMPREPLY=( $(compgen -W "$opts" -- "$cur") )
 }
-complete -o default -F _free_llm free-llm
+complete -o default -F _aimonster aimonster
 `;
 }
 
@@ -90,20 +90,20 @@ function zsh() {
     .filter(([, c]) => c.subs || c.flags)
     .map(([name, c]) => `        ${name}) subs=(${words((c.subs || []).map(shQuote))}); flags=(${words((c.flags || []).map(shQuote))}) ;;`)
     .join('\n');
-  return `#compdef free-llm
-# free-llm zsh completion. Add to ~/.zshrc (after compinit):  source <(free-llm completion zsh)
-_free_llm() {
+  return `#compdef aimonster
+# aimonster zsh completion. Add to ~/.zshrc (after compinit):  source <(aimonster completion zsh)
+_aimonster() {
   local -a commands subs flags
   commands=(
 ${cmds}
   )
   if (( CURRENT == 2 )); then
-    _describe -t commands 'free-llm command' commands
+    _describe -t commands 'aimonster command' commands
     compadd -- ${words(GLOBAL_FLAGS)}
     return
   fi
   if (( CURRENT == 4 )) && [[ $words[2] == key(s|) && $words[3] == (${PROVIDER_SUBS.join('|')}) ]]; then
-    compadd -- \${(f)"$(free-llm __complete providers 2>/dev/null)"}
+    compadd -- \${(f)"$(aimonster __complete providers 2>/dev/null)"}
     return
   fi
   case $words[2] in
@@ -112,20 +112,20 @@ ${cases}
   if (( CURRENT == 3 )) && (( \${#subs} )); then compadd -- $subs; fi
   (( \${#flags} )) && compadd -- $flags
 }
-if (( $+functions[compdef] )); then compdef _free_llm free-llm; fi
+if (( $+functions[compdef] )); then compdef _aimonster aimonster; fi
 `;
 }
 
 function fish() {
-  const lines = ['# free-llm fish completion. Add to ~/.config/fish/config.fish:  free-llm completion fish | source', 'complete -c free-llm -f'];
+  const lines = ['# aimonster fish completion. Add to ~/.config/fish/config.fish:  aimonster completion fish | source', 'complete -c aimonster -f'];
   for (const [name, c] of Object.entries(COMMANDS)) {
-    lines.push(`complete -c free-llm -n '__fish_use_subcommand' -a ${name} -d ${shQuote(c.about)}`);
-    if (c.subs) lines.push(`complete -c free-llm -n '__fish_seen_subcommand_from ${name}; and test (count (commandline -opc)) -eq 2' -a ${shQuote(words(c.subs))}`);
-    for (const f of c.flags || []) lines.push(`complete -c free-llm -n '__fish_seen_subcommand_from ${name}' -l ${f.slice(2)}`);
+    lines.push(`complete -c aimonster -n '__fish_use_subcommand' -a ${name} -d ${shQuote(c.about)}`);
+    if (c.subs) lines.push(`complete -c aimonster -n '__fish_seen_subcommand_from ${name}; and test (count (commandline -opc)) -eq 2' -a ${shQuote(words(c.subs))}`);
+    for (const f of c.flags || []) lines.push(`complete -c aimonster -n '__fish_seen_subcommand_from ${name}' -l ${f.slice(2)}`);
   }
-  lines.push(`complete -c free-llm -n '__fish_seen_subcommand_from keys key; and __fish_seen_subcommand_from ${PROVIDER_SUBS.join(' ')}; and test (count (commandline -opc)) -eq 3' -a '(free-llm __complete providers 2>/dev/null)'`);
-  lines.push("complete -c free-llm -n '__fish_use_subcommand' -l help -d 'show help'");
-  lines.push("complete -c free-llm -n '__fish_use_subcommand' -l version -d 'print the version'");
+  lines.push(`complete -c aimonster -n '__fish_seen_subcommand_from keys key; and __fish_seen_subcommand_from ${PROVIDER_SUBS.join(' ')}; and test (count (commandline -opc)) -eq 3' -a '(aimonster __complete providers 2>/dev/null)'`);
+  lines.push("complete -c aimonster -n '__fish_use_subcommand' -l help -d 'show help'");
+  lines.push("complete -c aimonster -n '__fish_use_subcommand' -l version -d 'print the version'");
   return lines.join('\n') + '\n';
 }
 

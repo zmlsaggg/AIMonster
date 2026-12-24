@@ -1,4 +1,5 @@
 // End-to-end tests: real router HTTP server against a mock provider.
+import http from 'node:http';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { startMock } from './mock-provider.js';
 
-const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'free-llm-test-'));
+const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'aimonster-test-'));
 process.env.FREE_LLM_HOME = HOME;
 process.env.FREE_LLM_NO_ENV_IMPORT = '1';
 process.env.FREE_LLM_NO_SUPPLEMENTAL = '1';
@@ -256,7 +257,7 @@ test('embeddings route to embedding models only', async () => {
 
 test('MCP: initialize, tools/list, tools/call', async () => {
   const init = await post('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } });
-  assert.equal(init.json.result.serverInfo.name, 'free-llm-router');
+  assert.equal(init.json.result.serverInfo.name, 'aimonster');
   const list = await post('/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list' });
   assert.ok(list.json.result.tools.some((t) => t.name === 'ask_free_model'));
   const call = await post('/mcp', { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'ask_free_model', arguments: { prompt: 'hi' } } });
@@ -303,6 +304,25 @@ test('dashboard is served without CORS and embeds the key only for local request
   assert.ok(!html.includes('Free-LLM Router'));
   const cross = await fetch(base + '/', { headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' } }).then((x) => x.text());
   assert.ok(!cross.includes(KEY));
+  // A link on the website opens the dashboard ready to use; a script of another site still gets nothing.
+  const site = (headers) => new Promise((ok, no) => http.get(base + '/', { headers: { 'sec-fetch-site': 'cross-site', ...headers } }, async (res) => { let t = ''; for await (const c of res) t += c; ok(t); }).on('error', no)); // fetch() sets sec-fetch-mode itself
+  assert.ok((await site({ 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' })).includes(KEY));
+  assert.ok(!(await site({ 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'iframe' })).includes(KEY));
+  assert.ok(!(await site({ 'sec-fetch-mode': 'no-cors', 'sec-fetch-dest': 'script' })).includes(KEY));
+});
+
+test('full provider keys are given only to the dashboard page itself', async () => {
+  const ask = (headers) => post('/admin/api/keys/export', { providers: ['alpha', 'nope'] }, headers);
+  assert.equal((await ask({})).status, 403);
+  assert.equal((await ask({ origin: 'https://zmlsaggg.github.io', 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await ask({ origin: base, 'sec-fetch-site': 'same-site' })).status, 403);
+  assert.equal((await ask({ origin: base, 'sec-fetch-site': 'same-origin', authorization: 'Bearer wrong' })).status, 401);
+  assert.equal((await ask({ origin: 'null', 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await ask({ 'sec-fetch-site': 'same-origin' })).status, 200);
+  assert.equal((await ask({ origin: 'null', 'sec-fetch-site': 'same-origin' })).status, 200, 'what a browser sends for the dashboard');
+  const r = await ask({ origin: base, 'sec-fetch-site': 'same-origin' });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(Object.keys(r.json.keys), ['alpha']);
 });
 
 test('Free Monster brand assets are served only from the fixed allowlist', async () => {
@@ -330,12 +350,12 @@ test('agent setup writes and removes Claude Code / Codex config', async () => {
   fs.writeFileSync(codexFile, 'model = "o3"\n\n[profiles.mine]\nmodel = "gpt-5"\n');
   AGENTS.codex.apply(cfg, { makeDefault: true });
   let t = fs.readFileSync(codexFile, 'utf8');
-  assert.match(t, /\[model_providers\.free-llm\]/);
+  assert.match(t, /\[model_providers\.aimonster\]/);
   assert.match(t, /\[profiles\.mine\]\nmodel = "gpt-5"/); // user's own profile untouched
-  assert.ok(t.indexOf('model_provider = "free-llm"') < t.indexOf('['));
+  assert.ok(t.indexOf('model_provider = "aimonster"') < t.indexOf('['));
   AGENTS.codex.apply(cfg, { remove: true });
   t = fs.readFileSync(codexFile, 'utf8');
-  assert.ok(!t.includes('free-llm'));
+  assert.ok(!t.includes('aimonster'));
   AGENTS.claude.apply(cfg, {});
   const j = JSON.parse(fs.readFileSync(AGENTS.claude.file(), 'utf8'));
   assert.equal(j.env.ANTHROPIC_AUTH_TOKEN, cfg.api_key);
@@ -358,7 +378,7 @@ test('a key is locked to its provider domain and never sent elsewhere', async ()
 test('cli: a key the provider refuses is not kept, an unknown provider gets a clear error', async () => {
   const { spawn } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
-  const bin = fileURLToPath(new URL('../bin/free-llm.js', import.meta.url));
+  const bin = fileURLToPath(new URL('../bin/aimonster.js', import.meta.url));
   // async on purpose: the mock provider lives in this process, a sync spawn would freeze it
   const run = (...args) => new Promise((resolve) => {
     const child = spawn(process.execPath, [bin, ...args], { env: { ...process.env, FREE_LLM_HOME: HOME, HOME, FREE_LLM_NO_ENV_IMPORT: '1', NO_COLOR: '1' } });
@@ -379,13 +399,13 @@ test('cli: a key the provider refuses is not kept, an unknown provider gets a cl
   assert.match(unknown.stdout, /Unknown provider "no-such-provider"/);
 
   const service = await run('service');
-  assert.match(service.stdout, /Usage: free-llm service install/);
+  assert.match(service.stdout, /Usage: aimonster service install/);
 });
 
 test('cli: --json prints only JSON for status, models and providers', async () => {
   const { spawn } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
-  const bin = fileURLToPath(new URL('../bin/free-llm.js', import.meta.url));
+  const bin = fileURLToPath(new URL('../bin/aimonster.js', import.meta.url));
   const run = (args, env = {}) => new Promise((resolve) => {
     const child = spawn(process.execPath, [bin, ...args], { env: { ...process.env, FREE_LLM_HOME: HOME, HOME, FREE_LLM_NO_ENV_IMPORT: '1', NO_COLOR: '1', ...env } });
     let stdout = '';
@@ -432,7 +452,7 @@ test('ssh tunnel hint: shown over SSH on localhost only, with the right port and
 test('cli: doctor and status show the ssh tunnel hint over SSH on localhost only', async () => {
   const { spawn } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
-  const bin = fileURLToPath(new URL('../bin/free-llm.js', import.meta.url));
+  const bin = fileURLToPath(new URL('../bin/aimonster.js', import.meta.url));
   const port = server.address().port;
   const user = os.userInfo().username;
   const sshEnv = { SSH_CONNECTION: '192.168.1.20 51022 192.168.1.171 22', SSH_CLIENT: '' };
@@ -494,7 +514,7 @@ test('dashboard translations are listed in the page and served from /i18n/', asy
   assert.equal((await fr.json())['Overview'], "Vue d'ensemble");
   assert.equal((await fetch(base + '/i18n/..%2Fdashboard.json')).status === 200, false);
   assert.equal((await fetch(base + '/i18n/xx.json')).status, 404);
-  assert.ok(html.includes('free-llm start --host 0.0.0.0'));
+  assert.ok(html.includes('aimonster start --host 0.0.0.0'));
 });
 
 // ---------- 1.4.0: chains, ready models, trimming, retired models, proxies, usage ----------
@@ -577,7 +597,7 @@ test('long tool outputs are trimmed before reaching the provider, and the saving
   const sent = mock.calls.at(-1).body.messages;
   const tool = sent.find((m) => m.role === 'tool');
   assert.ok(tool.content.length < 30 * 1024, `tool output sent: ${tool.content.length} bytes`);
-  assert.match(tool.content, /trimmed by Free-LLM Router/);
+  assert.match(tool.content, /trimmed by AI Monster/);
   assert.match(tool.content, /FINAL: 3 failed$/);
   assert.doesNotMatch(tool.content, /\u001b\[/);
   assert.equal(sent.at(-1).content, 'U'.repeat(60000), 'the user message is never trimmed');
@@ -655,11 +675,11 @@ test('setup crush writes and removes its provider block', async () => {
   fs.writeFileSync(file, JSON.stringify({ providers: { mine: { type: 'openai' } }, options: { debug: true } }));
   AGENTS.crush.apply(cfg, {});
   let j = JSON.parse(fs.readFileSync(file, 'utf8'));
-  assert.equal(j.providers['free-llm'].api_key, cfg.api_key);
+  assert.equal(j.providers['aimonster'].api_key, cfg.api_key);
   assert.equal(j.providers.mine.type, 'openai');
   AGENTS.crush.apply(cfg, { remove: true });
   j = JSON.parse(fs.readFileSync(file, 'utf8'));
-  assert.equal(j.providers['free-llm'], undefined);
+  assert.equal(j.providers['aimonster'], undefined);
   assert.equal(j.options.debug, true);
   const ids = snippets(cfg).map((x) => x.id);
   for (const id of ['cline', 'roo', 'kilo', 'continue', 'goose', 'crush', 'gemini', 'zed', 'openwebui', 'librechat']) assert.ok(ids.includes(id), id);
@@ -668,7 +688,7 @@ test('setup crush writes and removes its provider block', async () => {
 test('cli: chain add/list/rm, models --ready, usage --json', async () => {
   const { spawn } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
-  const bin = fileURLToPath(new URL('../bin/free-llm.js', import.meta.url));
+  const bin = fileURLToPath(new URL('../bin/aimonster.js', import.meta.url));
   const run = (args, env = {}) => new Promise((resolve) => {
     const child = spawn(process.execPath, [bin, ...args], { env: { ...process.env, FREE_LLM_HOME: HOME, HOME, FREE_LLM_NO_ENV_IMPORT: '1', NO_COLOR: '1', ...env } });
     let stdout = '';

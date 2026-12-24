@@ -1,6 +1,6 @@
 <div align="center">
 
-# AI Monster Router
+# AI Monster
 
 **All the free AI APIs behind one address. If one is busy, the next one answers — instantly.**
 
@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/inst
 
 Dozens of companies give away AI for free: Google, Groq, NVIDIA, Cloudflare, Cohere… But each free plan is **small** (a few requests per minute, a daily cap) and each one has its **own key, own address, own rules**. When a free plan runs out in the middle of your work, your tool just stops.
 
-**AI Monster Router puts them all behind one address.** Your app talks to the router as if it were OpenAI or Anthropic. For every request, the router:
+**AI Monster puts them all behind one address.** Your app talks to the router as if it were OpenAI or Anthropic. For every request, the router:
 
 1. picks the best free model that is **up right now** (quality, speed, quota left);
 2. if that provider is slow, down or out of quota, **switches to the next one instantly** — your app never sees the error;
@@ -38,7 +38,7 @@ Dozens of companies give away AI for free: Google, Groq, NVIDIA, Cloudflare, Coh
  Claude Code / Codex / Cursor / your app
                   │   one address, one key
                   ▼
-        🟢 AI Monster Router  (on your computer)
+        🟢 AI Monster  (on your computer)
      ┌──────┬──────┬───────┬──────────┬─────────┐
      ▼      ▼      ▼       ▼          ▼         ▼
   Gemini  Groq  OpenRouter  NVIDIA  Cohere  …60+ more
@@ -53,7 +53,7 @@ Dozens of companies give away AI for free: Google, Groq, NVIDIA, Cloudflare, Coh
 - 🆓 **Free, for real.** Open source (MIT). No premium tier, no account, no telemetry.
 - 📡 **Always up to date — the same day, for everyone.** The list of free providers and models comes live from [free-llm.com](https://free-llm.com), checked by hand against official sources and refreshed automatically every few hours. New free model this morning → in your router this afternoon. No paywall, no 30-day delay.
 - 🚀 **Running in a minute.** One command installs it, a guided setup shows where to get the best free keys (most need no credit card), tests each one, and connects your tools. 2–3 keys already give you dozens of strong models.
-- 🔌 **One command per tool.** `free-llm setup claude` — Claude Code now runs on free models. Same for Codex, OpenCode, Aider; ready-made recipes for Cursor, Cline, Roo, Kilo, Continue, Zed, JetBrains, Open WebUI, LibreChat…
+- 🔌 **One command per tool.** `aimonster setup claude` — Claude Code now runs on free models. Same for Codex, OpenCode, Aider; ready-made recipes for Cursor, Cline, Roo, Kilo, Continue, Zed, JetBrains, Open WebUI, LibreChat…
 - 🔒 **100% local and private.** Your keys stay on your computer, encrypted, and each one is only ever sent to its own provider — [details below](#-is-it-safe-yes--100-local-and-private).
 - 🪶 **Tiny.** Zero dependencies, a download under 300 KB, Node 18+ (the installer brings a private copy when you have none). No Docker required (but supported).
 
@@ -65,12 +65,12 @@ The router asks for your API keys, so here is exactly what happens to them:
 
 | | |
 |:---|:---|
-| 🏠 **Runs on your computer** | It's a small program on your own machine (listening on `localhost` only, by default). There is no Free-LLM server in the middle. |
-| 🔐 **Keys stored only on your computer** | In `~/.free-llm/config.json`, encrypted with AES-256-GCM. Never uploaded anywhere — not to free-llm.com, not to any cloud. No account to create. |
+| 🏠 **Runs on your computer** | It's a small program on your own machine (listening on `localhost` only, by default). There is no AI Monster server in the middle. |
+| 🔐 **Keys stored only on your computer** | In `~/.aimonster/config.json`, encrypted with AES-256-GCM. Never uploaded anywhere — not to free-llm.com, not to any cloud. No account to create. |
 | 🎯 **Each key goes only to its own provider** | Your Groq key is only ever sent to `api.groq.com`, your Gemini key only to Google, and so on. Each key is **locked** to its provider's address the first time it's used: if that address ever changed, the router would refuse to send the key and warn you. |
-| 🙈 **No telemetry, no tracking** | Your prompts and answers go straight from your computer to the provider. The only other download is the public list of free models ([catalog.json](https://free-llm.com/catalog.json)) — that request carries no identifier, only the router version, the operating system family, the Node.js major version and how the router was installed, so a broken installer or release can be spotted (`FREE_LLM_UA=minimal` sends the version alone). The same file tells the router when a newer version is out. |
+| 🙈 **No telemetry, no tracking** | Your prompts and answers go straight from your computer to the provider. The only other download is the public list of free models ([catalog.json](https://free-llm.com/catalog.json)) — that request carries no identifier, only the router version, the operating system family, the Node.js major version and how the router was installed, so a broken installer or release can be spotted (`AIMONSTER_UA=minimal` sends the version alone). The same file tells the router when a newer version is out. |
 | 🔎 **Open source, MIT** | Every line is here. Every network call is in [`src/upstream.js`](src/upstream.js) (providers) and [`src/catalog.js`](src/catalog.js) (public catalog) — check them, or watch the traffic yourself. |
-| 🧹 **Easy to remove** | Delete a key from the dashboard or with `free-llm keys remove`. Uninstall = delete `~/.free-llm`. |
+| 🧹 **Easy to remove** | Delete a key from the dashboard or with `aimonster keys remove`. Uninstall = delete `~/.aimonster`. |
 
 > Tip: you can revoke any key at any time on the provider's website — the router simply moves on to your other free providers.
 
@@ -82,7 +82,7 @@ The router asks for your API keys, so here is exactly what happens to them:
 
 ```bash
 npx github:zmlsaggg/AIMonster          # try it now
-# or install the `free-llm` command permanently:
+# or install the `aimonster` command permanently:
 npm install -g github:zmlsaggg/AIMonster
 ```
 
@@ -96,33 +96,35 @@ curl -fsSL https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/inst
 irm https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.ps1 | iex
 
 # Docker
-docker build -t free-llm https://github.com/zmlsaggg/AIMonster.git
-docker run -d --name free-llm -p 4000:4000 -v free-llm:/data free-llm
-docker logs free-llm      # shows your router key
+docker build -t aimonster https://github.com/zmlsaggg/AIMonster.git
+docker run -d --name aimonster -p 4000:4000 -v aimonster:/data aimonster
+docker logs aimonster      # shows your router key
 ```
 </details>
 
 | Task | Command |
 |:---|:---|
-| Start (keep the terminal open), then open http://localhost:4000 | `free-llm` |
-| Start in the background at every login | `free-llm service install` |
-| Stop a router that runs in the background | `free-llm stop` |
+| Start (keep the terminal open), then open http://localhost:4000 | `aimonster` |
+| Start in the background at every login | `aimonster service install` |
+| Stop a router that runs in the background | `aimonster stop` |
 | Update | run the install line again; keys and settings are kept |
 | Start from a copy of this repository | `npm run local-app` |
-| Find out what is wrong | `free-llm doctor` |
+| Find out what is wrong | `aimonster doctor` |
 
-**Use it from the website:** copy the router key from the dashboard, open [Settings → Local server](https://zmlsaggg.github.io/AIMonster/#settings), paste it and press **Check and connect**. Allow local network access if the browser asks.
+**Use it from the website:** open [Settings → Local server](https://zmlsaggg.github.io/AIMonster/#settings), press **Connect**, then **Allow** in the window of your local server. There is no key to copy. To connect by hand, the router key is in the dashboard under *Connect tools* (`http://localhost:4000/#connect`). If the browser asks for access to the local network, allow it.
+
+**Connect your accounts:** *Connections*, on the website or in the dashboard, signs you in to ChatGPT, GitHub, Vercel, Google Drive and Yandex Disk on the page of the service. The tokens stay encrypted in `~/.aimonster`; every change in an account is confirmed by you first. ChatGPT models are called `chatgpt/<model>` and use your plan; `auto` never does. For GitHub and Vercel the router downloads the official command-line app (checksum verified) and signs in through it. Google and Yandex only accept registered apps: until this project has its own registration in `router/oauth-apps.json`, the page asks once for your client ID. Anthropic does not allow other apps to use a Claude subscription; use `aimonster setup claude` for the other direction.
 
 ### 2 · Add a few free keys (1 minute each)
 
 The guided setup suggests the best providers and opens the right page. Or later:
 
 ```bash
-free-llm providers                      # best free providers, with sign-up links
-free-llm keys add groq gsk_xxx          # paste a key — tested immediately
+aimonster providers                      # best free providers, with sign-up links
+aimonster keys add groq gsk_xxx          # paste a key — tested immediately
 ```
 
-…or simply open the dashboard at **http://localhost:4000** → *Free keys* → paste. The switch next to each provider turns it on or off; several can be on at once.
+…or simply open the dashboard at **http://localhost:4000** → *Providers* → paste. The switch next to each provider turns it on or off; several can be on at once.
 
 | Good first picks | Sign-up | Why |
 |:---|:---|:---|
@@ -136,17 +138,17 @@ The more keys you add, the more capacity and the fewer interruptions. Several ke
 ### 3 · Connect your tools
 
 ```bash
-free-llm setup claude      # Claude Code   (Opus → auto:smart, Sonnet → auto:coding, Haiku → auto:fast)
-free-llm setup codex       # Codex CLI     → then: codex --profile free-llm
-free-llm setup opencode    # OpenCode
-free-llm setup aider       # Aider
-free-llm setup crush       # Crush
-free-llm launch qwen       # Qwen Code, Goose, Crush: started with the right settings
-free-llm connect           # copy-paste recipes for everything else
-free-llm connect roo       # one tool: cline, roo, kilo, continue, zed, goose, crush, gemini, openwebui, librechat…
+aimonster setup claude      # Claude Code   (Opus → auto:smart, Sonnet → auto:coding, Haiku → auto:fast)
+aimonster setup codex       # Codex CLI     → then: codex --profile aimonster
+aimonster setup opencode    # OpenCode
+aimonster setup aider       # Aider
+aimonster setup crush       # Crush
+aimonster launch qwen       # Qwen Code, Goose, Crush: started with the right settings
+aimonster connect           # copy-paste recipes for everything else
+aimonster connect roo       # one tool: cline, roo, kilo, continue, zed, goose, crush, gemini, openwebui, librechat…
 ```
 
-Every change is backed up first (`~/.free-llm/backups`) and undone with `--remove`.
+Every change is backed up first (`~/.aimonster/backups`) and undone with `--remove`.
 
 Anything else that speaks the OpenAI API:
 
@@ -158,7 +160,7 @@ Anything else that speaks the OpenAI API:
 
 ```python
 from openai import OpenAI
-client = OpenAI(base_url="http://localhost:4000/v1", api_key="fllm-…")
+client = OpenAI(base_url="http://localhost:4000/v1", api_key="aim-…")
 print(client.chat.completions.create(model="auto", messages=[{"role": "user", "content": "Hi!"}]).choices[0].message.content)
 ```
 
@@ -184,7 +186,7 @@ Send one of these as the **model name**:
 | `groq-cloud/openai/gpt-oss-120b` | this provider + model first (falls back to `auto`) |
 | `chain:mycode` | **your own fallback chain**: these models in exactly this order (see below) |
 
-A specific model or `provider/model` is a **preference, not a guarantee**: if it is rate-limited, down or fails before any text is sent, the router answers with another free model so your app keeps working. The dashboard’s *Recent requests* table shows which model actually answered (“Answered by”). To get an error instead of a substitute, turn off *“If the exact model asked for is unavailable, use another free model”* in Settings (`"fallback_to_auto": false` in `~/.free-llm/config.json`). As with any streaming API, check the final event (`response.completed` or `response.failed`), not only the HTTP 200 that opens the stream.
+A specific model or `provider/model` is a **preference, not a guarantee**: if it is rate-limited, down or fails before any text is sent, the router answers with another free model so your app keeps working. The dashboard’s *Recent requests* table shows which model actually answered (“Answered by”). To get an error instead of a substitute, turn off *“If the exact model asked for is unavailable, use another free model”* in Settings (`"fallback_to_auto": false` in `~/.aimonster/config.json`). As with any streaming API, check the final event (`response.completed` or `response.failed`), not only the HTTP 200 that opens the stream.
 
 Unknown names (`claude-sonnet-4-5`, `gpt-5-codex`…) are mapped to a sensible profile, so tools work out of the box. You can change the mapping in Settings.
 
@@ -193,12 +195,12 @@ Unknown names (`claude-sonnet-4-5`, `gpt-5-codex`…) are mapped to a sensible p
 Prefer to decide the order yourself? Name a chain and use it as the model:
 
 ```bash
-free-llm chain add mycode groq-cloud/openai/gpt-oss-120b cerebras/qwen-3-coder-480b openrouter/qwen/qwen3-coder:free
-free-llm chain list          # each model with its status right now (ready, busy, no key, retired…)
-free-llm chain rm mycode
+aimonster chain add mycode groq-cloud/openai/gpt-oss-120b cerebras/qwen-3-coder-480b openrouter/qwen/qwen3-coder:free
+aimonster chain list          # each model with its status right now (ready, busy, no key, retired…)
+aimonster chain rm mycode
 ```
 
-Then send `chain:mycode` as the model name (or `auto:mycode`, as long as no built-in profile has that name: `auto:coding` stays the built-in one). The router tries the models strictly in that order, then, when all of them are busy, falls back to normal routing. Add `--no-fallback` to get an error instead (or `"chain_fallback": false` for every chain). Chains can also be edited in the dashboard (*Settings → Fallback chains*) or in `~/.free-llm/config.json`:
+Then send `chain:mycode` as the model name (or `auto:mycode`, as long as no built-in profile has that name: `auto:coding` stays the built-in one). The router tries the models strictly in that order, then, when all of them are busy, falls back to normal routing. Add `--no-fallback` to get an error instead (or `"chain_fallback": false` for every chain). Chains can also be edited in the dashboard (*Settings → Fallback chains*) or in `~/.aimonster/config.json`:
 
 ```json
 "chains": {
@@ -239,8 +241,8 @@ Then send `chain:mycode` as the model name (or `auto:mycode`, as long as no buil
 
 **Saves your free context**
 
-- Coding agents send whole build logs and test runs back as tool results. Outputs above 24 KB keep their first and last 8 KB with a clear `[… N lines trimmed by AI Monster Router …]` marker (twice as much room for the latest turn), ANSI colour codes are removed and repeated lines collapsed. Only tool results are touched, never what you typed. Saved bytes appear in *Activity*. Turn it off or change the limit in Settings (`"trim_tool_outputs": { "enabled": false }`).
-- `free-llm usage` and the dashboard show tokens and requests per provider and model per day, and today's use and pace against each free tier's published daily limit.
+- Coding agents send whole build logs and test runs back as tool results. Outputs above 24 KB keep their first and last 8 KB with a clear `[… N lines trimmed by AI Monster …]` marker (twice as much room for the latest turn), ANSI colour codes are removed and repeated lines collapsed. Only tool results are touched, never what you typed. Saved bytes appear in *Activity*. Turn it off or change the limit in Settings (`"trim_tool_outputs": { "enabled": false }`).
+- `aimonster usage` and the dashboard show tokens and requests per provider and model per day, and today's use and pace against each free tier's published daily limit.
 
 **Compatibility fixes you don't have to think about**
 
@@ -252,23 +254,23 @@ Then send `chain:mycode` as the model name (or `auto:mycode`, as long as no buil
 
 **Dashboard** at `http://localhost:4000` — add and test keys, see which models are ready, chat playground, live activity with every switch the router made, copy-paste recipes for each tool, settings. Available in English, French, Spanish, Chinese (simplified and traditional), Japanese and Korean ([add yours](public/i18n/README.md)).
 
-**Command line** — `free-llm help`:
+**Command line** — `aimonster help`:
 
 ```
-free-llm                     guided setup the first time, then start
-free-llm start --daemon      run in the background      free-llm stop
-free-llm service install     start automatically at login (systemd / launchd / Windows)
-free-llm status | doctor     health check and diagnostics
-free-llm chat "question"     ask from the terminal
-free-llm models | providers  what you can use, where to get more
-free-llm models --ready      only the models that can answer right now
-free-llm status --json       same as JSON, for scripts (also: models, providers, usage, chain list)
-free-llm chain add <name> <provider/model>…   your own fallback order → model chain:<name>
-free-llm usage [--days 7]    tokens per provider and model, today vs free daily limits
-free-llm proxy set socks5://127.0.0.1:1080 [--provider groq-cloud]   outgoing proxy
-free-llm update              refresh the catalog now
-free-llm upgrade             install the newest router version (keys and settings are kept)
-free-llm completion bash     tab completion (also zsh, fish): source <(free-llm completion bash)
+aimonster                     guided setup the first time, then start
+aimonster start --daemon      run in the background      aimonster stop
+aimonster service install     start automatically at login (systemd / launchd / Windows)
+aimonster status | doctor     health check and diagnostics
+aimonster chat "question"     ask from the terminal
+aimonster models | providers  what you can use, where to get more
+aimonster models --ready      only the models that can answer right now
+aimonster status --json       same as JSON, for scripts (also: models, providers, usage, chain list)
+aimonster chain add <name> <provider/model>…   your own fallback order → model chain:<name>
+aimonster usage [--days 7]    tokens per provider and model, today vs free daily limits
+aimonster proxy set socks5://127.0.0.1:1080 [--provider groq-cloud]   outgoing proxy
+aimonster update              refresh the catalog now
+aimonster upgrade             install the newest router version (keys and settings are kept)
+aimonster completion bash     tab completion (also zsh, fish): source <(aimonster completion bash)
 ```
 
 ---
@@ -277,27 +279,27 @@ free-llm completion bash     tab completion (also zsh, fish): source <(free-llm 
 
 **Is it really free?** Yes. The router is MIT-licensed and has no paid tier. The models are the providers' own free plans — the router doesn't resell anything and never sees your traffic.
 
-**Do I need keys?** For real work, yes: the router uses *your* free accounts. 2–3 free keys take about a minute each, most without a credit card, and `free-llm providers` shows where to get them. With no key at all, the router falls back to "guest mode" whenever the catalog lists a provider that answers without an account (a few models, tightly limited) — enough to see it work.
+**Do I need keys?** For real work, yes: the router uses *your* free accounts. 2–3 free keys take about a minute each, most without a credit card, and `aimonster providers` shows where to get them. With no key at all, the router falls back to "guest mode" whenever the catalog lists a provider that answers without an account (a few models, tightly limited) — enough to see it work.
 
 **Is it as good as Claude or GPT-5?** Free models are very good today (DeepSeek V4, Kimi K2, GLM-5, Qwen 3.x, Gemini Flash, gpt-oss…), but they are not the paid frontier models. For many tasks you won't notice; for the hardest ones, `auto:smart` and `auto:fusion` help.
 
-**Where do my keys go?** Into `~/.free-llm/config.json`, encrypted with a key stored next to it (`master.key`, or `FREE_LLM_MASTER_KEY`). Requests go directly from your computer to each provider.
+**Where do my keys go?** Into `~/.aimonster/config.json`, encrypted with a key stored next to it (`master.key`, or `AIMONSTER_MASTER_KEY`). Requests go directly from your computer to each provider.
 
 **What leaves my computer?** Your requests (to the provider that answers them) and one download of the public catalog every few hours (it says which router version, system family, Node.js major and install method asked, and nothing else). No telemetry, no account.
 
 **Installed it on a server or a machine you reach over SSH?** The dashboard only answers on that machine by default. Open a tunnel from your own computer, `ssh -L 4000:127.0.0.1:4000 you@server`, then browse to http://localhost:4000 (the router prints this command for you when it starts in an SSH session).
 
-**Can I share it on my network / a server?** `free-llm start --host 0.0.0.0` — every request then needs the router key, and the dashboard asks for it. Needed for Cursor, which calls custom endpoints from its own servers.
+**Can I share it on my network / a server?** `aimonster start --host 0.0.0.0` — every request then needs the router key, and the dashboard asks for it. Needed for Cursor, which calls custom endpoints from its own servers.
 
 **Terms of service?** Each provider's free plan has its own rules (personal use, rate limits, data use). The router only uses *your* keys at *your* request — read the terms of the providers you sign up for. Don't use it to dodge limits on a single account with fake identities.
 
-**Can it go through a proxy?** Yes, with no extra software: HTTP(S) proxies (CONNECT tunnels) and SOCKS5 (no auth or user/password, DNS resolved by the proxy). Set one for every provider (`free-llm proxy set http://proxy.local:3128`, `"proxy"` in the config, *Settings → Outgoing proxy*, or the `FREE_LLM_PROXY` environment variable), or per provider (`free-llm proxy set socks5://user:pass@host:1080 --provider groq-cloud`; `direct` makes one provider skip the proxy). The catalog download uses the global proxy too. Passwords are never shown back in the dashboard.
+**Can it go through a proxy?** Yes, with no extra software: HTTP(S) proxies (CONNECT tunnels) and SOCKS5 (no auth or user/password, DNS resolved by the proxy). Set one for every provider (`aimonster proxy set http://proxy.local:3128`, `"proxy"` in the config, *Settings → Outgoing proxy*, or the `AIMONSTER_PROXY` environment variable), or per provider (`aimonster proxy set socks5://user:pass@host:1080 --provider groq-cloud`; `direct` makes one provider skip the proxy). The catalog download uses the global proxy too. Passwords are never shown back in the dashboard.
 
 **Does the router change my prompts?** Only very long tool outputs (over 24 KB by default), which are shortened as described in *What's inside*; your own messages and the system prompt are sent as they are. Turn it off in Settings if you need byte-exact tool results.
 
-**How close am I to a provider's daily limit?** `free-llm usage` (or the *Activity* page) shows today's requests and tokens per provider against the daily limit published on free-llm.com, and the pace you are on. Those limits are estimates: providers count in their own way, and the router switches to another provider anyway when one runs out.
+**How close am I to a provider's daily limit?** `aimonster usage` (or the *Activity* page) shows today's requests and tokens per provider against the daily limit published on free-llm.com, and the pace you are on. Those limits are estimates: providers count in their own way, and the router switches to another provider anyway when one runs out.
 
-**A model I used is gone. Why?** When a free tier ends or a model stops being free, free-llm.com removes it from the catalog the same day, and the router stops sending requests to it. It appears as *retired* in the dashboard (and in `free-llm chain list` if one of your chains names it).
+**A model I used is gone. Why?** When a free tier ends or a model stops being free, free-llm.com removes it from the catalog the same day, and the router stops sending requests to it. It appears as *retired* in the dashboard (and in `aimonster chain list` if one of your chains names it).
 
 **"All free models failed" on long requests only?** The error lists what was tried and why the other models were not (`Not tried: …`: cooling down after a quota, no tool calling, too small for this request…). Free tiers often cap one request well below the model's context window (Groq's free plan: 8,000 tokens per minute, prompt plus `max_tokens`), so coding agents with big contexts depend on large-window models (Gemini, OpenRouter and Kilo free models…); when those are on cooldown, wait for their limits to reset, start a new or compacted conversation, or add another provider with a large window. *Clear cooldowns* in the dashboard forgets what was learned.
 
@@ -309,12 +311,12 @@ free-llm completion bash     tab completion (also zsh, fish): source <(free-llm 
 
 ```
 router/
-  bin/free-llm.js         CLI
+  bin/aimonster.js         CLI
   src/server.js           HTTP surfaces + admin API
   src/router.js           selection, failover, fusion, cache, logs
   src/upstream.js         provider calls, quirks, stream parsing, error classification
   src/adapters/           anthropic.js · responses.js · openai.js · ollama.js
-  src/state.js            health, cooldowns, learned limits, stats (~/.free-llm/state.json)
+  src/state.js            health, cooldowns, learned limits, stats (~/.aimonster/state.json)
   src/catalog.js          live catalog + quality priors
   src/setup.js            agent configuration
   src/trim.js             tool-output trimming
@@ -326,7 +328,7 @@ router/
   test/                   npm test (router, features, filters, completion and i18n tests)
 ```
 
-Environment: `FREE_LLM_HOME`, `FREE_LLM_PORT`, `FREE_LLM_HOST`, `FREE_LLM_API_KEY`, `FREE_LLM_MASTER_KEY`, `FREE_LLM_PROXY`. Keys can also come from `GROQ_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `OPENROUTER_API_KEY`… or `FREE_LLM_KEY_<PROVIDER_SLUG>`.
+Environment: `AIMONSTER_HOME`, `AIMONSTER_PORT`, `AIMONSTER_HOST`, `AIMONSTER_API_KEY`, `AIMONSTER_MASTER_KEY`, `AIMONSTER_PROXY`. Keys can also come from `GROQ_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `OPENROUTER_API_KEY`… or `AIMONSTER_KEY_<PROVIDER_SLUG>`.
 
 The catalog format is public: [free-llm.com/catalog.json](https://free-llm.com/catalog.json). Found a new free provider or a wrong limit? [Submit it on free-llm.com](https://free-llm.com/submit) — once checked, it reaches every router the same day.
 
@@ -351,4 +353,4 @@ The router is small (plain Node.js, no dependencies, no build step) and easy to 
 </table>
 <!--ROUTERCONTRIB:END-->
 
-See [CONTRIBUTING.md](../CONTRIBUTING.md#5-improve-free-llm-router) for the details.
+See [CONTRIBUTING.md](../CONTRIBUTING.md#5-improve-aimonster) for the details.

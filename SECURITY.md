@@ -3,7 +3,7 @@
 ## Supported versions
 
 Security fixes are released for the latest version of **Free-LLM Router** only.
-Run the installer again (or `npm install -g github:nejib1/Free-LLM`) to update;
+Run the installer again (or `npm install -g github:zmlsaggg/AIMonster`) to update;
 your keys and settings are kept.
 
 | Version | Supported |

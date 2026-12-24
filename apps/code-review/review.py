@@ -4,7 +4,7 @@ Usage:  python review.py                 # staged + unstaged changes vs HEAD
         python review.py main            # current branch vs main
         git diff | python review.py -    # any diff on stdin
         python review.py main --fail-on high   # exit 1 if a high-severity finding (CI)
-Env:    FREE_LLM_BASE_URL, FREE_LLM_API_KEY, FREE_LLM_MODEL (auto:coding recommended)
+Env:    AIMONSTER_BASE_URL, AIMONSTER_API_KEY, AIMONSTER_MODEL (auto:coding recommended)
 """
 import argparse
 import json
@@ -16,10 +16,10 @@ import sys
 from openai import OpenAI
 
 client = OpenAI(
-    base_url=os.environ.get("FREE_LLM_BASE_URL", "http://localhost:4000/v1"),
-    api_key=os.environ.get("FREE_LLM_API_KEY", "missing-key"),
+    base_url=os.environ.get("AIMONSTER_BASE_URL", "http://localhost:4000/v1"),
+    api_key=os.environ.get("AIMONSTER_API_KEY", "missing-key"),
 )
-MODEL = os.environ.get("FREE_LLM_MODEL", "auto:coding")
+MODEL = os.environ.get("AIMONSTER_MODEL", "auto:coding")
 MAX_DIFF_CHARS = 60_000
 RANK = {"low": 1, "medium": 2, "high": 3}
 

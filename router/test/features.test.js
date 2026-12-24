@@ -10,7 +10,7 @@ import http from 'node:http';
 import https from 'node:https';
 import { startHttpProxy, startSocks5, TEST_KEY, TEST_CERT } from './proxies.js';
 
-process.env.FREE_LLM_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'free-llm-feat-'));
+process.env.FREE_LLM_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'aimonster-feat-'));
 process.env.FREE_LLM_NO_ENV_IMPORT = '1';
 process.env.FREE_LLM_NO_SUPPLEMENTAL = '1';
 
@@ -32,7 +32,7 @@ test('trim: repeated identical lines are collapsed', () => {
   const s = ['start', ...Array(50).fill('warning: deprecated'), 'end'].join('\n');
   const r = collapseRepeats(s, 3);
   assert.equal(r.split('\n').length, 4);
-  assert.match(r, /warning: deprecated\n\[… previous line repeated 49 more times, collapsed by Free-LLM Router …\]\nend/);
+  assert.match(r, /warning: deprecated\n\[… previous line repeated 49 more times, collapsed by AI Monster …\]\nend/);
   assert.equal(collapseRepeats('a\na\nb', 3), 'a\na\nb', 'two repeats are kept');
 });
 
@@ -42,7 +42,7 @@ test('trim: a long output keeps its head and tail with a clear marker', () => {
   assert.ok(Buffer.byteLength(r) < 10 * 1024, `trimmed size ${Buffer.byteLength(r)}`);
   assert.ok(r.startsWith('line 0 '));
   assert.ok(r.endsWith('line 4999 ' + 'x'.repeat(20)));
-  assert.match(r, /\[… \d+ lines \(\d+ KB\) trimmed by Free-LLM Router to save context …\]/);
+  assert.match(r, /\[… \d+ lines \(\d+ KB\) trimmed by AI Monster to save context …\]/);
   const short = 'just a short output';
   assert.equal(trimText(short), short);
 });
@@ -70,7 +70,7 @@ test('trim: only tool results change, never the user text, and the input is not 
   assert.equal(r.messages[0].content, big);
   assert.equal(r.messages[1].content, big);
   assert.equal(r.messages[6].content, big, 'last user message never touched');
-  assert.match(r.messages[3].content, /trimmed by Free-LLM Router/);
+  assert.match(r.messages[3].content, /trimmed by AI Monster/);
   // the latest turn (after the last assistant message) gets twice the room
   assert.ok(Buffer.byteLength(r.messages[5].content[0].text) > Buffer.byteLength(r.messages[3].content));
   assert.equal(r.messages[3].tool_call_id, 'c1');
@@ -316,7 +316,7 @@ test('catalog refresh: simultaneous and repeated calls make one request', async 
   for (let i = 0; i < 20; i++) await refreshCatalog(cfg);
   assert.equal(hits, 1, 'automatic refreshes are at least a minute apart');
   await refreshCatalog(cfg, { manual: true });
-  assert.equal(hits, 2, 'free-llm update and the dashboard button still fetch');
+  assert.equal(hits, 2, 'aimonster update and the dashboard button still fetch');
   assert.equal(catalogStatus().last_error, null);
   assert.equal(catalogStatus().models, 1);
 });
@@ -333,9 +333,9 @@ test('compareVersions orders releases', async () => {
 test('the catalog User-Agent says version, system, Node major and install method, nothing else', async () => {
   const { catalogUserAgent, VERSION } = await import('../src/util.js');
   const ua = catalogUserAgent('installer', {});
-  assert.match(ua, new RegExp(`^free-llm-router/${VERSION.replace(/\./g, '\\.')} \\(${process.platform}; node \\d+; installer; \\+https://free-llm\\.com/router\\)$`));
+  assert.match(ua, new RegExp(`^aimonster/${VERSION.replace(/\./g, '\\.')} \\(${process.platform}; node \\d+; installer; \\+https://github\\.com/zmlsaggg/AIMonster\\)$`));
   assert.match(catalogUserAgent('../../etc', {}), /; other; /);
-  assert.equal(catalogUserAgent('npm', { FREE_LLM_UA: 'minimal' }), `free-llm-router/${VERSION} (+https://free-llm.com/router)`);
+  assert.equal(catalogUserAgent('npm', { FREE_LLM_UA: 'minimal' }), `aimonster/${VERSION} (+https://github.com/zmlsaggg/AIMonster)`);
 });
 
 test('updateInfo: a newer release in the catalog is announced, junk is ignored', async () => {
@@ -349,7 +349,7 @@ test('updateInfo: a newer release in the catalog is announced, junk is ignored',
   assert.match(updateInfo({ latest: '99.0.0', notes_url: 'https://evil.example/x' }).notes_url, /^https:\/\/github\.com\/nejib1\/Free-LLM\//);
 });
 
-test('free-llm upgrade swaps the installed files and refuses other kinds of install', async () => {
+test('aimonster upgrade swaps the installed files and refuses other kinds of install', async () => {
   const fs = await import('node:fs');
   const os = await import('node:os');
   const path = await import('node:path');
@@ -358,8 +358,8 @@ test('free-llm upgrade swaps the installed files and refuses other kinds of inst
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-upg-'));
   const mk = (root, version) => {
     fs.mkdirSync(path.join(root, 'router', 'bin'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'free-llm', version }));
-    fs.writeFileSync(path.join(root, 'router', 'bin', 'free-llm.js'), `// ${version}\n`);
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'aimonster', version }));
+    fs.writeFileSync(path.join(root, 'router', 'bin', 'aimonster.js'), `// ${version}\n`);
   };
   const app = path.join(dir, 'home', 'app');
   mk(app, '1.0.0');
@@ -371,7 +371,7 @@ test('free-llm upgrade swaps the installed files and refuses other kinds of inst
   assert.equal(installMethod(app), 'installer');
   // a release archive, as npm pack makes it
   mk(path.join(dir, 'src', 'package'), '9.9.9');
-  const tgz = path.join(dir, 'free-llm.tgz');
+  const tgz = path.join(dir, 'aimonster.tgz');
   assert.equal(spawnSync('tar', ['-czf', tgz, '-C', path.join(dir, 'src'), 'package']).status, 0);
   r = await upgradeInstall({ url: tgz, root: app });
   assert.deepEqual(r, { ok: true, version: '9.9.9' });
@@ -455,7 +455,7 @@ test('start replaces an older router that still answers on the port', async (t) 
   t.after(() => { for (const c of children) c.kill('SIGKILL'); fs.rmSync(home, { recursive: true, force: true }); });
   assert.equal((await until(Boolean)).version, '1.6.2');
   fs.writeFileSync(path.join(home, 'router.pid'), String(old.pid));
-  const start = () => { const c = spawn(process.execPath, [path.resolve('router/bin/free-llm.js'), 'start', '--host', '127.0.0.1', '--port', String(port)], { env: { ...process.env, FREE_LLM_HOME: home } }); children.push(c); c.log = ''; c.stdout.on('data', (d) => { c.log += d; }); return c; };
+  const start = () => { const c = spawn(process.execPath, [path.resolve('router/bin/aimonster.js'), 'start', '--host', '127.0.0.1', '--port', String(port)], { env: { ...process.env, FREE_LLM_HOME: home } }); children.push(c); c.log = ''; c.stdout.on('data', (d) => { c.log += d; }); return c; };
   const first = start();
   const now = await until((h) => h?.version === VERSION);
   assert.equal(now?.version, VERSION, first.log);

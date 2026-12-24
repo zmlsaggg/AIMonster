@@ -310,7 +310,7 @@ export async function loadCatalog(cfg, { force = false } = {}) {
 /**
  * Fetch the live catalog. Calls made while a fetch is running share it, and
  * automatic calls within a minute of the last attempt reuse what is loaded;
- * `manual` (free-llm update, the dashboard button) skips only that minute.
+ * `manual` (aimonster update, the dashboard button) skips only that minute.
  */
 export function refreshCatalog(cfg, { manual = false } = {}) {
   if (inFlight) return inFlight;

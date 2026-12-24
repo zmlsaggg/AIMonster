@@ -8,7 +8,7 @@ import { sendJson, VERSION } from './util.js';
 const TOOLS = [
   {
     name: 'ask_free_model',
-    description: 'Ask a free LLM (routed by Free-LLM Router across many free providers) and get its answer. Useful for a second opinion, drafting, translation, summarising, or offloading simple tasks.',
+    description: 'Ask a free LLM (routed by AI Monster across many free providers) and get its answer. Useful for a second opinion, drafting, translation, summarising, or offloading simple tasks.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -47,7 +47,7 @@ async function callTool(cfg, name, args, ctx) {
     if (args.system) messages.push({ role: 'system', content: String(args.system) });
     messages.push({ role: 'user', content: String(args.prompt ?? '') });
     const r = await collect(runChat(cfg, { model: args.model || 'auto', messages, max_tokens: args.max_tokens }, { ...ctx, endpoint: 'mcp' }));
-    return `${r.text}\n\n— answered by ${r.meta?.provider}/${r.meta?.model} (free, via Free-LLM Router)`;
+    return `${r.text}\n\n— answered by ${r.meta?.provider}/${r.meta?.model} (free, via AI Monster)`;
   }
   if (name === 'second_opinion') {
     const content = args.context ? `${args.question}\n\n---\n${args.context}` : String(args.question ?? '');
@@ -78,7 +78,7 @@ export async function handleMcp(cfg, req, res, body, ctx) {
     if (id === undefined || id === null) continue; // notification
     try {
       if (method === 'initialize') {
-        reply({ protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'free-llm-router', title: 'Free-LLM Router', version: VERSION }, instructions: 'Free LLMs from many providers behind one router. Use ask_free_model for quick tasks and second_opinion to cross-check important answers.' });
+        reply({ protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'aimonster', title: 'AI Monster', version: VERSION }, instructions: 'Free LLMs from many providers behind one router. Use ask_free_model for quick tasks and second_opinion to cross-check important answers.' });
       } else if (method === 'ping') reply({});
       else if (method === 'tools/list') reply({ tools: TOOLS });
       else if (method === 'tools/call') {

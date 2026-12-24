@@ -8,16 +8,16 @@ import { fileURLToPath } from 'node:url';
 import { COMMANDS, completionScript, providerSlugs } from '../src/completion.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BIN = path.join(HERE, '..', 'bin', 'free-llm.js');
+const BIN = path.join(HERE, '..', 'bin', 'aimonster.js');
 const handled = [...fs.readFileSync(BIN, 'utf8').matchAll(/case '([a-z][\w-]*)':/g)].map((m) => m[1]);
 
 test('every subcommand of the CLI is in the completion list', () => {
   assert.ok(handled.length > 15);
-  for (const c of handled) assert.ok(COMMANDS[c], `"${c}" is handled by free-llm.js but missing from COMMANDS`);
+  for (const c of handled) assert.ok(COMMANDS[c], `"${c}" is handled by aimonster.js but missing from COMMANDS`);
 });
 
 for (const shell of ['bash', 'zsh', 'fish']) {
-  test(`free-llm completion ${shell} prints every subcommand`, () => {
+  test(`aimonster completion ${shell} prints every subcommand`, () => {
     const r = spawnSync(process.execPath, [BIN, 'completion', shell], { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, completionScript(shell));

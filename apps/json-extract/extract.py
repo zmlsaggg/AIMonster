@@ -3,7 +3,7 @@
 Usage:  python extract.py --schema schemas/invoice.json invoice.txt
         cat email.txt | python extract.py --fields "name, company, phone, request"
         python extract.py --schema schemas/invoice.json --csv out.csv docs/*.txt   # batch
-Env:    FREE_LLM_BASE_URL, FREE_LLM_API_KEY, FREE_LLM_MODEL
+Env:    AIMONSTER_BASE_URL, AIMONSTER_API_KEY, AIMONSTER_MODEL
 
 Validates the answer against the schema and retries once with the error if it does not match.
 """
@@ -18,10 +18,10 @@ from jsonschema import Draft202012Validator
 from openai import OpenAI
 
 client = OpenAI(
-    base_url=os.environ.get("FREE_LLM_BASE_URL", "http://localhost:4000/v1"),
-    api_key=os.environ.get("FREE_LLM_API_KEY", "missing-key"),
+    base_url=os.environ.get("AIMONSTER_BASE_URL", "http://localhost:4000/v1"),
+    api_key=os.environ.get("AIMONSTER_API_KEY", "missing-key"),
 )
-MODEL = os.environ.get("FREE_LLM_MODEL", "auto")
+MODEL = os.environ.get("AIMONSTER_MODEL", "auto")
 
 
 def schema_from_fields(fields: str) -> dict:

@@ -2,7 +2,7 @@
 
 Usage:  python digest.py                         # feeds.txt, last 24 h, prints Markdown
         python digest.py --hours 48 --out digest.md --topic "AI and open source"
-Env:    FREE_LLM_BASE_URL, FREE_LLM_API_KEY, FREE_LLM_MODEL
+Env:    AIMONSTER_BASE_URL, AIMONSTER_API_KEY, AIMONSTER_MODEL
 Cron:   0 7 * * * cd /path/news-digest && python digest.py --out "digests/$(date +\%F).md"
 
 feeds.txt = one RSS/Atom URL per line (# for comments).
@@ -17,10 +17,10 @@ import feedparser
 from openai import OpenAI
 
 client = OpenAI(
-    base_url=os.environ.get("FREE_LLM_BASE_URL", "http://localhost:4000/v1"),
-    api_key=os.environ.get("FREE_LLM_API_KEY", "missing-key"),
+    base_url=os.environ.get("AIMONSTER_BASE_URL", "http://localhost:4000/v1"),
+    api_key=os.environ.get("AIMONSTER_API_KEY", "missing-key"),
 )
-MODEL = os.environ.get("FREE_LLM_MODEL", "auto")
+MODEL = os.environ.get("AIMONSTER_MODEL", "auto")
 MAX_ITEMS = 80
 
 
@@ -28,7 +28,7 @@ def recent_items(feeds: list[str], hours: int) -> list[dict]:
     since = time.time() - hours * 3600
     items, seen = [], set()
     for url in feeds:
-        feed = feedparser.parse(url, agent="free-llm-news-digest/1.0")
+        feed = feedparser.parse(url, agent="aimonster-news-digest/1.0")
         source = feed.feed.get("title", url)
         for e in feed.entries:
             t = e.get("published_parsed") or e.get("updated_parsed")
