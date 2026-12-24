@@ -107,7 +107,7 @@ function providerView(cfg, prov) {
   const blocked = new Map(blockedKeys(cfg, prov.slug, host).map((b) => [b.id, b]));
   const keys = (pc.keys || []).map((k) => {
     let v = '';
-    try { v = providerKeys(cfg, prov.slug).find((x) => x.id === k.id)?.value || ''; } catch { /* ignore */ }
+    try { v = providerKeys(cfg, prov.slug, null, true).find((x) => x.id === k.id)?.value || ''; } catch { /* ignore */ }
     const rate = st.keyRate(prov.slug, k.id);
     const b = blocked.get(k.id);
     const invalid = b ? `blocked for your safety: this key is locked to ${b.pinned}, but the provider address is now ${b.now}` : rate?.invalid_until > Date.now() ? rate.invalid_reason : null;
@@ -260,7 +260,7 @@ async function admin(cfg, req, res, p, body) {
   if (p === 'keys/test' && m === 'POST') {
     const prov = catalog()?.providers.get(body.provider);
     if (!prov) throw new HttpError(404, 'Unknown provider');
-    const keys = providerKeys(cfg, prov.slug, hostOf(prov.base)).filter((k) => !body.id || k.id === body.id);
+    const keys = providerKeys(cfg, prov.slug, hostOf(prov.base), true).filter((k) => !body.id || k.id === body.id);
     const model = prov.models.find((x) => x.kind === 'chat') || prov.models[0];
     const results = [];
     for (const k of keys) {

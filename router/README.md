@@ -102,6 +102,17 @@ docker logs free-llm      # shows your router key
 ```
 </details>
 
+| Task | Command |
+|:---|:---|
+| Start (keep the terminal open), then open http://localhost:4000 | `free-llm` |
+| Start in the background at every login | `free-llm service install` |
+| Stop a router that runs in the background | `free-llm stop` |
+| Update | run the install line again; keys and settings are kept |
+| Start from a copy of this repository | `npm run local-app` |
+| Find out what is wrong | `free-llm doctor` |
+
+**Use it from the website:** copy the router key from the dashboard, open [Settings → Local server](https://zmlsaggg.github.io/AIMonster/#settings), paste it and press **Check and connect**. Allow local network access if the browser asks.
+
 ### 2 · Add a few free keys (1 minute each)
 
 The guided setup suggests the best providers and opens the right page. Or later:
@@ -111,7 +122,7 @@ free-llm providers                      # best free providers, with sign-up link
 free-llm keys add groq gsk_xxx          # paste a key — tested immediately
 ```
 
-…or simply open the dashboard at **http://localhost:4000** → *Free keys* → paste.
+…or simply open the dashboard at **http://localhost:4000** → *Free keys* → paste. The switch next to each provider turns it on or off; several can be on at once.
 
 | Good first picks | Sign-up | Why |
 |:---|:---|:---|

@@ -6,12 +6,16 @@ The GitHub Pages site hosts the browser interface, the local MIT-licensed provid
 
 The Provider directory page reads `site/data/providers.json`, bundled into this Pages deployment and served from the same Free Monster domain. The catalog is searchable by provider and model, with category/free-tier filters, model IDs, official provider links, and copyable OpenAI-compatible base URLs.
 
+## Providers
+
+**Settings → Providers** has three sources: providers called straight from the browser (`providers.js`: several at once, one key each, `auto` tries the next one when a provider fails), the local server, or one custom API. Providers that need an account ID in their address, or are not OpenAI-compatible, are left out of the browser list. Some providers refuse calls from websites; those only work through the local server.
+
 ## Local Router backend
 
 1. Install Node.js 18.17 or newer.
 2. Clone this repository and run `npm run local-app` from its folder.
 3. Open `http://127.0.0.1:4000`, then copy the API key shown there.
-4. On the Pages website, open Settings, choose **Use local backend**, paste the key and test the connection.
+4. On the Pages website, open Settings, open **Local server**, paste the key and press **Check and connect**. The full installation guide is on the same page.
 5. Approve Chrome's local-network permission prompt if it appears.
 
 The website calls `http://127.0.0.1:4000/v1`. The Router stays bound to loopback and protected by its API key.

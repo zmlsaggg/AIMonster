@@ -48,16 +48,16 @@
 .copy{position:relative;padding:12px 20px 20px}.copy pre{padding-right:96px;white-space:pre-wrap;overflow-wrap:anywhere}.copy .btn{position:absolute;top:20px;right:28px;background:var(--panel)}
 .bar{width:80px;height:5px;flex:none;border-radius:9px;background:var(--active);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--text2)}
 .card.tw>.ch{padding-bottom:8px}
-.opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.opt{position:relative;padding:14px;border:1px solid var(--line2);border-radius:10px;cursor:pointer}.opt:hover{background:var(--hover)}
-.opt:has(:checked){border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}.opt:has(:focus-visible){outline:2px solid var(--focus);outline-offset:2px}.opt input{position:absolute;opacity:0}.opt b{font-weight:500}.opt p{margin:4px 0 0;font-size:13px;color:var(--muted)}
 .switch div>span{display:block;color:var(--muted);font-size:13px}
 .numrow{display:flex;align-items:center;gap:12px;padding-top:14px}.numrow input{width:88px;min-height:36px;padding:6px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);text-align:right}
 .cb>textarea{font:13px/1.55 var(--mono)}
 .savebar{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;padding:16px 0;background:var(--bg)}
 .loginwrap{min-height:70vh;display:grid;place-items:center}.login{width:min(440px,100%);padding:28px}.login img{height:34px;display:block;margin-bottom:16px}.login h1{font:500 24px/1.25 var(--serif);margin:0 0 8px}.login .row{flex-wrap:nowrap}.login .btn{min-height:38px}
 .empty svg.i{margin:0 auto 8px}
-@media(max-width:1100px){.opts{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:640px){.tw table{min-width:860px}.opts,.level{grid-template-columns:minmax(0,1fr)}.prov{grid-template-columns:auto minmax(0,1fr);padding:16px}.prov .acts{grid-column:1/-1;flex-direction:row;justify-content:flex-start}.trust{flex-wrap:wrap}.field .xs{display:none}.cb,.ch{padding-left:16px;padding-right:16px}}
+.prov .switch{margin:0;min-height:30px;align-items:center}.guide .cmd+.cmd{margin-top:8px}
+@media(max-width:1300px){.setbody .opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.setbody .opts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.tw table{min-width:860px}.level{grid-template-columns:minmax(0,1fr)}.prov{grid-template-columns:auto minmax(0,1fr);padding:16px}.prov .acts{grid-column:1/-1;flex-direction:row;justify-content:flex-start}.trust{flex-wrap:wrap}.field .xs{display:none}.cb,.ch{padding-left:16px;padding-right:16px}}
 </style>
 </head>
 <body>
@@ -338,29 +338,53 @@ const LEVEL = (n, guest) => {
   ];
   return `<div class="level">${cells.map(([k, title, text], i) => `<div class="${i === at ? 'on' : ''}"><small>${k}${i === at ? ' · ' + t('you are here') : ''}</small><b>${title}</b>${text}</div>`).join('')}</div>`;
 };
+// Providers, general settings and the installation guide share one frame, like the sections of claude.ai's settings.
+const SECTIONS = (at) => `<div class="setnav">${[['keys', 'key', t('Providers')], ['settings', 'sliders', t('General')], ['install', 'terminal', t('Installation')]].map(([id, icon, label]) => `<a href="#${id}" ${id === at ? 'class="on" aria-current="page"' : ''}>${I(icon)}${label}</a>`).join('')}</div>`;
 let lastAdd = null; // result of the last "Add and test", shown on that provider's row
 const SIGNUP = { no: ['ok', 'No card'], registration: ['', 'Email sign-up'], phone_verification: ['warn', 'Phone check'], credit_card: ['bad', 'Card required'] };
 let provFilter = '';
 let showAll = false;
+let provShow = 'all'; // all | on | free
+const isOn = (p) => p.enabled && (p.keys.length > 0 || (p.guest && p.guest_enabled));
+async function setProvider(p, on) {
+  await api('/admin/api/providers/toggle', { method: 'POST', body: { provider: p.slug, enabled: on } });
+  if (on && p.guest && !p.keys.length && !p.guest_enabled) await api('/admin/api/providers/toggle', { method: 'POST', body: { provider: p.slug, guest: true } });
+}
 pages.keys = async () => {
   const { providers } = await api('/admin/api/providers');
   const usable = providers.filter((p) => p.usable && p.chat_models > 0);
   usable.sort((a, b) => (b.keys.length > 0) - (a.keys.length > 0) || b.score - a.score);
   const mine = usable.filter((p) => p.keys.length);
-  const list = usable.filter((p) => (!provFilter || (p.name + p.slug).toLowerCase().includes(provFilter)));
+  const on = usable.filter(isOn);
+  const list = usable.filter((p) => (!provFilter || (p.name + p.slug).toLowerCase().includes(provFilter)) && (provShow === 'all' || (provShow === 'on' ? isOn(p) : p.guest)));
   const conn = list.filter((p) => p.keys.length);
   const rest = list.filter((p) => !p.keys.length);
-  const restShown = showAll || provFilter ? rest : rest.slice(0, Math.max(10, 18 - conn.length));
+  const restShown = showAll || provFilter || provShow !== 'all' ? rest : rest.slice(0, Math.max(10, 18 - conn.length));
   $('#nkeys').textContent = mine.length; $('#nkeys').classList.toggle('hide', !mine.length);
   $('#main').innerHTML = `
     ${header(t('Free keys'), t('Each key unlocks more free models. Get a key from the provider (usually a minute), paste it here: it is tested right away.'), `<span class="chip ok">${t('{n} connected', { n: mine.length })}</span><span class="chip">${t('{n} providers', { n: usable.length })}</span>`)}
+    <div class="setlayout">${SECTIONS('keys')}<div class="setbody">
     ${TRUST()}
     ${LEVEL(mine.length, usable.some((p) => p.guest && p.guest_enabled))}
     <div class="search mb">${I('search')}<input type="text" id="pf" placeholder="${t('Search a provider: Gemini, Groq, OpenRouter…')}" value="${esc(provFilter)}"></div>
+    <div class="row mb"><div class="seg">${[['all', t('All')], ['on', t('On')], ['free', t('No key needed')]].map(([id, label]) => `<button type="button" data-show="${id}" class="${provShow === id ? 'on' : ''}" aria-pressed="${provShow === id}">${label}</button>`).join('')}</div>
+      <span class="grow muted small">${t('{n} on', { n: on.length })}</span>
+      <button class="btn s" id="allFree" ${usable.some((p) => p.guest && !isOn(p)) ? '' : 'disabled'}>${t('Turn on all without a key')}</button><button class="btn s" id="allOff" ${on.length ? '' : 'disabled'}>${t('Turn off all')}</button></div>
     ${conn.length ? `<div class="sec">${t('Connected')}</div><div class="card">${conn.map(provRow).join('')}</div>` : ''}
     ${rest.length ? `<div class="sec">${conn.length ? t('Add more providers') : t('Recommended providers')}</div><div class="card">${restShown.map(provRow).join('')}
       ${restShown.length < rest.length ? `<div style="text-align:center;padding:14px"><button class="btn" id="more">${t('Show all {n} providers', { n: rest.length })}</button></div>` : ''}</div>` : ''}
-    ${!list.length ? `<div class="card empty">${I('search')}<div>${t('No provider matches “{q}”.', { q: esc(provFilter) })}</div></div>` : ''}`;
+    ${!list.length ? `<div class="card empty">${I('search')}<div>${provFilter ? t('No provider matches “{q}”.', { q: esc(provFilter) }) : t('Nothing is on yet.')}</div></div>` : ''}</div></div>`;
+  const bySlug = new Map(usable.map((p) => [p.slug, p]));
+  const change = async (items, value) => { try { for (const p of items) await setProvider(p, value); } catch (e) { toast(e.message); } await pages.keys(); };
+  document.querySelectorAll('[data-show]').forEach((b) => b.onclick = async () => { provShow = b.dataset.show; await pages.keys(); $(`[data-show=${provShow}]`)?.focus(); });
+  $('#allFree').onclick = () => change(usable.filter((p) => p.guest && !isOn(p)), true);
+  $('#allOff').onclick = () => change(on, false);
+  document.querySelectorAll('[data-use]').forEach((box) => box.onchange = async () => {
+    const p = bySlug.get(box.dataset.use);
+    if (box.checked && !p.keys.length && !p.guest) { box.checked = false; toast(t('Paste a key first: the provider then turns on')); return $('#key-' + CSS.escape(p.slug)).focus(); }
+    await change([p], box.checked);
+    $(`[data-use="${CSS.escape(p.slug)}"]`)?.focus();
+  });
   $('#pf').oninput = (e) => { provFilter = e.target.value.toLowerCase(); clearTimeout(window._pf); window._pf = setTimeout(() => pages.keys().then(() => { const i = $('#pf'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }), 250); };
   if ($('#more')) $('#more').onclick = () => { showAll = true; pages.keys(); };
   document.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => addKey(b.dataset.add));
@@ -391,8 +415,9 @@ function provRow(p) {
       <li class="grow"><span class="n">2</span><input type="password" id="key-${esc(p.slug)}" placeholder="${t('Paste your {name} API key', { name: esc(p.name) })}" autocomplete="off"></li>
       <li><span class="n">3</span><button class="btn p" data-add="${esc(p.slug)}">${I('check')}${t('Add and test')}</button></li></ol>`}
     </div><div class="acts">
+    <label class="switch"><input type="checkbox" role="switch" data-use="${esc(p.slug)}" aria-label="${t('Use {name}', { name: esc(p.name) })}" ${isOn(p) ? 'checked' : ''}></label>
     ${p.keys.length ? `<a class="btn s" href="${esc(p.help_url)}" target="_blank" rel="noopener">${t('Get a free key')} ${I('ext')}</a><button class="btn s" data-test="${esc(p.slug)}">${I('refresh')}${t('Test')}</button>` : ''}
-    ${p.guest ? `<button class="btn s ghost" data-guest="${esc(p.slug)}" data-on="${p.guest_enabled ? '1' : ''}">${p.guest_enabled ? t('Disable guest use') : t('Enable guest use')}</button>` : ''}
+    ${p.guest && p.keys.length ? `<button class="btn s ghost" data-guest="${esc(p.slug)}" data-on="${p.guest_enabled ? '1' : ''}">${p.guest_enabled ? t('Disable guest use') : t('Enable guest use')}</button>` : ''}
     </div></div>`;
 }
 async function addKey(slug) {
@@ -717,6 +742,7 @@ pages.settings = async () => {
   const s = await api('/admin/api/settings');
   $('#main').innerHTML = `
     ${header(t('Settings'), t('The defaults work well. Change things only if you want to.'))}
+    <div class="setlayout">${SECTIONS('settings')}<div class="setbody">
     <div class="card mb"><div class="ch"><div><h2>${t('How should the router choose?')}</h2><p>${t('Apps can also ask per request with the model name:')} <code>auto:coding</code>, <code>auto:fast</code>, <code>auto:smart</code>, <code>auto:long</code>, <code>auto:vision</code>, <code>auto:reasoning</code>, <code>auto:spread</code>, <code>auto:fusion</code>.</p></div></div>
       <div class="cb"><div class="opts">${Object.entries(STRAT).map(([k, [lbl, d]]) => `<label class="opt"><input type="radio" name="strategy" value="${k}" ${s.strategy === k ? 'checked' : ''}><b>${t(lbl)}</b>${k === 'balanced' ? ` <span class="chip ac" style="margin-left:4px">${t('default')}</span>` : ''}<p>${t(d)}</p></label>`).join('')}</div></div></div>
     <div class="grid g2">
@@ -750,7 +776,7 @@ pages.settings = async () => {
     </div>
     <div class="savebar"><button class="btn p" id="save">${I('check')}${t('Save settings')}</button><span class="muted xs" id="savehint"></span></div>
     <div class="card"><div class="ch"><div><h2>${t('Maintenance')}</h2><p>${t('Listening on {addr}. To share on your network: {cmd} (the dashboard then asks for the router key).', { addr: `<code>${esc(s.host)}:${esc(s.port)}</code>`, cmd: '<code>free-llm start --host 0.0.0.0</code>' })}</p></div></div>
-      <div class="cb row"><button class="btn" id="refresh">${I('refresh')}${t('Update model catalog now')}</button><button class="btn d" id="rotate">${I('key')}${t('Generate a new router key')}</button></div></div>`;
+      <div class="cb row"><button class="btn" id="refresh">${I('refresh')}${t('Update model catalog now')}</button><button class="btn d" id="rotate">${I('key')}${t('Generate a new router key')}</button></div></div></div></div>`;
   $('#save').onclick = async () => {
     let aliases, chains, pproxy;
     try { aliases = JSON.parse($('#aliases').value); } catch { return toast(t('Model name mapping is not valid JSON')); }
@@ -774,6 +800,23 @@ pages.settings = async () => {
     KEY = r.api_key; try { localStorage.setItem('fllm_key', KEY); } catch {}
     toast(t('New key created'));
   };
+};
+
+pages.install = async () => {
+  const raw = 'https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/';
+  const cmd = (c, shown = c) => `<div class="cmd"><span>${esc(shown)}</span>${copyBtn(c)}</div>`;
+  const card = (title, body) => `<div class="card guide mb"><div class="ch"><h2>${title}</h2></div><div class="cb">${body}</div></div>`;
+  $('#main').innerHTML = `
+    ${header(t('Installation'), t('How to install, start, update and stop the router on this or another computer.'), `<a class="btn" href="https://github.com/zmlsaggg/AIMonster/blob/main/router/README.md#get-started" target="_blank" rel="noopener">GitHub ${I('ext')}</a>`)}
+    <div class="setlayout">${SECTIONS('install')}<div class="setbody">
+    ${card(t('Install or update'), `<p>${t('Open PowerShell on Windows, or Terminal on macOS and Linux, and paste the line. Run it again to update: keys and settings are kept.')}</p>
+      <p><b>Windows</b></p>${cmd(`irm ${raw}install.ps1 | iex`)}<p><b>macOS, Linux</b></p>${cmd(`curl -fsSL ${raw}install.sh | sh`)}`)}
+    ${card(t('Start and stop'), `<p>${t('Start it in a terminal window that stays open:')}</p>${cmd('free-llm')}<p>${t('Start it in the background at every login:')}</p>${cmd('free-llm service install')}<p>${t('Stop a router that runs in the background:')}</p>${cmd('free-llm stop')}`)}
+    ${card(t('Connect the website'), `<p>${t('Copy the router key, then paste it on the website under Settings, Local server.')}</p>${cmd(KEY, KEY.slice(0, 8) + '…')}<p><a class="btn" href="https://zmlsaggg.github.io/AIMonster/#settings" target="_blank" rel="noopener">${t('Open the website')} ${I('ext')}</a></p>`)}
+    ${card(t('Other ways to install'), `<p>${t('With Node.js 18.17 or newer:')}</p>${cmd('npm install -g github:zmlsaggg/AIMonster')}<p>${t('From a copy of the repository, in its folder:')}</p>${cmd('npm run local-app')}
+      <p>${t('With Docker. The last command shows the router key:')}</p>${cmd('docker build -t free-llm https://github.com/zmlsaggg/AIMonster.git')}${cmd('docker run -d --name free-llm -p 4000:4000 -v free-llm:/data free-llm')}${cmd('docker logs free-llm')}`)}
+    ${card(t('If it does not work'), `<p>${t('When <code>free-llm</code> is not found, open a new terminal. For anything else, run the check:')}</p>${cmd('free-llm doctor')}`)}
+    </div></div>`;
 };
 
 async function route() {

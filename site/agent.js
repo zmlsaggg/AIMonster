@@ -191,7 +191,7 @@
   if (!$("page-agent")) return;
   const api = window.MonsterApi;
   const canWrite = typeof window.showDirectoryPicker === "function";
-  let ws = null, root = null, name = "", messages = [], abort = null;
+  let ws = null, root = null, name = "", messages = [], abort = null, waiting = false; // waiting: a task was sent before a folder was open
   const node = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; };
   const busy = () => Boolean(abort);
 
@@ -219,10 +219,18 @@
     $("agentLog").replaceChildren(); $("agentApplyResult").classList.add("hide");
     render();
     if (files.size >= MAX_FILES) api.toast("Only the first " + MAX_FILES + " files were loaded");
-    $("agentTask").focus();
+    if (waiting) { waiting = false; start(); } else $("agentTask").focus();
   }
+  function newTask() {
+    if (busy() || !discardOk()) return;
+    messages = []; ws?.changes.clear();
+    $("agentLog").replaceChildren(); $("agentApplyResult").classList.add("hide");
+    render(); $("agentTask").focus();
+  }
+  function startEmpty() { if (!busy() && discardOk()) openProject(new Map(), "new-project", null); }
   const discardOk = () => !ws?.changes.size || confirm("Discard the changes that are not applied yet?");
   async function pickFolder() {
+    api.closeMenus();
     if (busy() || !discardOk()) return;
     if (!canWrite) { $("agentUpload").click(); return; }
     let handle; try { handle = await window.showDirectoryPicker(); } catch (error) { if (error.name !== "AbortError") api.toast(error.message); return; }
@@ -242,21 +250,26 @@
   function fillModels() {
     const select = $("agentModel"), { preset, model, models } = api.config(), ids = models.map((m) => m.id).filter(Boolean);
     const kept = select.value;
-    const options = [...new Set([...(preset === "router" ? ["auto:coding", "auto:smart", "auto"] : []), model, ...ids].filter(Boolean))];
+    const options = [...new Set([...(preset === "router" ? ["auto:coding", "auto:smart", "auto"] : []), model, ...(preset === "multi" && ids.length ? ["auto"] : []), ...ids].filter(Boolean))];
     select.replaceChildren(...options.map((id) => new Option(id, id)));
     if (!options.length) select.add(new Option("Connect a provider first", ""));
     select.value = options.includes(kept) ? kept : options[0] || "";
   }
 
   function log(row) {
-    const box = $("agentLog"), follow = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-    box.querySelector(".agent-wait")?.remove(); box.append(row);
-    if (follow) box.scrollTop = box.scrollHeight;
+    const box = $("agentLog"), page = $("agentStream"), follow = page.scrollHeight - page.scrollTop - page.clientHeight < 120;
+    box.querySelector(".agent-wait")?.remove(); box.append(row); $("agentWrap").classList.remove("is-empty");
+    if (follow) page.scrollTop = page.scrollHeight;
+  }
+  function message(user, text) {
+    const row = node("div", "msg " + (user ? "u" : "a")), bubble = node("div", "bub" + (user ? "" : " prose"), user ? text : undefined);
+    if (!user) window.MonsterMarkdown.render(bubble, text);
+    row.append(bubble); log(row);
   }
   const VERBS = { list_files: "Listed files", read_file: "Read", search: "Searched", edit_file: "Edited", write_file: "Wrote" };
   function onEvent(event) {
     if (event.type === "thinking") { log(node("div", "agent-wait muted small", "Working…")); return; }
-    if (event.type === "text") { const box = node("div", "agent-text prose"); window.MonsterMarkdown.render(box, event.text); log(box); return; }
+    if (event.type === "text") { message(false, event.text); return; }
     const row = node("details", "agent-step" + (event.ok ? "" : " failed"));
     row.append(node("summary", "", (event.ok ? VERBS[event.name] || event.name : "Could not run " + event.name) + " " + (event.args?.path || event.args?.query || "")), node("pre", "", event.result.slice(0, 4000)));
     log(row); renderChanges();
@@ -265,9 +278,9 @@
     if (busy()) { abort.abort(); return; }
     const task = $("agentTask").value.trim(), model = $("agentModel").value;
     if (!task) return;
-    if (!ws) { api.toast("Open a project folder first"); return; }
-    if (!model) { api.navigate("settings"); return; }
-    $("agentTask").value = ""; log(node("div", "agent-task", task));
+    if (!model) { api.toast("Turn on a provider first"); api.openSettings("providers"); return; }
+    if (!ws) { waiting = true; pickFolder(); return; } // the task starts once the folder is open
+    $("agentTask").value = ""; message(true, task);
     messages.push({ role: "user", content: task });
     abort = new AbortController(); const { signal } = abort; render();
     try {
@@ -323,26 +336,38 @@
       item.append(summary, pre); return item;
     }));
   }
+  function resize() {
+    const task = $("agentTask"); task.style.height = "auto"; task.style.height = Math.min(task.scrollHeight, 320) + "px";
+    $("agentRun").disabled = !busy() && !task.value.trim();
+  }
   function render() {
-    $("agentProject").textContent = ws ? name : "No project open";
-    $("agentProjectInfo").textContent = !ws ? (canWrite ? "Pick a folder on this computer. The agent sees only that folder." : "Pick a folder. This browser cannot save into it, so you download the changes as a zip.") : ws.files.size + (ws.files.size === 1 ? " file · " : " files · ") + (root ? "changes are saved to this folder when you apply them" : "changes are downloaded as a zip");
-    $("agentOpen").textContent = ws ? "Change folder" : "Open folder";
-    $("agentOpen").classList.toggle("p", !ws);
-    $("agentOpen").disabled = $("agentEmpty").disabled = $("agentTask").disabled = $("agentApply").disabled = $("agentDiscard").disabled = busy();
-    $("agentRun").textContent = busy() ? "Stop" : "Run"; $("agentRun").classList.toggle("p", !busy());
+    $("agentProject").textContent = $("agentTitle").textContent = ws ? name : "Open folder";
+    $("agentFolder").title = ws ? "Change the project folder" : canWrite ? "The agent sees only the folder you pick" : "This browser cannot save into a folder: you download the changes as a zip";
+    $("agentInfo").textContent = ws ? ws.files.size + (ws.files.size === 1 ? " file" : " files") + (root ? "" : " · changes are downloaded as a zip") : "";
+    $("agentOpenLabel").textContent = ws ? "Change folder" : "Open folder";
+    ["agentOpen", "agentFolder", "agentEmpty", "agentTask", "agentApply", "agentDiscard", "agentNew"].forEach((id) => { $(id).disabled = busy(); });
+    $("agentRun").classList.toggle("busy", busy()); $("agentRun").setAttribute("aria-label", busy() ? "Stop" : "Run task"); resize();
     $("agentApply").textContent = root ? "Apply changes" : "Download changes";
-    $("agentLog").classList.toggle("hide", !$("agentLog").childElementCount);
+    $("agentWrap").classList.toggle("is-empty", !$("agentLog").childElementCount);
     renderChanges();
   }
 
-  $("agentOpen").addEventListener("click", pickFolder);
+  const pick = () => { waiting = false; pickFolder(); };
+  $("agentOpen").addEventListener("click", pick);
+  $("agentFolder").addEventListener("click", pick);
+  $("agentNew").addEventListener("click", newTask);
+  document.querySelectorAll("[data-task]").forEach((button) => button.addEventListener("click", () => {
+    if ("empty" in button.dataset && !ws) startEmpty();
+    $("agentTask").value = button.dataset.task; $("agentTask").focus(); resize();
+  }));
   $("agentUpload").addEventListener("change", (event) => { upload(event.target.files); event.target.value = ""; });
-  $("agentEmpty").addEventListener("click", () => { if (!busy() && discardOk()) openProject(new Map(), "new-project", null); });
+  $("agentEmpty").addEventListener("click", () => { api.closeMenus(); waiting = false; startEmpty(); });
+  $("agentTask").addEventListener("input", resize);
   $("agentRun").addEventListener("click", start);
   $("agentTask").addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); if (!busy()) start(); } });
   $("agentApply").addEventListener("click", apply);
   $("agentDiscard").addEventListener("click", () => { if (discardOk()) { ws.changes.clear(); messages.push({ role: "user", content: "I discarded all your changes." }); render(); } });
-  window.addEventListener("free-monster:navigate", (event) => { if (event.detail?.page === "agent") fillModels(); });
+  window.addEventListener("free-monster:navigate", (event) => { if (event.detail?.page === "agent") { fillModels(); $("agentTask").focus(); } });
   window.addEventListener("free-monster:models", fillModels);
   window.addEventListener("beforeunload", (event) => { if (busy() || ws?.changes.size) event.preventDefault(); });
   window.MonsterAgent.busy = () => busy() || Boolean(ws?.changes.size);
