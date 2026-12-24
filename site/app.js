@@ -697,7 +697,9 @@
   }
   function updateGreeting(){
     const hour=new Date().getHours();
-    $("greeting").textContent=state.chat.temp?"Temporary chat":hour<5||hour>=23?"Up late?":hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
+    let greeting=hour<5||hour>=23?"Up late?":hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
+    let displayName="";try{displayName=localStorage.getItem("aimonster-display-name")||"";}catch{}
+    $("greeting").textContent=state.chat.temp?"Temporary chat":greeting+(displayName?", "+displayName:"");
   }
   function renderChat(){
     const {messages,temp}=state.chat;
