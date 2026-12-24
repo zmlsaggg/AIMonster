@@ -171,11 +171,7 @@
           route: candidate.p.slug + "/" + candidate.model,
           providerRequests: usageByProvider.get(candidate.p.slug)?.requests || 0,
           modelRequests: usageByModel.get(candidate.p.slug + "/" + candidate.model)?.requests || 0,
-          p50: usageByModel.get(candidate.p.slug + "/" + candidate.model)?.p50 ?? null,
-          usagePenalty: (1 - Math.min(0.18, (usageByProvider.get(candidate.p.slug)?.requests || 0) * 0.012)) *
-            (1 - Math.min(0.08, (usageByModel.get(candidate.p.slug + "/" + candidate.model)?.requests || 0) * 0.01)),
-          latencyPenalty: usageByModel.get(candidate.p.slug + "/" + candidate.model)?.p50 == null ? 1 :
-            1 - Math.min(0.32, Math.max(0, usageByModel.get(candidate.p.slug + "/" + candidate.model).p50 - 1500) / 45000)
+          p50: usageByModel.get(candidate.p.slug + "/" + candidate.model)?.p50 ?? null
         }));
       },
       setUsageHistory(history) {
