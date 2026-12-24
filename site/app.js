@@ -765,7 +765,7 @@
     if(!id||!messages.length)return "";
     const mode=record.mode==="agent"||record.mode==="swarm"?record.mode:"chat";
     const previous=state.chats.find(item=>item.id===id);
-    const title=String(record.title||previous?.title||chatTitle(messages[0])).replace(/\\s+/g," ").slice(0,80);
+    const title=String(record.title||previous?.title||chatTitle(messages[0])).replace(/\s+/g," ").slice(0,80);
     const chat={...(previous||{}),id,title,updated:Number(record.updated)||Date.now(),mode,messages,temp:false};
     state.deletedChats ||= {}; delete state.deletedChats[id];
     state.chats=[chat,...state.chats.filter(item=>item.id!==id)];
