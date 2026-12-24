@@ -233,29 +233,39 @@
     const short = value.split("-")[0];
     return languages.some(([key]) => key === short) ? short : "en";
   };
+  Object.assign(en,{
+    "picker.chooseModel":"Choose a model","picker.search":"Search models…","picker.agentModel":"Agent model","picker.coordinatorModel":"Coordinator model",
+    "providers.customApi":"Connect a custom OpenAI-compatible API",
+    "activity.savedEmpty":"No requests recorded yet. Activity is saved on this device."
+  });
+  Object.assign(translations.ru,{
+    "picker.chooseModel":"Выберите модель","picker.search":"Поиск моделей…","picker.agentModel":"Модель агента","picker.coordinatorModel":"Модель координатора",
+    "providers.customApi":"Подключить собственный OpenAI-совместимый API",
+    "activity.savedEmpty":"Запросов пока нет. История активности сохраняется на этом устройстве."
+  });
+  Object.assign(translations.fr,{"picker.chooseModel":"Choisir un modèle","picker.search":"Rechercher des modèles…","picker.agentModel":"Modèle de l’agent","picker.coordinatorModel":"Modèle coordinateur","providers.customApi":"Connecter une API OpenAI personnalisée"});
+  Object.assign(translations.de,{"picker.chooseModel":"Modell auswählen","picker.search":"Modelle suchen…","picker.agentModel":"Agentenmodell","picker.coordinatorModel":"Koordinatormodell","providers.customApi":"Eigene OpenAI-kompatible API verbinden"});
   const t = (key, values = {}) => {
     let value = (translations[locale] && translations[locale][key]) || en[key] || key;
     for (const [name, replacement] of Object.entries(values || {})) value = value.replaceAll("{" + name + "}", String(replacement));
     return value;
   };
   function apply(root = document) {
-    root.querySelectorAll?.("[data-i18n]").forEach((node) => {
-      const isDark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-      const value = node.id === "themeLabel" ? t(isDark ? "menu.themeLight" : "menu.themeDark") : t(node.dataset.i18n);
-      if (node.dataset.i18nAttr) node.setAttribute(node.dataset.i18nAttr, value);
-      else node.textContent = value;
+    const targets=selector=>[
+      ...(root?.matches?.(selector)?[root]:[]),
+      ...(root?.querySelectorAll?Array.from(root.querySelectorAll(selector)):[]
+    ];
+    targets("[data-i18n]").forEach(node=>{
+      const isDark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+      const value=node.id==="themeLabel"?t(isDark?"menu.themeLight":"menu.themeDark"):t(node.dataset.i18n);
+      if(node.dataset.i18nAttr){if(node.getAttribute(node.dataset.i18nAttr)!==value)node.setAttribute(node.dataset.i18nAttr,value);}
+      else if(node.textContent!==value)node.textContent=value;
     });
-    root.querySelectorAll?.("[data-i18n-placeholder]").forEach((node) => {
-      node.placeholder = t(node.dataset.i18nPlaceholder);
-    });
-    document.documentElement.lang = locale;
-    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
-    const current = document.getElementById("languageCurrent");
-    if (current) current.textContent = byCode.get(locale) || "English";
-    document.querySelectorAll("[data-language]").forEach((button) => {
-      const active = button.dataset.language === locale;
-      button.classList.toggle("on", active);
-      button.setAttribute("aria-pressed", String(active));
+    targets("[data-i18n-placeholder]").forEach(node=>{const value=t(node.dataset.i18nPlaceholder);if(node.placeholder!==value)node.placeholder=value;});
+    document.documentElement.lang=locale;document.documentElement.dir=locale==="ar"?"rtl":"ltr";
+    const current=document.getElementById("languageCurrent");if(current)current.textContent=byCode.get(locale)||"English";
+    document.querySelectorAll("[data-language]").forEach(button=>{
+      const active=button.dataset.language===locale;button.classList.toggle("on",active);button.setAttribute("aria-pressed",String(active));
     });
   }
   function setLanguage(code) {
@@ -271,7 +281,24 @@
     try { locale = normalize(localStorage.getItem(STORAGE) || navigator.language); }
     catch { locale = normalize(navigator.language); }
     apply();
-    window.addEventListener("free-monster:navigate", () => apply());
+    window.addEventListener("free-monster:navigate",()=>apply());
+    window.addEventListener("storage",event=>{
+      if(event.key!==STORAGE||!event.newValue)return;
+      const next=normalize(event.newValue);if(next!==locale){locale=next;apply();window.dispatchEvent(new CustomEvent("aimonster:language-change",{detail:{language:locale,external:true}}));}
+    });
+    document.addEventListener("visibilitychange",()=>{
+      if(document.hidden)return;
+      let saved="";try{saved=localStorage.getItem(STORAGE)||"";}catch{}
+      const next=saved?normalize(saved):locale;
+      if(next!==locale){locale=next;apply();window.dispatchEvent(new CustomEvent("aimonster:language-change",{detail:{language:locale,external:true}}));}
+      else apply();
+    });
+    if(window.MutationObserver){
+      const observer=new MutationObserver(records=>{
+        for(const record of records)for(const added of record.addedNodes)if(added.nodeType===1)apply(added);
+      });
+      observer.observe(document.documentElement,{childList:true,subtree:true});
+    }
     const toggle = document.getElementById("languageButton");
     const menu = document.getElementById("languageMenu");
     toggle?.addEventListener("click", (event) => {
