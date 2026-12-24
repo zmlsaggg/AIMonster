@@ -27,6 +27,11 @@ FreeAIMonster keeps its own router behaviour, configuration model and UI. These 
 - Imported into `catalog.local.json` on 2026-12-24: endpoint, exact model IDs and published limits of services that are OpenAI-compatible, need no card and had a recent check without failures. Services that need a prepaid balance, and models labelled uncensored or abliterated, were left out.
 - `verified: true` is set only where the provider's own model list or free-tier page was read on that date. BlockRun's models come from https://blockrun.ai/free.
 
+### open-free-llm-api/awesome-freellm-apis
+- Repository: https://github.com/open-free-llm-api/awesome-freellm-apis. Its daily status feed records provider availability, free model counts, verified API protocols and endpoint URLs.
+- Imported Kilo Code (`https://api.kilo.ai/api/gateway`) as a distinct OpenAI-compatible route with five explicitly listed free chat models. The source documents anonymous access for models tagged `:free`; model-specific rate limits are recorded as 200 requests/hour where published.
+- The other entries from this directory were checked against existing slugs and base URLs. Existing providers such as NVIDIA, ModelScope, OpenRouter, Cloudflare Workers AI, LLM7, Agnes AI, Gonka Broker, Chutes and Glhf were not duplicated; alternate slugs with the same endpoint were not added.
+
 ### freellms/awesome-freellm-apis
 - Repository: https://github.com/freellms/awesome-freellm-apis (MIT). Machine-readable provider and model lists under `data/providers.json` and `data/models.json`.
 - Imported on 2026-12-25: OpenCode Zen (`https://opencode.ai/zen/v1`), Chutes.ai (`https://llm.chutes.ai/v1`), and Glhf.chat (`https://glhf.chat/api/openai/v1`). Only records marked `free_tier_listing=true` are eligible; model modality details and upstream verification flags are retained, and the OpenCode Zen Chat Completions test model is included.
