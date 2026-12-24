@@ -792,7 +792,7 @@ document.addEventListener('click', (e) => {
   b.closest('.result').remove();
 });
 pages.activity = async () => {
-  const [{ requests }, stats, usage, act] = await Promise.all([api('/admin/api/logs?n=150'), api('/admin/api/stats?days=7'), api('/admin/api/usage?days=7'), api('/admin/api/activity')]);
+  const [{ requests }, stats, usage, act] = await Promise.all([api('/admin/api/logs?n=5000'), api('/admin/api/stats?days=7'), api('/admin/api/usage?days=7'), api('/admin/api/activity')]);
   const today = act.today;
   const paused = act.paused || [];
   const kpis = [

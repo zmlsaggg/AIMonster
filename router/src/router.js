@@ -28,8 +28,31 @@ export const PROFILES = {
 // ---------- request log ----------
 
 const RING = [];
-const RING_MAX = 300;
+const RING_MAX = 5000;
 let logBytes = 0;
+
+// Restore the request timeline after a Router restart. Older versions rolled the
+// previous 5 MiB file into .1, so read both files once and keep only the newest 5,000.
+function loadRequestLog() {
+  const entries = [];
+  for (const file of [PATHS.log + '.1', PATHS.log]) {
+    try {
+      const contents = fs.readFileSync(file, 'utf8');
+      for (const line of contents.split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        try {
+          const entry = JSON.parse(line);
+          if (entry && typeof entry === 'object' && !Array.isArray(entry)) entries.push(entry);
+        } catch { /* ignore an incomplete or corrupt line and keep the rest */ }
+      }
+    } catch { /* a fresh installation has no log yet */ }
+  }
+  const unique = new Map();
+  for (const entry of entries) unique.set(entry.id || JSON.stringify(entry), entry);
+  RING.push(...[...unique.values()].slice(-RING_MAX));
+  try { logBytes = fs.statSync(PATHS.log).size; } catch { logBytes = 0; }
+}
+loadRequestLog();
 
 // Small in-flight load signal: it only nudges automatic ranking and never changes
 // explicit model IDs or user-authored chain order.
@@ -85,13 +108,21 @@ export function logRequest(cfg, entry) {
   try {
     const line = JSON.stringify(entry) + '\n';
     if (!logBytes) { try { logBytes = fs.statSync(PATHS.log).size; } catch { logBytes = 0; } }
-    if (logBytes > 5 * 1024 * 1024) { fs.renameSync(PATHS.log, PATHS.log + '.1'); logBytes = 0; }
+    if (logBytes > 64 * 1024 * 1024) {
+      // Compact only occasionally; the in-memory ring is the authoritative 5,000-row window.
+      const snapshot = RING.map((row) => JSON.stringify(row)).join('\n') + '\n';
+      fs.writeFileSync(PATHS.log + '.tmp', snapshot);
+      fs.renameSync(PATHS.log + '.tmp', PATHS.log);
+      try { fs.rmSync(PATHS.log + '.1', { force: true }); } catch { /* optional legacy backup */ }
+      logBytes = Buffer.byteLength(snapshot);
+    }
     fs.appendFileSync(PATHS.log, line);
-    logBytes += line.length;
+    logBytes += Buffer.byteLength(line);
   } catch { /* logging must never break a request */ }
 }
-export function recentRequests(n = 100) {
-  return RING.slice(-n).reverse();
+export function recentRequests(n = RING_MAX) {
+  const count = Number.isFinite(Number(n)) ? Math.max(1, Math.min(RING_MAX, Math.trunc(Number(n)))) : RING_MAX;
+  return RING.slice(-count).reverse();
 }
 
 // ---------- response cache (opt-in) ----------
