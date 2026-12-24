@@ -1319,6 +1319,7 @@
           openSettings("providers");browserList.reveal(slug);
         }else{
           el.base.custom.value=connect.dataset.base.replace(/\/+$/,"");el.customModel.value="";readForm();
+          const customApi=$("customApiDetails");if(customApi)customApi.open=true;
           setSource("custom");openSettings("providers");
         }
       }else if(copy){copyText(copy.dataset.providerCopy);}
