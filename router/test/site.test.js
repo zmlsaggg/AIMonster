@@ -1001,6 +1001,7 @@ test('new open free-model catalog entries exist in both Browser and local Router
   const local = JSON.parse(fs.readFileSync(path.resolve('router/catalog.local.json'), 'utf8'));
   const directory = JSON.parse(read('data/providers.json'));
   const expected = {
+    'kilo-code': ['recursive/flint-v1.0:free', 'xingchen-agi/xing4.0-29b-a4b:free', 'nvidia/nemotron-3.5-super-vl:free', 'stealth/glyph-cluster', 'dots-studio/dots-3-note-preview:free'],
     'opencode-zen': ['big-pickle', 'deepseek-v4-flash-free', 'laguna-s-2.1-free', 'ling-3.0-flash-free', 'longcat-2.0-free', 'mimo-v2.5-free', 'nemotron-3-ultra-free', 'north-mini-code-free'],
     'chutes-ai': ['deepseek-ai/DeepSeek-R1', 'meta-llama/Meta-Llama-3.1-70B-Instruct'],
     'glhf-chat': ['meta-llama/Meta-Llama-3.1-70B-Instruct', 'mistralai/Mixtral-8x7B-Instruct-v0.1']
@@ -1016,6 +1017,10 @@ test('new open free-model catalog entries exist in both Browser and local Router
     assert.ok(ovh, 'OVH must reuse the existing provider rather than adding a duplicate');
     assert.ok(ovh.models.some(model => model.id === 'qwen3.6-27b'));
   }
+  const kilo = local.providers.find(item => item.slug === 'kilo-code');
+  assert.equal(kilo.anonymous_key, '', 'Kilo free models support anonymous access');
+  assert.equal(kilo.openai_base_url, 'https://api.kilo.ai/api/gateway');
+  assert.equal(kilo.models.length >= 5, true);
   const chutes = local.providers.find(item => item.slug === 'chutes-ai');
   assert.equal(chutes.verified, false, 'unverified community endpoint must be labelled honestly');
   assert.equal(chutes.free_tier, 'preview');
