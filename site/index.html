@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
-<meta name="build" content="20261224-r9">
+<meta name="build" content="20261224-r11">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; frame-src https://widget.flovvy.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'">
@@ -13,49 +13,73 @@
 <meta name="description" content="AI Monster — one workspace for free AI models and smart routing.">
 <link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=20261224-r9">
-<script defer src="fresh.js?v=20261224-r9"></script>
-<script defer src="navigation-runtime.js?v=20261224-r9"></script>
-<script defer src="markdown.js?v=20261224-r9"></script>
-<script defer src="providers.js?v=20261224-r9"></script>
-<script defer src="connections.js?v=20261224-r9"></script>
-<script defer src="app.js?v=20261224-r9"></script>
-<script defer src="agent.js?v=20261224-r9"></script>
-<script defer src="features.js?v=20261224-r9"></script>
+<link rel="stylesheet" href="styles.css?v=20261224-r11">
+<script defer src="fresh.js?v=20261224-r11"></script>
+<script defer src="navigation-runtime.js?v=20261224-r11"></script>
+<script defer src="markdown.js?v=20261224-r11"></script>
+<script defer src="providers.js?v=20261224-r11"></script>
+<script defer src="connections.js?v=20261224-r11"></script>
+<script defer src="i18n.js?v=20261224-r11"></script>
+<script defer src="app.js?v=20261224-r11"></script>
+<script defer src="agent.js?v=20261224-r11"></script>
+<script defer src="features.js?v=20261224-r11"></script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" id="sprite" aria-hidden="true"><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d="M14.5 15.5A6.5 6.5 0 1 0 5 13l-1 3.5 3.7-.9a6.5 6.5 0 0 0 6.8-.1z"/><path d="M17.5 9.2a5.5 5.5 0 0 1 2.2 7.8l.8 3-3.2-.8a5.6 5.6 0 0 1-5.8-1"/></symbol><symbol id="i-models" viewBox="0 0 24 24"><path d="M6 4.5h12M5 8h14M4 11.5h16l-1.5 7a1.5 1.5 0 0 1-1.5 1.2H7a1.5 1.5 0 0 1-1.5-1.2z"/></symbol><symbol id="i-providers" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 6 3 3"/><path d="m13.5 8.5 2 2"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></symbol><symbol id="i-tools" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></symbol><symbol id="i-filter" viewBox="0 0 24 24"><path d="M8 4v3m0 5v8M16 4v8m0 5v3"/><circle cx="8" cy="9.5" r="2.5"/><circle cx="16" cy="14.5" r="2.5"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5 20v-9a7 7 0 0 1 14 0v9l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2z"/><path d="M9.5 11h.01M14.5 11h.01" stroke-width="2.2"/></symbol><symbol id="i-popout" viewBox="0 0 24 24"><path d="M13 4.5h6.5V11M19 5l-7.5 7.5"/><path d="M19.5 14.5v3a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h3"/></symbol><symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.7m0 11.6v2.7M3.5 12h2.7m11.6 0h2.7M6 6l1.9 1.9m8.2 8.2L18 18m0-12-1.9 1.9m-8.2 8.2L6 18"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m4 10.5 8-6.5 8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-router" viewBox="0 0 24 24"><path d="M21 12h-4l-2.5 7-5-14L7 12H3"/></symbol><symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1.2-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.6 1.3a12.3 12.3 0 0 0-6 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-retry" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 18V6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18Z"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M13.5 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5zM13.5 3.5v5h5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="m4.5 19.5 1-4L16 5l3 3L8.5 18.5zM14 7l3 3"/></symbol><symbol id="i-learn" viewBox="0 0 24 24"><path d="m12 5 9.5 4.5L12 14 2.5 9.5zM6.5 11.5V16c1.5 1.5 3.5 2 5.5 2s4-.5 5.5-2v-4.5"/></symbol><symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="2.4"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7a2 2 0 0 1-2-2z"/><path d="M5 16.5h14M8 8h7M8 11h7"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" id="sprite" aria-hidden="true"><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d="M14.5 15.5A6.5 6.5 0 1 0 5 13l-1 3.5 3.7-.9a6.5 6.5 0 0 0 6.8-.1z"/><path d="M17.5 9.2a5.5 5.5 0 0 1 2.2 7.8l.8 3-3.2-.8a5.6 5.6 0 0 1-5.8-1"/></symbol><symbol id="i-models" viewBox="0 0 24 24"><path d="M6 4.5h12M5 8h14M4 11.5h16l-1.5 7a1.5 1.5 0 0 1-1.5 1.2H7a1.5 1.5 0 0 1-1.5-1.2z"/></symbol><symbol id="i-providers" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 6 3 3"/><path d="m13.5 8.5 2 2"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></symbol><symbol id="i-tools" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></symbol><symbol id="i-filter" viewBox="0 0 24 24"><path d="M8 4v3m0 5v8M16 4v8m0 5v3"/><circle cx="8" cy="9.5" r="2.5"/><circle cx="16" cy="14.5" r="2.5"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5 20v-9a7 7 0 0 1 14 0v9l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2z"/><path d="M9.5 11h.01M14.5 11h.01" stroke-width="2.2"/></symbol><symbol id="i-popout" viewBox="0 0 24 24"><path d="M13 4.5h6.5V11M19 5l-7.5 7.5"/><path d="M19.5 14.5v3a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h3"/></symbol><symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.7m0 11.6v2.7M3.5 12h2.7m11.6 0h2.7M6 6l1.9 1.9m8.2 8.2L18 18m0-12-1.9 1.9m-8.2 8.2L6 18"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m4 10.5 8-6.5 8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-router" viewBox="0 0 24 24"><path d="M21 12h-4l-2.5 7-5-14L7 12H3"/></symbol><symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1.2-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.6 1.3a12.3 12.3 0 0 0-6 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-retry" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 18V6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18Z"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M13.5 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5zM13.5 3.5v5h5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="m4.5 19.5 1-4L16 5l3 3L8.5 18.5zM14 7l3 3"/></symbol><symbol id="i-learn" viewBox="0 0 24 24"><path d="m12 5 9.5 4.5L12 14 2.5 9.5zM6.5 11.5V16c1.5 1.5 3.5 2 5.5 2s4-.5 5.5-2v-4.5"/></symbol><symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="2.4"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7a2 2 0 0 1-2-2z"/><path d="M5 16.5h14M8 8h7M8 11h7"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5s1.1-6.1 3.5-8.5Z"/></symbol></svg>
 <div class="app">
 <nav id="sidebar" aria-label="Main navigation">
   <div class="navtop">
     <button class="iconbtn" id="toggleSidebar" type="button" aria-label="Toggle sidebar" title="Toggle sidebar"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
     <a class="logo" href="#playground" data-p="playground" aria-label="AI Monster home">AI Monster</a>
   </div>
-  <a class="nl" href="#playground" data-p="playground" title="New" id="newChat"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="nt">New</span></a>
-  <a class="nl" href="#models" data-p="models" title="Models"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="nt">Models</span><span class="count hide" id="nmodels"></span></a>
-  <a class="nl" href="#providers" data-p="providers" title="Providers"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-providers"/></svg></span><span class="nt">Providers</span></a>
-  <a class="nl" href="#connections" data-p="connections" title="Connections"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg></span><span class="nt">Connections</span></a>
-  <a class="nl" href="#agent" data-p="agent" title="Agent"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg></span><span class="nt">Agent</span></a>
-  <a class="nl" href="#connect" data-p="connect" title="Connect tools"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg></span><span class="nt">Connect tools</span></a>
-  <a class="nl" href="#activity" data-p="activity" title="Activity"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="nt">Activity</span></a>
+  <a class="nl" href="#playground" data-p="playground" title="New" id="newChat"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="nt" data-i18n="nav.new">New</span></a>
+  <a class="nl" href="#models" data-p="models" title="Models"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="nt" data-i18n="nav.models">Models</span><span class="count hide" id="nmodels"></span></a>
+  <a class="nl" href="#providers" data-p="providers" title="Providers"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-providers"/></svg></span><span class="nt" data-i18n="nav.providers">Providers</span></a>
+  <a class="nl" href="#connections" data-p="connections" title="Connections"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg></span><span class="nt" data-i18n="nav.plugins">Connections</span></a>
+  <a class="nl" href="#agent" data-p="agent" title="Agent"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg></span><span class="nt" data-i18n="nav.agent">Agent</span></a>
+  <a class="nl" href="#connect" data-p="connect" title="Connect tools"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg></span><span class="nt" data-i18n="nav.connectTools">Connect tools</span></a>
+  <a class="nl" href="#activity" data-p="activity" title="Activity"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="nt" data-i18n="nav.activity">Activity</span></a>
 
   <div class="feature-nav" id="featureNav">
-    <a class="nl" href="#projects" data-p="projects" title="Projects"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></span><span class="nt">Projects</span></a>
-    <a class="nl" href="#library" data-p="library" title="Library"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></span><span class="nt">Library</span></a>
+    <a class="nl" href="#projects" data-p="projects" title="Projects"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></span><span class="nt" data-i18n="nav.projects">Projects</span></a>
+    <a class="nl" href="#library" data-p="library" title="Library"><span class="navico"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></span><span class="nt" data-i18n="nav.library">Library</span></a>
   </div>
   <div class="recents">
-    <div class="navlabel"><span>Chats</span><a href="#chats" data-p="chats" class="iconbtn sm" title="All chats" aria-label="All chats"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg></a></div>
+    <div class="navlabel"><span data-i18n="nav.chats">Chats</span><a href="#chats" data-p="chats" class="iconbtn sm" title="All chats" aria-label="All chats"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg></a></div>
     <div id="recentChats"></div>
   </div>
   <div class="navfoot">
     <div class="menu account-menu" id="accountMenu" hidden>
       <div class="menu-head" id="navaddr">Connect a provider to begin</div>
-      <a href="#settings" data-p="settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg>Settings</a>
-      <a href="#overview" data-p="overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Overview</a>
-      <a href="#router" data-p="router"><svg class="i" aria-hidden="true"><use href="#i-router"/></svg>Router status</a>
-      <button id="theme" type="button"><svg class="i" aria-hidden="true"><use href="#i-theme"/></svg><span id="themeLabel">Dark theme</span></button>
+      <a href="#settings" data-p="settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="menu.settings">Settings</span></a>
+      <a href="#overview" data-p="overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span data-i18n="menu.overview">Overview</span></a>
+      <a href="#router" data-p="router"><svg class="i" aria-hidden="true"><use href="#i-router"/></svg><span data-i18n="menu.routerStatus">Router status</span></a>
+      <button id="languageButton" type="button" aria-expanded="false" aria-controls="languageMenu"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span data-i18n="menu.language">Language</span><small id="languageCurrent">English</small></button>
+      <div class="language-menu" id="languageMenu" hidden role="group" aria-label="Interface language">
+        <button type="button" data-language="en">English</button>
+        <button type="button" data-language="ru">Русский</button>
+        <button type="button" data-language="fr">Français</button>
+        <button type="button" data-language="de">Deutsch</button>
+        <button type="button" data-language="es">Español</button>
+        <button type="button" data-language="pt-BR">Português (Brasil)</button>
+        <button type="button" data-language="it">Italiano</button>
+        <button type="button" data-language="nl">Nederlands</button>
+        <button type="button" data-language="pl">Polski</button>
+        <button type="button" data-language="uk">Українська</button>
+        <button type="button" data-language="tr">Türkçe</button>
+        <button type="button" data-language="ja">日本語</button>
+        <button type="button" data-language="zh-CN">简体中文</button>
+        <button type="button" data-language="ko">한국어</button>
+        <button type="button" data-language="ar">العربية</button>
+        <button type="button" data-language="hi">हिन्दी</button>
+        <button type="button" data-language="sv">Svenska</button>
+        <button type="button" data-language="cs">Čeština</button>
+        <button type="button" data-language="ro">Română</button>
+        <button type="button" data-language="vi">Tiếng Việt</button>
+      </div>
+      <button id="theme" type="button"><svg class="i" aria-hidden="true"><use href="#i-theme"/></svg><span id="themeLabel" data-i18n="menu.themeDark">Dark theme</span></button>
       <hr>
-      <a href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg>Source code on GitHub</a>
+      <a href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg><span data-i18n="menu.source">Source code on GitHub</span></a>
     </div>
     <button class="account" id="accountButton" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="accountMenu" title="Settings and status">
       <span class="avatar"><img src="assets/monster-mark.png" alt=""><i id="navpulse"></i></span>
@@ -71,7 +95,7 @@
 
   <section class="page" id="page-overview">
     <header class="ph">
-      <div><h1>Overview</h1><p>Your AI workspace. One interface for models, providers and smart routing.</p></div>
+      <div><h1 data-i18n="page.overview">Overview</h1><p>Your AI workspace. One interface for models, providers and smart routing.</p></div>
       <div class="row"><button class="btn" data-section="providers">Connect a provider</button><button class="btn p" data-goto="playground">New chat</button></div>
     </header>
 
@@ -132,7 +156,7 @@
   </section>
 
   <section class="page" id="page-providers">
-    <header class="ph"><h1>Providers</h1><div class="seg" role="group" aria-label="View"><button type="button" data-view-button="mine">Providers and keys</button><button type="button" data-view-button="catalog">Catalog</button></div></header>
+    <header class="ph"><h1 data-i18n="page.providers">Providers</h1><div class="seg" role="group" aria-label="View"><button type="button" data-view-button="mine">Providers and keys</button><button type="button" data-view-button="catalog">Catalog</button></div></header>
     <div class="setpane" data-view="mine">
       <h2>Where answers come from</h2>
       <div class="opts three" id="sourceCards" role="radiogroup" aria-label="Where answers come from">
@@ -176,7 +200,7 @@
   </section>
 
   <section class="page" id="page-connections">
-    <header class="ph"><div><h1>Plugins</h1><p>Extend chats and Agent with real service integrations.</p></div><button class="btn" type="button" id="refreshConnections">Refresh</button></header>
+    <header class="ph"><div><h1 data-i18n="page.plugins">Plugins</h1><p>Extend chats and Agent with real service integrations.</p></div><button class="btn" type="button" id="refreshConnections">Refresh</button></header>
     <p class="muted small mb">Connect real services to give chats and Agent access to the tools they provide. Account sign-ins stay encrypted in your local AI Monster Router; no plugin credentials are stored on this website.</p>
     <label class="search big mb"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="pluginSearch" type="search" placeholder="Search integrations…" aria-label="Search plugins"></label>
     <div class="card cb hide" id="connectionsOffline"><h2>Connect the local server first</h2><p class="muted small" id="connectionsOfflineText">Accounts can only be connected through AI Monster running on your computer.</p><div class="row mt"><button class="btn p" type="button" data-link-router>Connect the local server</button><button class="btn" type="button" data-section="local">How to install it</button></div></div>
@@ -184,7 +208,7 @@
   </section>
 
   <section class="page" id="page-connect">
-    <header class="ph"><div><h1>Connect your tools</h1><p>Use AI Monster as the single model endpoint for coding tools and other OpenAI-compatible apps.</p></div><span class="chip ac">Router integration</span></header>
+    <header class="ph"><div><h1 data-i18n="nav.connectTools">Connect your tools</h1><p>Use AI Monster as the single model endpoint for coding tools and other OpenAI-compatible apps.</p></div><span class="chip ac">Router integration</span></header>
     <div class="hero mb"><div class="in">
       <div><span class="live"><span class="pulse"></span> One endpoint</span><h2>One address for all your models.</h2><p>Run AI Monster on a computer or server, then point compatible tools at it. The browser site itself does not run background processes.</p><div class="row mt"><a class="btn p" href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer">Router source ↗</a><button class="btn" data-section="local">Connect the local server</button></div></div>
       <div class="conn"><div><span class="label">OpenAI-compatible base URL</span><div class="field"><code id="connectBase">http://127.0.0.1:4000/v1</code><button class="btn s ghost copy-value" data-copy="connectBase">Copy</button></div></div><div><span class="label">Model profiles</span><div class="field"><code>auto · auto:coding · auto:fast · auto:smart</code><button class="btn s ghost copy-literal" data-copy-text="auto:coding">Copy</button></div></div></div>
@@ -225,7 +249,7 @@
           </div>
           <div class="seg"><span class="on">Chat</span><button type="button" data-goto="agent">Agent</button></div>
           <span class="grow"></span>
-          <div class="model-picker" id="modelPicker"><button class="model-picker-trigger" id="modelPickerToggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelPickerOptions" aria-label="Choose model"><span class="model-picker-mark"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="model-picker-copy"><b id="modelPickerLabel">auto · your providers</b><small id="modelPickerDetail">Loading connected models…</small></span><svg class="i model-picker-chevron" aria-hidden="true"><use href="#i-down"/></svg></button><div class="model-picker-menu" id="modelPickerMenu" role="dialog" aria-label="Choose a model" hidden><div class="model-picker-head"><b>Choose a model</b><span id="modelPickerSummary"></span></div><div class="model-picker-list" id="modelPickerOptions" role="listbox" aria-label="Available models"></div><div class="model-picker-footer"><button class="model-picker-manage" id="modelPickerManage" type="button">Manage providers <span aria-hidden="true">↗</span></button></div></div><select id="chatModel" class="model-picker-native" aria-label="Model" tabindex="-1" aria-hidden="true" hidden><option value="auto">auto · your providers</option></select></div>
+          <div class="model-picker" id="modelPicker"><button class="model-picker-trigger" id="modelPickerToggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelPickerOptions" aria-label="Choose model"><span class="model-picker-mark"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="model-picker-copy"><b id="modelPickerLabel">auto</b><small id="modelPickerDetail">Loading available models…</small></span><svg class="i model-picker-chevron" aria-hidden="true"><use href="#i-down"/></svg></button><div class="model-picker-menu" id="modelPickerMenu" role="dialog" aria-label="Choose a model" hidden><div class="model-picker-head"><b>Choose a model</b><span id="modelPickerSummary"></span></div><div class="model-picker-list" id="modelPickerOptions" role="listbox" aria-label="Available models"></div><div class="model-picker-footer"><button class="model-picker-manage" id="modelPickerManage" type="button">Manage providers <span aria-hidden="true">↗</span></button></div></div><select id="chatModel" class="model-picker-native" aria-label="Model" tabindex="-1" aria-hidden="true" hidden><option value="auto">auto · your providers</option></select></div>
           <button class="send-btn" id="sendButton" type="button" aria-label="Send message" disabled><svg class="i go" aria-hidden="true"><use href="#i-up"/></svg><svg class="i halt" aria-hidden="true"><use href="#i-stop"/></svg></button>
         </div>
       </div>
@@ -242,14 +266,14 @@
   </section>
 
   <section class="page" id="page-chats">
-    <header class="ph"><h1>Chats</h1><button class="btn p" type="button" id="newChat2" data-goto="playground"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New chat</button></header>
+    <header class="ph"><h1 data-i18n="nav.chats">Chats</h1><button class="btn p" type="button" id="newChat2" data-goto="playground"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New chat</button></header>
     <label class="search big"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="chatSearch" type="search" placeholder="Search your chats..." aria-label="Search your chats"></label>
     <p class="chatcount" id="chatCount"></p>
     <div id="chatList" class="chatlist"></div>
   </section>
 
   <section class="page" id="page-models">
-    <header class="ph"><div><h1>Models</h1><p>Explore connected models and create your own model IDs in the local Router config.</p></div><div class="row"><button class="btn" id="refreshCustomChains">Refresh custom models</button><button class="btn" id="refreshModels">Refresh models</button></div></header>
+    <header class="ph"><div><h1 data-i18n="page.models">Models</h1><p>Explore connected models and create your own model IDs in the local Router config.</p></div><div class="row"><button class="btn" id="refreshCustomChains">Refresh custom models</button><button class="btn" id="refreshModels">Refresh models</button></div></header>
     <div class="card mb custom-model-editor">
       <div class="ch"><div><h2>Your model presets</h2><p>Save named fallback chains directly to the running Router config. No editor or terminal needed.</p></div><span class="chip ac">Local config</span></div>
       <div class="cb">
@@ -268,7 +292,7 @@
   </section>
 
   <section class="page" id="page-activity">
-    <header class="ph"><div><h1>Activity</h1><p>Requests made from this browser session. This history is not uploaded to AI Monster.</p></div><button class="btn d" id="clearActivity">Clear activity</button></header>
+    <header class="ph"><div><h1 data-i18n="page.activity">Activity</h1><p>Requests made from this browser session. This history is not uploaded to AI Monster.</p></div><button class="btn d" id="clearActivity">Clear activity</button></header>
     <div class="grid g4 mb">
       <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></span><div><b id="activityTotal">0</b><span>requests</span></div></div>
       <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><div><b id="activityOk">0</b><span>successful</span></div></div>
@@ -279,7 +303,7 @@
   </section>
 
   <section class="page" id="page-agent">
-    <h1 class="sr">Agent</h1>
+    <h1 class="sr" data-i18n="page.agent">Agent</h1>
     <div class="chatwrap agentwrap is-empty" id="agentWrap">
       <div class="chatbar"><b id="agentTitle"></b><span class="muted small grow" id="agentInfo"></span><button class="iconbtn" id="agentNew" type="button" aria-label="New task" title="New task"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
       <div class="planpill"><span id="agentPlanText">Not connected</span><span class="sep">·</span><a href="#providers" data-goto="providers" id="agentPlanLink">Connect</a></div>
@@ -324,7 +348,7 @@
 
   <section class="page" id="page-projects">
     <header class="ph">
-      <div><h1>Projects</h1><p>Persistent workspaces for Agent. Folder access and project notes stay on this browser.</p></div>
+      <div><h1 data-i18n="page.projects">Projects</h1><p>Persistent workspaces for Agent. Folder access and project notes stay on this browser.</p></div>
       <button class="btn p" id="projectsOpenAgent" type="button">Open a folder in Agent</button>
     </header>
     <div class="grid g2" id="projectGrid"><div class="empty">Loading saved projects…</div></div>
@@ -332,7 +356,7 @@
   </section>
 
   <section class="page" id="page-library">
-    <header class="ph"><div><h1>Library</h1><p>Your personal collection of prompts and reusable instructions. Stored in this browser.</p></div></header>
+    <header class="ph"><div><h1 data-i18n="page.library">Library</h1><p>Your personal collection of prompts and reusable instructions. Stored in this browser.</p></div></header>
     <div class="card mb">
       <div class="ch"><div><h2>Save a prompt</h2><p>Keep useful instructions close at hand.</p></div></div>
       <form class="cb library-form" id="libraryForm">
@@ -346,15 +370,19 @@
   </section>
 
   <section class="page" id="page-router">
-    <header class="ph"><div><h1>Router status</h1><p>Live status from the AI Monster endpoint connected in Settings.</p></div><button class="btn" id="refreshStatus">Check status</button></header>
+    <header class="ph"><div><h1 data-i18n="page.routerStatus">Router status</h1><p>Live status from the AI Monster endpoint connected in Settings.</p></div><button class="btn" id="refreshStatus">Check status</button></header>
     <div class="grid g4 mb" id="routerStats">
       <div class="card cb router-placeholder"><span class="muted small">Router status</span><h2>Not checked</h2><p class="muted small">Connect to a running Router to display live statistics.</p></div>
+    </div>
+    <div class="card kpi site-ping-card" id="sitePingCard" aria-live="polite">
+      <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg></span>
+      <div><b id="sitePingValue">Checking…</b><span>AI Monster website · GitHub Pages</span><small id="sitePingDetail" class="muted">Checking public site availability</small></div>
     </div>
     <div class="card"><div class="ch"><h2>Connection information</h2></div><div class="cb"><div class="level"><div><small>Endpoint</small><b id="routerEndpoint">Not configured</b></div><div><small>Selected model</small><b id="routerModel">auto</b></div><div><small>Authentication</small><b id="routerAuth">Not tested</b></div></div><p class="muted small">The browser only displays information returned by the Router you connect. No shared public Router credentials are embedded in this website.</p></div></div>
   </section>
 
   <section class="page" id="page-settings">
-    <header class="ph"><div><h1>Settings</h1></div></header>
+    <header class="ph"><div><h1 data-i18n="page.settings">Settings</h1></div></header>
     <div class="setlayout">
       <div class="setnav" role="group" aria-label="Settings sections">
         <button type="button" data-section="local"><svg class="i" aria-hidden="true"><use href="#i-router"/></svg>Local server</button>
@@ -412,7 +440,8 @@
 
         <div class="setpane" data-pane="privacy">
           <div class="card cb">
-            <div class="privacy-row"><div><b>Chats</b><p>They stay in this browser tab and disappear when you close it.</p></div><button class="btn s" id="clearHistory" type="button">Clear chats</button></div>
+            <div class="privacy-row"><div><b>Chats</b><p>Saved on this device and kept after closing the tab.</p></div><button class="btn s" id="clearHistory" type="button">Clear chats</button></div>
+            <div class="privacy-row"><div><b>Sync with local Router</b><p>Optional: keep this browser's chat history in sync with the AI Monster Router running on this computer.</p></div><label class="switch"><input type="checkbox" id="chatSyncEnabled" role="switch"><span><b>Sync chat history</b><span>Chat text is copied only to your own local Router. It is not uploaded to AI Monster or GitHub Pages.</span></span></label></div>
             <div class="privacy-row"><div><b>Providers and keys</b><p>Turns every provider off and deletes the keys kept in this browser. Keys in the local server stay.</p></div><button class="btn s d" id="clearSettings" type="button">Delete keys</button></div>
             <div class="privacy-row"><div><b>Reset this site</b><p>Deletes cookies, cached pages, chats, keys and settings of AI Monster in this browser, then reloads.</p></div><button class="btn s d" id="resetSite" type="button">Reset</button></div>
           </div>
@@ -441,7 +470,10 @@
   </div>
 </div>
 <aside class="purchase-alert-widget" id="purchaseAlertWidget" aria-label="Recent AI Monster purchases">
-  <iframe id="purchaseAlertFrame" title="AI Monster purchase notifications" loading="eager" referrerpolicy="no-referrer" src="https://widget.flovvy.com/a4af0298b5a6cec42329ab7b167daf2f74959ece07223f57fedfff059372648d/105052"></iframe>
+  <iframe id="purchaseAlertFrame" title="AI Monster purchase notifications" loading="eager" allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="no-referrer" src="https://widget.flovvy.com/a4af0298b5a6cec42329ab7b167daf2f74959ece07223f57fedfff059372648d/105052"></iframe>
+  <div class="purchase-alert-activation" id="purchaseAlertActivation">
+    <div class="purchase-alert-activation-hint"><span class="activation-pointer" aria-hidden="true">↘</span><span data-i18n="widget.activate">Click inside the widget to activate notifications</span></div>
+  </div>
   <button type="button" id="purchaseAlertClose" class="purchase-alert-close" aria-label="Hide purchase notifications" title="Hide notification">×</button>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

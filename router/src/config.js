@@ -19,6 +19,7 @@ export const PATHS = {
   masterKey: path.join(HOME, 'master.key'),
   catalog: path.join(HOME, 'catalog.json'),
   state: path.join(HOME, 'state.json'),
+  chats: path.join(HOME, 'chats.json'),
   log: path.join(HOME, 'requests.jsonl'),
   pid: path.join(HOME, 'router.pid'),
   backups: path.join(HOME, 'backups'),

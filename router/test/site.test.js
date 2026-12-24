@@ -12,7 +12,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('Pages app has every section and only bundled assets', () => {
   const html = read('index.html');
-  for (const section of ['overview','providers','connect','playground','chats','models','activity','agent','settings']) {
+  for (const section of ['overview','providers','connect','playground','chats','models','activity','agent','settings','projects','library']) {
     assert.match(html, new RegExp('id="page-' + section + '"'));
     assert.match(html, new RegExp('data-p="' + section + '"'));
   }
@@ -29,6 +29,9 @@ test('Pages app has every section and only bundled assets', () => {
   assert.doesNotMatch(read('app.js'), /from ["']\.\/navigation\.js["']/);
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'app.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'features.js')]));
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'i18n.js')]));
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.resolve('router/src/server.js')]));
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.resolve('router/src/config.js')]));
   assert.doesNotThrow(() => JSON.parse(read('manifest.webmanifest')));
 });
 
@@ -424,4 +427,40 @@ test('fresh.js: reloads a page that was just opened, offers a reload to one in u
   p.bars[0].children[2].click(); await p.tick();
   assert.equal(p.reloads(), 1);
   assert.equal((await run({ busy: true, builds: ['b'] })).bars.length, 1);
+});
+
+
+test('static site keeps chat history locally and only offers opt-in local-router sync', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const server = fs.readFileSync(path.resolve('router/src/server.js'), 'utf8');
+  const config = fs.readFileSync(path.resolve('router/src/config.js'), 'utf8');
+  assert.match(html, /id="chatSyncEnabled"/);
+  assert.match(html, /i18n\.js\?v=/);
+  assert.ok(html.indexOf('i18n.js') < html.indexOf('app.js'));
+  assert.match(app, /localStorage\.getItem\(CHATS_STORAGE/);
+  assert.match(app, /localStorage\.setItem\(CHAT_SYNC_STORAGE/);
+  assert.match(app, /routerAdmin\("chats\/sync"/);
+  assert.match(server, /CHAT_SYNC_ORIGINS/);
+  assert.match(server, /assertChatSyncOrigin\(req\)/);
+  assert.match(server, /p === 'chats\/sync'/);
+  assert.match(server, /PATHS\.chats/);
+  assert.match(server, /const key = bearer\(req\)/);
+  assert.match(config, /chats: path\.join\(HOME, 'chats\.json'\)/);
+  assert.match(html, /data-language="ru"/);
+  assert.match(html, /data-language="fr"/);
+  assert.match(html, /data-language="zh-CN"/);
+  assert.match(html, /id="sitePingValue"/);
+  assert.match(html, /id="purchaseAlertActivation"/);
+});
+
+test('the language bundle contains a broad native-name locale selector', () => {
+  const html = read('index.html');
+  const bundle = read('i18n.js');
+  assert.match(html, /id="languageButton"/);
+  assert.match(html, /id="languageMenu"/);
+  const codes = [...html.matchAll(/data-language="([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(codes.length >= 20, 'at least 20 languages are available');
+  assert.match(bundle, /localStorage\.setItem\(STORAGE, code\)/);
+  assert.match(bundle, /document\.documentElement\.dir = locale === "ar" \? "rtl" : "ltr"/);
 });

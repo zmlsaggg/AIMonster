@@ -301,17 +301,34 @@
   function setupSupportWidget() {
     const container = $("purchaseAlertWidget");
     const frame = $("purchaseAlertFrame");
+    const activation = $("purchaseAlertActivation");
     if (!container || !frame) return;
-    try { if (sessionStorage.getItem("aimonster-purchase-widget-dismissed") === "1") { container.hidden = true; return; } } catch {}
+    try {
+      if (sessionStorage.getItem("aimonster-purchase-widget-dismissed") === "1") {
+        container.hidden = true;
+        return;
+      }
+      if (sessionStorage.getItem("aimonster-purchase-widget-activated") === "1" && activation) activation.hidden = true;
+    } catch {}
+    const markActivated = () => {
+      if (!activation || activation.hidden) return;
+      activation.hidden = true;
+      container.classList.add("widget-activated");
+      try { sessionStorage.setItem("aimonster-purchase-widget-activated", "1"); } catch {}
+    };
     $("purchaseAlertClose")?.addEventListener("click", () => {
       container.hidden = true;
       try { sessionStorage.setItem("aimonster-purchase-widget-dismissed", "1"); } catch {}
     });
+    // The hint does not intercept pointer events. The visitor's real click lands inside
+    // the cross-origin Flovvy frame, which is the only place that can activate its own UI.
+    document.addEventListener("pointerdown", (event) => {
+      if (event.target === frame) markActivated();
+    }, true);
+    frame.addEventListener("focus", markActivated);
     frame.addEventListener("load", () => container.classList.add("widget-ready"), { once: true });
-    // The Flovvy overlay controls the actual alert timing. This page only embeds it and lets
-    // each visitor dismiss it; the iframe stays connected so future alerts can still arrive.
+    // The parent cannot inspect, style or synthesize trusted clicks inside a cross-origin iframe.
   }
-
   function setupProjectInstructions() {
     const bar = document.querySelector("#page-agent .chatbar");
     if (!bar || $("projectInstructions")) return;
@@ -449,6 +466,7 @@
     addMicButton();
     setupProjectInstructions();
     setupSupportWidget();
+    window.MonsterI18n?.apply?.();
     syncReasoningUI();
   }
 
