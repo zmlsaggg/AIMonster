@@ -186,10 +186,10 @@
     $("routerOnline")?.classList.toggle("hide",!localReady);
     const status=$("providerSyncStatus");
     if(status)status.textContent=!localReady
-      ?"One provider list · connect the local server to share keys with your computer."
+      ?(window.MonsterI18n?.t("providers.syncSummary")||"One provider list · connect the local server to share keys with your computer.")
       :state.config.syncKeys
-        ?"Browser and local-server keys are kept in sync; each provider appears once."
-        :"Both key stores are visible here. Use Sync keys to copy only missing keys.";
+        ?(window.MonsterI18n?.t("providers.syncOn")||"Browser and local-server keys are kept in sync; each provider appears once.")
+        :(window.MonsterI18n?.t("providers.syncOff")||"Both key stores are visible here. Use Sync keys to copy only missing keys.");
     browserList?.open();
   }
   const plural=(n,word)=>n+" "+word+(n===1?"":"s");
