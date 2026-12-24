@@ -258,6 +258,29 @@ test('navigation handles delegated links, page buttons, deep links and browser h
 });
 
 
+test('all app pages are unique sibling sections inside main', () => {
+  const html = read('index.html');
+  const mainStart = html.indexOf('<main id="main">');
+  const mainEnd = html.indexOf('</main>', mainStart);
+  assert.ok(mainStart >= 0 && mainEnd > mainStart, 'main container must be present');
+  const main = html.slice(mainStart, mainEnd);
+  const pages = [...main.matchAll(/<section class="page(?: active)?" id="page-([^"]+)">/g)];
+  const ids = pages.map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'page ids must be unique');
+  assert.deepEqual(ids, ['overview','providers','connections','connect','playground','chats','models','activity','agent','projects','library','router','settings']);
+  assert.equal((main.match(/class="page active"/g) || []).length, 1, 'exactly one page is initially active');
+  for (let index = 0; index < pages.length; index++) {
+    const page = pages[index];
+    const nextPage = pages[index + 1]?.index ?? -1;
+    const closePage = main.indexOf('</section>', page.index);
+    assert.ok(closePage > page.index, page[1] + ' must close');
+    assert.ok(nextPage < 0 || closePage < nextPage, page[1] + ' must not contain another app page');
+    assert.ok(main.slice(page.index, closePage).length < 20000, page[1] + ' must not swallow following sections');
+  }
+  const playground = main.slice(pages[4].index, pages[5].index);
+  assert.doesNotMatch(playground, /Use the built-in CLI setup with an OpenAI-compatible endpoint/);
+});
+
 test('application delegates navigation to the independent runtime', () => {
   const app = read('app.js');
   const runtime = read('navigation-runtime.js');
