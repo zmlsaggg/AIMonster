@@ -312,6 +312,28 @@
     // each visitor dismiss it; the iframe stays connected so future alerts can still arrive.
   }
 
+  function setupProjectInstructions() {
+    const bar = document.querySelector("#page-agent .chatbar");
+    if (!bar || $("projectInstructions")) return;
+    const label = el("label", "project-instructions-wrap");
+    label.append(el("span", "sr", "Project instructions"));
+    const input = el("textarea", "project-instructions");
+    input.id = "projectInstructions";
+    input.rows = 1;
+    input.maxLength = 12000;
+    input.placeholder = "Project instructions · optional";
+    input.setAttribute("aria-label", "Project-specific Agent instructions");
+    label.append(input);
+    bar.append(label);
+    const current = window.MonsterAgent?.projects?.current?.();
+    input.value = current?.instructions || "";
+    input.addEventListener("input", () => window.MonsterAgent?.projects?.setInstructions?.(input.value));
+    window.addEventListener("aimonster:project-loaded", (event) => {
+      input.value = event.detail?.instructions || "";
+      input.placeholder = event.detail?.name ? "Instructions for " + event.detail.name : "Project instructions · optional";
+    });
+  }
+
   function bind() {
     document.querySelectorAll("nav a[data-p='connections']").forEach((link) => {
       const label = link.querySelector(".nt");
@@ -346,7 +368,7 @@
       $("libraryTitle").value = ""; $("libraryPrompt").value = ""; $("libraryTags").value = "";
       renderLibrary(); window.MonsterApi?.toast?.("Saved to Library");
     });
-    $("projectsOpenAgent")?.addEventListener("click", () => window.MonsterApi?.navigate("agent"));
+    $("projectsOpenAgent")?.addEventListener("click", () => { window.MonsterApi?.navigate("agent"); $("agentOpen")?.click(); });
     $("projectGrid") && renderProjects();
     window.addEventListener(PROJECTS_EVENT, renderProjects);
     window.addEventListener("free-monster:navigate", (event) => {
@@ -361,6 +383,7 @@
     $("globalSearchClose")?.addEventListener("click", closeSearch);
     $("settingsModal")?.addEventListener("click", (event) => { if (event.target === $("settingsModal")) closeSettings(); });
     $("settingsClose")?.addEventListener("click", closeSettings);
+    $("settingsTheme")?.addEventListener("click", () => { const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches); const next = dark ? "light" : "dark"; document.documentElement.dataset.theme = next; try { localStorage.setItem("fllm_theme", next); } catch {} });
     $("settingsOpenLocal")?.addEventListener("click", () => { closeSettings(); window.MonsterApi?.navigate("settings"); });
     $("settingsOpenPrivacy")?.addEventListener("click", () => { closeSettings(); window.MonsterApi?.navigate("settings"); document.querySelector('[data-section="privacy"]')?.click(); });
     $("settingsOpenPlugins")?.addEventListener("click", () => { closeSettings(); window.MonsterApi?.navigate("connections"); });
@@ -389,6 +412,7 @@
       }
     }, true);
     addMicButton();
+    setupProjectInstructions();
     setupSupportWidget();
     syncReasoningUI();
   }
