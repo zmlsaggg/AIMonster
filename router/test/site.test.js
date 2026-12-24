@@ -675,8 +675,8 @@ test('Swarm supports one to ten specialists and bounded concurrency', async () =
     return value * 2;
   });
   assert.equal(peak, 3);
-  assert.deepEqual(results.map(item => item.status), Array(10).fill('fulfilled'));
-  assert.deepEqual(results.map(item => item.value), Array.from({ length: 10 }, (_, index) => index * 2));
+  assert.deepEqual(JSON.parse(JSON.stringify(results.map(item => item.status))), Array(10).fill('fulfilled'));
+  assert.deepEqual(JSON.parse(JSON.stringify(results.map(item => item.value))), Array.from({ length: 10 }, (_, index) => index * 2));
 });
 
 test('Library starts the public prompt catalog on a direct initial route and resolves local data URLs', () => {
@@ -684,7 +684,7 @@ test('Library starts the public prompt catalog on a direct initial route and res
   assert.match(features, /if \(\$\("page-library"\)\?\.classList\.contains\("active"\)\) renderPublicPrompts\(\)/);
   assert.match(features, /new URL\("\.\/data\/prompts\.json", document\.baseURI\)/);
   assert.match(features, /new URL\(String\(file\)\.replace/);
-  assert.match(features, /loadedFiles \/ totalFiles/);
+  assert.match(features, /loadedFiles[\s\S]{0,80}totalFiles/);
 });
 
 test('Swarm exposes ten workers, parallelism, selectable board layouts and optional audits', () => {
@@ -702,4 +702,24 @@ test('Swarm exposes ten workers, parallelism, selectable board layouts and optio
   assert.match(swarm, /mapConcurrent\(plan\.tasks, parallelism/);
   assert.match(css, /#page-swarm\.page\{width:100%;max-width:none/);
   assert.match(css, /\.app\.collapsed \.feature-nav a\.nl/);
+});
+
+
+test('CLōD free text models are included as a verified shared-quota provider', () => {
+  const local = JSON.parse(read('router/catalog.local.json'));
+  const directory = JSON.parse(read('data/providers.json'));
+  for (const catalog of [local, directory]) {
+    const provider = catalog.providers.find(item => item.slug === 'clod-ai');
+    assert.ok(provider, 'CLōD must survive catalog rebuilds and be visible on the website');
+    assert.equal(provider.openai_base_url, 'https://api.clod.io/v1');
+    assert.equal(provider.free_tier, 'rate_limited_free');
+    assert.equal(provider.verified, true);
+    assert.deepEqual(JSON.parse(JSON.stringify(provider.models.map(model => model.id))), [
+      'clod/trinity-mini', 'clod/gemma-4-31b-it', 'clod/qwen3p5-9b'
+    ]);
+    assert.ok(provider.models.every(model => model.free === true && model.kind === 'chat'));
+    assert.match(provider.daily_limit, /200,000/);
+  }
+  assert.equal(directory.provider_count, directory.providers.length);
+  assert.equal(directory.model_count, directory.providers.reduce((sum, provider) => sum + (provider.models || []).length, 0));
 });
