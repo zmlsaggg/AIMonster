@@ -174,6 +174,9 @@
     ];
     commands.filter(([name, desc]) => !q || (name + " " + desc).toLowerCase().includes(q))
       .forEach(([name, desc, route]) => rows.push({ type: "command", name, desc, run: () => { closeSearch(); if (route === "newchat") window.MonsterApi?.createChat?.(); else window.MonsterApi?.navigate(route); } }));
+    const catalog = window.MonsterApi?.searchCatalog?.(q) || { providers: [], models: [] };
+    catalog.providers.forEach(provider => rows.push({ type: "provider", name: provider.name, desc: provider.desc, run: () => { closeSearch(); window.MonsterApi?.openProviderCatalog?.(provider.slug); } }));
+    catalog.models.forEach(model => rows.push({ type: "model", name: model.name, desc: model.desc, run: () => { closeSearch(); window.MonsterApi?.openModelCatalog?.(model.id); } }));
     const chats = window.MonsterApi?.searchChats?.(q) || [];
     chats.forEach((chat) => rows.push({
       type: "chat", name: chat.title || "Untitled chat", desc: chat.excerpt || "Conversation",
@@ -376,6 +379,17 @@
     });
 
     $("globalSearchInput")?.addEventListener("input", (event) => renderSearch(event.target.value));
+    $("searchChats")?.addEventListener("click", (event) => { event.preventDefault(); showSearch(); });
+    $("globalSearchResults")?.addEventListener("keydown", (event) => {
+      if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
+      const items = Array.from($("globalSearchResults").querySelectorAll(".global-search-result"));
+      if (!items.length) return;
+      event.preventDefault();
+      const current = items.indexOf(document.activeElement);
+      const next = current < 0 ? 0 : (current + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items.forEach((item, index) => item.classList.toggle("selected", index === next));
+      items[next].focus();
+    });
     let activeSearchIndex = 0;
     $("globalSearchInput")?.addEventListener("keydown", (event) => {
       const items = Array.from($("globalSearchResults")?.querySelectorAll(".global-search-result") || []);
