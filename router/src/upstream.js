@@ -156,7 +156,7 @@ export function baseUrl(target) {
 
 // ---------- error classification ----------
 
-const QUOTA_RE = /per[ -]day|daily|quota|exceeded your|monthly|\bRPD\b|\bTPD\b|for today|insufficient_quota|free tier|credits? (?:exhausted|used up)|limit reached/i;
+  const QUOTA_RE = /(?:daily|weekly|monthly|per[ -](?:day|month)|\bRPD\b|\bTPD\b).{0,120}(?:limit|quota|request|token|credit)|(?:quota|credits?|allowance).{0,90}(?:exceed|exhaust|reached|used up|deplet|limit)|out of (?:free )?credits|insufficient credits|free quota|free resources|prevent abuse.{0,100}(?:free|quota|request|account)|accounts? .{0,100}(?:not been recharged|not recharged|need(?:s)? to be recharged)|not been recharged|recharge.{0,80}(?:free|quota|limit|account)|(?:free|quota|limit).{0,80}(?:top[ -]?up|recharg)|only (?:try|make|send)\s+\d+\s+(?:more\s+)?(?:requests?|times?)/i;
 
 function retryAfterFrom(headers, text) {
   const h = headers?.get?.('retry-after') ?? headers?.get?.('x-ratelimit-reset-requests') ?? headers?.get?.('x-ratelimit-reset');
@@ -199,6 +199,12 @@ export function classify(status, text, headers, { hasTools, hasImages, anonymous
     return new UpstreamError('no_tools', status, msg);
   }
 
+  // Some gateways signal exhausted free-tier accounts as HTTP 403 (or even 200
+  // with an embedded JSON error) and ask the user to recharge/top up. Treat these
+  // as quota exhaustion before generic auth/credits classification.
+  if (QUOTA_RE.test(msg) && (status === 401 || status === 402 || status === 403 || status === 429 || status >= 500)) {
+    return new UpstreamError('quota', status, msg, { retryAfterMs: retryAfterFrom(headers, text) });
+  }
   if (status === 401 || status === 403) {
     if (anonymous || /model|entitl|access to|not allowed|permission/i.test(msg)) return new UpstreamError(anonymous ? 'rate_limit' : 'not_found', status, msg, { retryAfterMs: anonymous ? 24 * 3600e3 : undefined });
     return new UpstreamError('auth', status, msg);

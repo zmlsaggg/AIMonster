@@ -598,6 +598,52 @@ test('Agent can skip an explicitly selected model on HTTP 429 and continue with 
   assert.equal(calls.length, before + 1, 'normal Chat remains pinned unless fallback is explicitly enabled');
 });
 
+test('AIHubMix recharge quota errors cool the whole provider and fail over once', async () => {
+  const calls = [], fallbacks = [];
+  const { providers } = loadProviders(async (url, init) => {
+    const model = JSON.parse(init.body).model;
+    calls.push([url, model]);
+    if (url.startsWith('https://a.')) return new Response(JSON.stringify({
+      error: { message: 'Sorry, to prevent abuse of free resources, accounts that have not been recharged can only try 10 times. You can increase the free quota after recharging; https://console.aihubmix.com/topup' }
+    }), { status: 403 });
+    return new Response('{"choices":[{"message":{"content":"ok"}}]}');
+  });
+  providers.setKey('a', 'key-a');
+  providers.setKey('b', 'key-b');
+  const result = await providers.request({ model: 'a/m1' }, undefined, {
+    allowFallback: true,
+    onFallback: event => fallbacks.push(event),
+  });
+  assert.equal(result.served, 'b/m1');
+  assert.deepEqual(calls, [
+    ['https://a.test/v1/chat/completions', 'm1'],
+    ['https://b.test/v1/chat/completions', 'm1'],
+  ], 'the second model on the exhausted provider must never be attempted');
+  assert.equal(fallbacks.length, 1);
+  assert.equal(fallbacks[0].from, 'a/m1');
+  assert.equal(fallbacks[0].to, 'b/m1');
+  const before = calls.length;
+  await assert.rejects(providers.request({ model: 'a/m2' }), /cooling down/i);
+  assert.equal(calls.length, before, 'all models under the exhausted key remain paused');
+  const successStatusCalls = [];
+  const successStatus = loadProviders(async (url, init) => {
+    const model = JSON.parse(init.body).model;
+    successStatusCalls.push([url, model]);
+    if (url.startsWith('https://a.')) return new Response(JSON.stringify({
+      error: { message: 'Account has not been recharged; free quota exhausted. Only try 10 times.' }
+    }), { status: 200 });
+    return new Response('{"choices":[{"message":{"content":"ok"}}]}');
+  });
+  successStatus.providers.setKey('a', 'key-a');
+  successStatus.providers.setKey('b', 'key-b');
+  assert.equal((await successStatus.providers.request({ model: 'a/m1' }, undefined, { allowFallback: true })).served, 'b/m1');
+  assert.deepEqual(successStatusCalls, [
+    ['https://a.test/v1/chat/completions', 'm1'],
+    ['https://b.test/v1/chat/completions', 'm1'],
+  ], 'quota JSON in a 2xx response must also trigger provider-wide failover');
+});
+
+
 test('browser providers treat exhausted daily quotas as provider-wide cooldowns', async () => {
   const calls = [];
   const { providers } = loadProviders(async (url, init) => {
@@ -827,7 +873,12 @@ test('Providers, Models, Activity and Swarm use compact, functional layouts', ()
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'model-picker.js')]));
   const catalog=JSON.parse(read('data/providers.json'));
   assert.ok(catalog.providers.length >= 90);
-  assert.ok(catalog.providers.every(provider => provider.website && provider.url === provider.website && provider.key_help_url === provider.website));
+  assert.ok(catalog.providers.every(provider => {
+    const valid = value => { try { return /^https?:$/.test(new URL(value).protocol); } catch { return false; } };
+    const externalCatalog = value => /(^|\\.)free-llm(?:\\.|$)|(^|\\.)freellm(?:\\.|$)/i.test(new URL(value).hostname);
+    return provider.website && valid(provider.website) && valid(provider.url) && valid(provider.key_help_url)
+      && !externalCatalog(provider.website) && !externalCatalog(provider.url) && !externalCatalog(provider.key_help_url);
+  }), 'provider links must be valid and must not point to the source catalog');
   assert.ok(catalog.providers.every(provider => {
     let host = '';
     try { host = new URL(String(provider.website)).hostname.toLowerCase(); } catch { return false; }
@@ -894,9 +945,9 @@ test('Swarm exposes ten workers, parallelism, selectable board layouts and optio
   const html = read('index.html');
   const css = read('styles.css');
   const swarm = read('swarm.js');
-  assert.match(html, /id="swarmWorkers"[\s\S]*?<option value="10">10 workers<\/option>/);
+  assert.match(html, /id="swarmWorkers"[\s\S]*?<option value="10">10<\/option>/);
   assert.match(html, /id="swarmParallel"/);
-  assert.match(html, /id="swarmRounds"[\s\S]*?<option value="0">Off<\/option>[\s\S]*?<option value="5">5 cycles<\/option>/);
+  assert.match(html, /id="swarmRounds"[\s\S]*?<option value="0">0<\/option>[\s\S]*?<option value="5">5<\/option>/);
   assert.match(html, /id="swarmAgentLayout"/);
   assert.match(html, /id="swarmReviewLayout"/);
   assert.match(html, /<select id="swarmModel" class="model-picker-native"/);
@@ -950,4 +1001,76 @@ test('CLōD free text models are included as a verified shared-quota provider', 
   }
   assert.equal(directory.provider_count, directory.providers.length);
   assert.equal(directory.model_count, directory.providers.reduce((sum, provider) => sum + (provider.models || []).length, 0));
+});
+test('new open free-model catalog entries exist in both Browser and local Router catalogs', () => {
+  const local = JSON.parse(fs.readFileSync(path.resolve('router/catalog.local.json'), 'utf8'));
+  const directory = JSON.parse(read('data/providers.json'));
+  const expected = {
+    'kilo-code': ['recursive/flint-v1.0:free', 'xingchen-agi/xing4.0-29b-a4b:free', 'nvidia/nemotron-3.5-super-vl:free', 'stealth/glyph-cluster', 'dots-studio/dots-3-note-preview:free'],
+    'opencode-zen': ['big-pickle', 'deepseek-v4-flash-free', 'laguna-s-2.1-free', 'ling-3.0-flash-free', 'longcat-2.0-free', 'mimo-v2.5-free', 'nemotron-3-ultra-free', 'north-mini-code-free'],
+    'chutes-ai': ['deepseek-ai/DeepSeek-R1', 'meta-llama/Meta-Llama-3.1-70B-Instruct'],
+    'glhf-chat': ['meta-llama/Meta-Llama-3.1-70B-Instruct', 'mistralai/Mixtral-8x7B-Instruct-v0.1']
+  };
+  for (const catalog of [local, directory]) {
+    for (const [slug, ids] of Object.entries(expected)) {
+      const provider = catalog.providers.find(item => item.slug === slug);
+      assert.ok(provider, slug + ' must be present in both catalogs');
+      assert.ok(provider.openai_base_url, slug + ' must have an OpenAI-compatible base URL');
+      assert.ok(ids.every(id => provider.models.some(model => model.id === id)), slug + ' free models must be present');
+    }
+    const ovh = catalog.providers.find(item => item.slug === 'ovh-ai');
+    assert.ok(ovh, 'OVH must reuse the existing provider rather than adding a duplicate');
+    assert.ok(ovh.models.some(model => model.id === 'qwen3.6-27b'));
+  }
+  const kilo = local.providers.find(item => item.slug === 'kilo-code');
+  assert.ok(kilo.key_help_url, 'Kilo free models use a user-supplied API key');
+  assert.equal(kilo.openai_base_url, 'https://api.kilo.ai/api/gateway');
+  assert.equal(kilo.models.length >= 5, true);
+  const chutes = local.providers.find(item => item.slug === 'chutes-ai');
+  assert.equal(chutes.verified, false, 'unverified community endpoint must be labelled honestly');
+  assert.equal(chutes.free_tier, 'preview');
+  assert.equal(directory.provider_count, directory.providers.length);
+  assert.equal(directory.model_count, directory.providers.reduce((sum, provider) => sum + (provider.models || []).length, 0));
+});
+
+
+
+test('Agent and Swarm use shared chat history and one in-place fallback status', () => {
+  const app = read('app.js');
+  const agent = read('agent.js');
+  const swarm = read('swarm.js');
+  const html = read('index.html');
+  const css = read('styles.css');
+  assert.match(app, /function saveHistoryChat/);
+  assert.match(app, /saveHistoryChat,/);
+  assert.match(app, /chat\.mode/);
+  assert.match(agent, /mode: "agent"/);
+  assert.match(agent, /setRouteStatus\(text\)/);
+  assert.match(html, /id="agentRouteStatus"/);
+  assert.match(agent, /setRouteStatus\(text\)/);
+  assert.match(swarm, /mode: "swarm"/);
+  assert.match(swarm, /api\.saveHistoryChat/);
+  assert.match(swarm, /setRouteStatus\(worker, from, to\)/);
+  assert.match(html, /id="swarmRouteStatus"/);
+  assert.match(css, /\.agent-route-status\[hidden\]/);
+  assert.match(css, /position:sticky;bottom:6px/);
+});
+
+test('Models has separate inventory and preset tabs, and Swarm uses SVG icons in every pipeline stage', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const swarm = read('swarm.js');
+  assert.match(html, /data-models-tab="models"/);
+  assert.match(html, /data-models-tab="presets"/);
+  assert.match(html, /data-models-pane="models"/);
+  assert.match(html, /data-models-pane="presets"/);
+  assert.match(app, /function setModelsView/);
+  assert.match(swarm, /createElementNS\("http:\/\/www\.w3\.org\/2000\/svg"/);
+  const pipeline = html.slice(html.indexOf('class="swarm-pipeline"'), html.indexOf('class="swarm-task'));
+  assert.equal((pipeline.match(/<svg viewBox="0 0 24 24">/g) || []).length, 5);
+  assert.doesNotMatch(pipeline, /🧭|⚙️|🔀|🛡️|📦/);
+});
+
+test('browser and local Router provider list styles remain synchronized', () => {
+  assert.equal(read('styles.css'), fs.readFileSync(path.resolve('router/public/ui/styles.css'), 'utf8'));
 });

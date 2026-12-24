@@ -179,13 +179,13 @@ export function unavailableInfo(p, m, k, needs = {}) {
   const t = now();
   const kf = S.keys[kk(p, k)];
   if (kf?.invalid_until > t) return { reason: `key rejected (${kf.invalid_reason || 'unauthorized'})`, kind: kf.invalid_reason === 'out of free credits' ? 'credits' : 'key', until: kf.invalid_until };
-  if (kf?.rl?.reset_at > t && kf.rl.remaining_requests === 0) return { reason: 'rate limit reached', kind: 'rate_limit', until: kf.rl.reset_at };
   const mf = S.models[mk(p, m)];
   if (mf?.dead_until > t) return { reason: mf.dead_reason || 'model unavailable', kind: /retired/.test(mf.dead_reason || '') ? 'retired' : 'not_found', until: mf.dead_until };
   if (needs.tools && mf?.no_tools_until > t) return { reason: 'no tool calling', kind: 'no_tools', until: mf.no_tools_until };
   if (needs.vision && mf?.no_vision_until > t) return { reason: 'no image input', kind: 'no_vision', until: mf.no_vision_until };
   const tg = S.targets[tk(p, m, k)];
   if (tg?.cooldown_until > t) return { reason: `cooling down (${tg.last_error || 'error'})`, kind: String(tg.last_error || 'error').split(':')[0], until: tg.cooldown_until };
+  if (kf?.rl?.reset_at > t && kf.rl.remaining_requests === 0) return { reason: 'rate limit reached', kind: 'rate_limit', until: kf.rl.reset_at };
   return null;
 }
 
@@ -269,10 +269,22 @@ export function recordFailure(p, m, k, kind, { message = '', retryAfterMs = null
     case 'rate_limit':
       tg.cooldown_until = t + (retryAfterMs ?? backoff(20e3, 15 * 60e3));
       break;
-    case 'quota': // daily/monthly allowance used up
-      // Trust the provider's own "retry after" when it gives one; otherwise assume a daily reset.
-      tg.cooldown_until = t + (retryAfterMs != null ? Math.max(retryAfterMs, 30e3) : Math.max(Math.min(msUntilUtcMidnight(), 12 * 3600e3), 30 * 60e3));
+    case 'quota': { // The free allowance belongs to the provider key, not to one model.
+      // Trust an upstream reset header; daily limits reset at UTC midnight, while
+      // recharge-required accounts are held until the bounded cooldown expires.
+      const rechargeRequired = /not been recharged|not recharged|recharge|top[ -]?up|prevent abuse.{0,100}free resources/i.test(String(message || ''));
+      const until = t + (retryAfterMs != null
+        ? Math.max(retryAfterMs, 30e3)
+        : rechargeRequired ? 24 * 3600e3 : Math.max(Math.min(msUntilUtcMidnight(), 12 * 3600e3), 30 * 60e3));
+      tg.cooldown_until = until;
+      kf.rl = {
+        ...(kf.rl || {}),
+        remaining_requests: 0,
+        reset_at: until,
+        seen_at: t,
+      };
       break;
+    }
     case 'auth':
       kf.invalid_until = t + 6 * 3600e3;
       kf.invalid_reason = message ? String(message).slice(0, 120) : 'unauthorized';

@@ -31,3 +31,10 @@ test('sampling parameters are untouched for other providers', () => {
   assert.equal(body.temperature, 0.7);
   assert.equal(body.top_p, 0.8);
 });
+
+test('AIHubMix recharge-required free quota errors classify as quota for 403 and embedded 200 JSON', async () => {
+  const { classify } = await import('../src/upstream.js');
+  const message = 'Sorry, to prevent abuse of free resources, accounts that have not been recharged can only try 10 times. You can increase the free quota after recharging.';
+  assert.equal(classify(403, JSON.stringify({ error: { message } }), null, {}).kind, 'quota');
+  assert.equal(classify(500, JSON.stringify({ error: { message } }), null, {}).kind, 'quota');
+});

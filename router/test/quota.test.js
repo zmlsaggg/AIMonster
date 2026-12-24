@@ -88,3 +88,12 @@ test('auto:quota uses static TPD metadata and locally recorded token usage', () 
   });
   assert.equal(ranked[0].provider.slug, 'token-available');
 });
+
+test('provider quota exhaustion blocks all models using the same API key', () => {
+  state.recordFailure('quota-provider', 'model-a', 'shared-key', 'quota', {
+    message: 'account has not been recharged; only try 10 times',
+  });
+  const blocked = state.unavailableInfo('quota-provider', 'model-b', 'shared-key');
+  assert.equal(blocked?.kind, 'rate_limit');
+  assert.ok(blocked?.until > Date.now());
+});
