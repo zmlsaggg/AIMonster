@@ -47,8 +47,9 @@
         .sort((a, b) => a.load - b.load || a.index - b.index).map((entry) => entry.provider);
       const modelLoadScore = (provider, model) => {
         const stats = usageByModel.get(provider.slug + "/" + model.id);
-        const uses = Math.min(0.08, (stats?.requests || 0) * 0.01);
-        const latency = stats?.p50 == null ? 0 : Math.min(0.28, Math.max(0, stats.p50 - 1500) / 60000);
+        if (!stats) return 0.012; // unmeasured is neutral, not automatically better than a known fast route
+        const uses = Math.min(0.05, stats.requests * 0.003);
+        const latency = stats.p50 == null ? 0.008 : Math.min(0.28, Math.max(0, stats.p50 - 1500) / 60000);
         return uses + latency;
       };
       const modelLists = providers.map((provider) => ({
