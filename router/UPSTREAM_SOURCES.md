@@ -35,7 +35,7 @@ FreeAIMonster keeps its own router behaviour, configuration model and UI. These 
 - Official model catalog: https://app.clod.io/models; API documentation: https://app.clod.io/docs.
 - OpenAI-compatible endpoint: `https://api.clod.io/v1`. A free account and a user-created API key are required.
 - Imported only the three text models explicitly marked Free in the official catalog on 2026-12-24: `clod/trinity-mini`, `clod/gemma-4-31b-it`, and `clod/qwen3p5-9b`.
-- Published free allowance is shared across a team and across free text models: 50 requests and 200,000 tokens per day. Each free request is limited to 8,000 input and 2,000 output tokens. The catalog marks this as rate-limited free, not unlimited. The free model list and quotas may change upstream.
+- Published free allowance is shared across a team and across free text models: 50 requests and 200,000 tokens per day. Requests over 8,000 input tokens or with a maximum output above 2,000 tokens are billed as normal; they are not covered by the free allowance. The catalog marks this as rate-limited free, not unlimited. The free model list and quotas may change upstream.
 
 ### Self-hosted gateway compatibility
 The projects below are gateway software, not free hosted API accounts by themselves. AI Monster can connect to a running OpenAI-compatible instance through Settings → Custom API by using its base URL and the user's own key:
