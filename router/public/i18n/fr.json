@@ -390,5 +390,7 @@
   "Installing…": "Installation…",
   "<b>No telemetry, no analytics.</b> The only other downloads are the public list of free models and new versions from GitHub; nothing about you is sent.": "<b>Ni télémétrie ni statistiques.</b> Les seuls autres téléchargements sont la liste publique des modèles gratuits et les nouvelles versions depuis GitHub ; rien sur vous n'est envoyé.",
   "Update automatically": "Mettre à jour automatiquement",
-  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "Installe les nouvelles versions depuis GitHub. Elles servent au prochain démarrage d’AI Monster."
+  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "Installe les nouvelles versions depuis GitHub. Elles servent au prochain démarrage d’AI Monster.",
+  "Sign in with your account": "Se connecter avec votre compte",
+  "No key to copy. Or paste one:": "Aucune clé à copier. Ou collez-en une :"
 }

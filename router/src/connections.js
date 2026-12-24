@@ -1,10 +1,10 @@
-// Accounts the user signs in to: ChatGPT, GitHub, Vercel, Google Drive and Yandex Disk.
+// Accounts the user signs in to: ChatGPT, OpenRouter, Hugging Face, GitHub, Vercel, Google Drive and Yandex Disk.
 // Sign-in always happens on the service's own page. Tokens stay here, encrypted like the provider keys, and never reach a browser page.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
-import { PATHS, encrypt, decrypt } from './config.js';
+import { PATHS, encrypt, decrypt, addKey, removeKey, saveConfig } from './config.js';
 import { fetchVia, proxyFor } from './proxy.js';
 import { HttpError, USER_AGENT } from './util.js';
 import { qualityPrior, codingPrior } from './catalog.js';
@@ -65,11 +65,13 @@ async function readBody(res, what) {
 }
 const form = (values) => ({ method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: new URLSearchParams(Object.entries(values).filter(([, v]) => v)).toString() });
 
-// ---------- OAuth with PKCE (ChatGPT, Google Drive, Yandex Disk) ----------
+// ---------- OAuth with PKCE (all but Vercel) ----------
 
 const OPENAI = 'https://auth.openai.com';
 const OPENAI_API = 'https://api.openai.com/v1';
 const SHARE = 'chatgpt.tokens.use.direct';
+// Services whose sign-in gives a key for a model provider: it is kept with the other provider keys, so routing, tests and limits treat it alike.
+const PROVIDER = { openrouter: 'openrouter', huggingface: 'huggingface-router' };
 const OAUTH = {
   chatgpt: {
     authorize: `${OPENAI}/api/accounts/authorize`, token: `${OPENAI}/api/accounts/oauth/token`, redirect: '/auth/callback',
@@ -80,6 +82,21 @@ const OAUTH = {
       return { scope: `openid profile email offline_access resource.invoke ${SHARE}`, resource: OPENAI_API, ext_agent_host_id: load().host_id, ...(known ? (account('chatgpt') && !account('chatgpt').plan ? { prompt: 'consent' } : {}) : { agent_name_hint: 'AI Monster' }) };
     },
     exchange: { resource: OPENAI_API },
+  },
+  openrouter: { // no registration: any app may ask, and gets a key of its own
+    authorize: 'https://openrouter.ai/auth', token: 'https://openrouter.ai/api/v1/auth/keys', redirect: '/auth/callback', host: 'localhost',
+    client: () => ({}),
+    params: (p) => ({ response_type: '', redirect_uri: '', callback_url: p.redirect_uri, key_label: 'AI Monster' }),
+  },
+  huggingface: { // the client ID is the address of a public file that describes this app (Client ID Metadata Document)
+    authorize: 'https://huggingface.co/oauth/authorize', token: 'https://huggingface.co/oauth/token', redirect: '/auth/callback',
+    client: () => app('huggingface') || { client_id: 'https://zmlsaggg.github.io/AIMonster/oauth-client.json' },
+    params: () => ({ scope: 'openid profile inference-api' }),
+  },
+  github: { // an app of the user's own, see startGithub
+    authorize: 'https://github.com/login/oauth/authorize', token: 'https://github.com/login/oauth/access_token', redirect: '/auth/callback',
+    client: () => app('github'),
+    params: () => ({ response_type: '' }),
   },
   gdrive: {
     authorize: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', redirect: '/auth/callback',
@@ -93,16 +110,64 @@ const OAUTH = {
   },
 };
 
+const local = (where, host = '127.0.0.1') => `http://${host}:${port}${where}`;
 function startOauth(id) {
   const o = OAUTH[id];
   const client = o.client();
   if (!client) throw new HttpError(400, 'Add the client ID first');
-  const p = { state: random(), verifier: random(), nonce: random(), client, redirect_uri: o.redirect ? `http://127.0.0.1:${port}${o.redirect}` : undefined };
-  const query = { response_type: 'code', client_id: client.client_id, redirect_uri: p.redirect_uri, state: p.state, code_challenge: sha256(p.verifier), code_challenge_method: 'S256', ...(id === 'chatgpt' ? { nonce: p.nonce } : {}), ...o.params() };
+  const p = { state: random(), verifier: random(), nonce: random(), client, redirect_uri: o.redirect ? local(o.redirect, o.host) : undefined };
+  const query = { response_type: 'code', client_id: client.client_id, redirect_uri: p.redirect_uri, state: p.state, code_challenge: sha256(p.verifier), code_challenge_method: 'S256', ...(id === 'chatgpt' ? { nonce: p.nonce } : {}), ...o.params(p) };
   p.url = `${o.authorize}?${new URLSearchParams(Object.entries(query).filter(([, v]) => v))}`;
   p.input = !o.redirect;
   pending[id] = p;
 }
+
+/**
+ * GitHub wants a client secret even with PKCE, and a secret inside a public program is none.
+ * So GitHub registers a small private app in the user's own account: two confirmations there, once. Its secret stays in our encrypted file.
+ */
+const GITHUB_NEW = 'https://github.com/settings/apps/new';
+function startGithub(fresh) {
+  if (!fresh && app('github')?.redirect === local('/auth/callback')) return startOauth('github'); // GitHub compares the port too
+  const p = pending.github = { state: random(), registering: true };
+  p.url = local(`/auth/github?${new URLSearchParams({ state: p.state })}`);
+}
+/** The page that hands the description of the app over to GitHub (GitHub takes it only as a form). */
+export function githubForm(state) {
+  if (!pending.github?.registering || pending.github.state !== state) return null;
+  const back = local('/auth/callback');
+  return {
+    action: `${GITHUB_NEW}?${new URLSearchParams({ state })}`,
+    manifest: JSON.stringify({ name: `AI Monster ${crypto.randomBytes(4).toString('hex')}`, url: 'https://github.com/zmlsaggg/AIMonster', description: 'Lets AI Monster on my computer work with my repositories.', redirect_url: back, callback_urls: [back], setup_url: back, public: false, default_permissions: { metadata: 'read', contents: 'write', issues: 'write', pull_requests: 'write' } }),
+  };
+}
+async function registerGithub(code) {
+  const made = await readBody(await http(`${GH}/app-manifests/${encodeURIComponent(code)}/conversions`, { method: 'POST', headers: { accept: 'application/vnd.github+json' } }), 'GitHub did not create the app');
+  if (!made.client_id || !made.client_secret || !/^[\w-]+$/.test(made.slug || '')) throw new HttpError(502, 'GitHub did not create the app');
+  load().apps = { ...load().apps, github: { client_id: made.client_id, client_secret: made.client_secret, slug: made.slug, redirect: local('/auth/callback') } };
+  save();
+  startOauth('github');
+  return pending.github.url;
+}
+const githubInstall = () => (app('github')?.slug ? `https://github.com/apps/${app('github').slug}/installations/new` : null);
+
+// ---------- keys of model providers that come from a sign-in ----------
+
+const ownKey = (id) => config.providers?.[PROVIDER[id]]?.keys?.find((k) => k.id === account(id)?.key_id);
+const connected = (id) => Boolean(account(id)?.access && (!PROVIDER[id] || ownKey(id)));
+function dropKey(id) {
+  const key = account(id)?.key_id;
+  if (key && removeKey(config, PROVIDER[id], key)) saveConfig(config);
+}
+/** The access token of Hugging Face runs out after some hours: renews it before a request. */
+export async function renewKey(target) {
+  const id = Object.keys(PROVIDER).find((x) => PROVIDER[x] === target.provider.slug);
+  const rec = account(id);
+  if (!rec?.expires || rec.key_id !== target.key.id) return;
+  try { target.key.value = await accessToken(id); } catch (e) { throw new UpstreamError(account(id)?.expired || !rec.refresh ? 'auth' : 'network', 0, e.message); }
+}
+/** Keys that only live for hours are of no use outside this router. */
+export const isShortLived = (keyId) => Object.keys(PROVIDER).some((id) => account(id)?.key_id === keyId && account(id).expires);
 
 async function finishOauth(id, code, returnedClient) {
   const p = pending[id];
@@ -114,19 +179,28 @@ async function finishOauth(id, code, returnedClient) {
       clientId = returnedClient;
     } else if (returnedClient && returnedClient !== clientId) throw new HttpError(502, 'ChatGPT answered for another app. Try again.');
   }
-  const tokens = await readBody(await http(o.token, form({ grant_type: 'authorization_code', code, client_id: clientId, client_secret: p.client.client_secret, redirect_uri: p.redirect_uri, code_verifier: p.verifier, ...o.exchange })), 'Sign-in failed');
-  if (!tokens.access_token) throw new HttpError(502, 'The service returned no access token');
+  const tokens = id === 'openrouter'
+    ? await readBody(await http(o.token, post({ code, code_verifier: p.verifier, code_challenge_method: 'S256' })), 'Sign-in failed').then((t) => ({ access_token: t.key }))
+    : await readBody(await http(o.token, form({ grant_type: 'authorization_code', code, client_id: clientId, client_secret: p.client.client_secret, redirect_uri: p.redirect_uri, code_verifier: p.verifier, ...o.exchange })), 'Sign-in failed');
+  if (!tokens.access_token) throw new HttpError(502, tokens.error_description || 'The service returned no access token');
   const rec = { access: tokens.access_token, refresh: tokens.refresh_token || null, expires: tokens.expires_in ? Date.now() + tokens.expires_in * 1000 : null, client_id: clientId };
   if (id === 'chatgpt') {
     const who = await verifyIdToken(tokens.id_token, clientId, p.nonce);
     put('chatgpt_app', { client_id: clientId });
     Object.assign(rec, { name: who.email || who.name || 'ChatGPT', plan: String(tokens.scope || '').split(/\s+/).includes(SHARE), models: [] });
   }
+  if (PROVIDER[id]) {
+    dropKey(id);
+    rec.key_id = addKey(config, PROVIDER[id], tokens.access_token, `${NAMES[id]} sign-in`);
+    saveConfig(config);
+  }
   put(id, rec);
   try {
     if (id === 'chatgpt' && rec.plan) await loadChatgptModels();
     // The saved record is read after the call: the call itself may have renewed the tokens.
     const named = (name) => { if (account(id)) put(id, { ...account(id), name }); };
+    if (id === 'github') named((await call('github', `${GH}/user`)).login);
+    if (id === 'huggingface') named((await call('huggingface', 'https://huggingface.co/oauth/userinfo')).preferred_username);
     if (id === 'gdrive') named((await call('gdrive', 'https://www.googleapis.com/drive/v3/about?fields=user')).user?.emailAddress);
     if (id === 'yandex') named((await call('yandex', 'https://cloud-api.yandex.net/v1/disk')).user?.login);
   } catch (e) { put(id, { ...account(id), warning: e.message }); }
@@ -145,7 +219,7 @@ async function verifyIdToken(token, clientId, nonce) {
   return claims;
 }
 
-const DEAD = /^(invalid_grant|invalid_refresh_token|token_expired|refresh_token_)/;
+const DEAD = /^(invalid_grant|bad_refresh_token|invalid_refresh_token|token_expired|refresh_token_)/;
 const refreshing = {};
 /** A valid access token, renewed when it runs out. Refresh tokens rotate, so only one renewal runs at a time. */
 async function accessToken(id) {
@@ -157,10 +231,13 @@ async function accessToken(id) {
     try {
       const o = OAUTH[id];
       const t = await readBody(await http(o.token, form({ grant_type: 'refresh_token', refresh_token: rec.refresh, client_id: rec.client_id, client_secret: id === 'chatgpt' ? undefined : app(id)?.client_secret, ...o.exchange })), `Could not renew the sign-in to ${NAMES[id]}`);
+      if (!t.access_token) throw Object.assign(new HttpError(409, t.error_description || `Sign in to ${NAMES[id]} again (Connections)`), { code: t.error }); // GitHub reports errors with HTTP 200
+      const key = ownKey(id);
+      if (key) { key.value = t.access_token; saveConfig(config); }
       if (account(id)) put(id, { ...account(id), access: t.access_token, refresh: t.refresh_token || rec.refresh, expires: Date.now() + (t.expires_in || 3600) * 1000 });
       return t.access_token;
     } catch (e) {
-      if (DEAD.test(e.code || '') && account(id)) put(id, { name: rec.name, expired: true });
+      if (DEAD.test(e.code || '') && account(id)) { dropKey(id); put(id, { name: rec.name, expired: true }); }
       throw e;
     } finally { delete refreshing[id]; }
   })();
@@ -407,21 +484,23 @@ export async function runConnectionTool(name, args = {}, confirmed = false) {
 
 // ---------- list, sign in, sign out ----------
 
-const NAMES = { chatgpt: 'ChatGPT', github: 'GitHub', vercel: 'Vercel', gdrive: 'Google Drive', yandex: 'Yandex Disk', claude: 'Claude' };
+const NAMES = { chatgpt: 'ChatGPT', openrouter: 'OpenRouter', huggingface: 'Hugging Face', github: 'GitHub', vercel: 'Vercel', gdrive: 'Google Drive', yandex: 'Yandex Disk', claude: 'Claude' };
 const APP_HELP = {
   gdrive: { url: 'https://console.cloud.google.com/apis/credentials', text: 'Create an OAuth client of the type “Desktop app” and turn on the Google Drive API.', secret: true },
   yandex: { url: 'https://oauth.yandex.com/client/new/', text: 'Create an app with the redirect address https://oauth.yandex.ru/verification_code and the Yandex Disk rights to read, write and see information.' },
 };
-const LEAVE = { chatgpt: 'https://chatgpt.com/', github: 'https://github.com/settings/applications', vercel: 'https://vercel.com/account/tokens', gdrive: 'https://myaccount.google.com/connections', yandex: 'https://id.yandex.com/personal/data-access' };
+const LEAVE = { chatgpt: 'https://chatgpt.com/', openrouter: 'https://openrouter.ai/settings/keys', huggingface: 'https://huggingface.co/settings/connected-applications', github: 'https://github.com/settings/apps/authorizations', vercel: 'https://vercel.com/account/tokens', gdrive: 'https://myaccount.google.com/connections', yandex: 'https://id.yandex.com/personal/data-access' };
 
 export function connectionsView() {
   return Object.keys(NAMES).map((id) => {
     const rec = account(id), p = pending[id];
     return {
-      id, name: NAMES[id], state: rec?.access ? 'on' : p && !p.error ? 'pending' : 'off',
+      id, name: NAMES[id], state: connected(id) ? 'on' : p && !p.error ? 'pending' : 'off',
       account: rec?.name || null, expired: Boolean(rec?.expired), error: p?.error || null, warning: rec?.warning || null,
       ...(id === 'chatgpt' && rec?.access ? { plan: rec.plan, models: (rec.models || []).length } : {}),
-      ...(p && !p.error && !rec?.access ? { url: p.url || null, code: p.code || null, input: Boolean(p.input), note: p.note || null } : {}),
+      ...(PROVIDER[id] ? { provider: PROVIDER[id] } : {}),
+      ...(id === 'github' ? { repositories: rec?.access && rec.client_id ? githubInstall() : null, registered: Boolean(app('github')) } : {}),
+      ...(p && !p.error ? { url: p.url || null, code: p.code || null, input: Boolean(p.input), note: p.note || null } : {}),
       ...(APP_HELP[id] ? { app: { ready: Boolean(app(id)), ...APP_HELP[id] } } : {}),
       manage: LEAVE[id] || null,
     };
@@ -435,7 +514,8 @@ export async function connectionAction(action, body = {}) {
   if (!Object.hasOwn(NAMES, id) || id === 'claude') throw new HttpError(404, `Unknown connection '${id}'`);
   if (action === 'start') {
     drop(id);
-    if (OAUTH[id]) startOauth(id);
+    if (id === 'github' && !body.code) startGithub(body.fresh === true);
+    else if (id !== 'github' && OAUTH[id]) startOauth(id);
     else startCli(id); // goes on in the background; the page asks for the state
   } else if (action === 'finish') {
     if (!pending[id]?.input) throw new HttpError(409, 'Start the sign-in first');
@@ -450,10 +530,12 @@ export async function connectionAction(action, body = {}) {
   } else if (action === 'disconnect') {
     const rec = account(id);
     drop(id);
+    dropKey(id);
     delete load()[id];
     save();
     if (id === 'chatgpt' && rec?.refresh) await http(`${OPENAI}/api/accounts/oauth/revoke`, form({ token: rec.refresh, token_type_hint: 'refresh_token', client_id: rec.client_id })).catch(() => {});
     if (id === 'gdrive' && rec?.refresh) await http('https://oauth2.googleapis.com/revoke', form({ token: rec.refresh })).catch(() => {});
+    if (id === 'huggingface' && rec?.access) await http('https://huggingface.co/oauth/revoke', form({ token: rec.refresh || rec.access, client_id: rec.client_id })).catch(() => {});
     if (id === 'vercel') { if (rec) await runCli('vercel', ['logout']).catch(() => {}); fs.rmSync(cliHome(id), { recursive: true, force: true }); }
   } else throw new HttpError(404, `Unknown action ${action}`);
   return connectionsView();
@@ -462,13 +544,17 @@ export async function connectionAction(action, body = {}) {
 /** The page the service sends the browser back to. Only a sign-in started here has a matching state. */
 export async function oauthCallback(query) {
   const state = query.get('state') || '';
+  if (!state && query.get('setup_action')) return { ok: true, text: 'GitHub is connected. You can close this tab.' }; // back from the choice of repositories
   const id = Object.keys(pending).find((x) => pending[x].state && pending[x].state === state && !pending[x].input);
   if (!id) return { ok: false, text: 'This sign-in is no longer waiting. Start it again in Connections.' };
   const p = pending[id];
   try {
     if (query.get('error')) throw new Error(query.get('error_description') || query.get('error'));
+    if (p.registering) return { redirect: await registerGithub(query.get('code') || '') };
     await finishOauth(id, query.get('code') || '', query.get('client_id'));
     if (pending[id] === p) delete pending[id];
+    // An app of the user reaches only the repositories picked for it; the first time none are.
+    if (id === 'github' && githubInstall() && (await call('github', `${GH}/user/installations?per_page=1`).catch(() => null))?.total_count === 0) return { redirect: githubInstall() };
     return { ok: true, text: `${NAMES[id]} is connected. You can close this tab.` };
   } catch (e) { p.error = e.message; p.state = null; return { ok: false, text: `${NAMES[id]}: ${e.message}` }; }
 }

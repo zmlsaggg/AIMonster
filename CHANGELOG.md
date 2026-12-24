@@ -11,6 +11,16 @@ and the monthly [`data-YYYY.MM` releases](https://github.com/nejib1/Free-LLM/rel
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-24
+
+### Added
+- **Sign in to OpenRouter and Hugging Face** instead of copying a key: *Connections* or the provider's row in *Providers*. OpenRouter also works on the website without the router. The access of Hugging Face is renewed by the router.
+- One click opens the page of the service; there is no second link to press.
+
+### Changed
+- **GitHub sign-in without a code.** The first time, GitHub creates a small private app in your own account (GitHub requires an app with a secret, and a secret inside a public program would not be one) and asks which repositories it may use. After that, signing in is one click. The sign-in with a code is still there: *Use a code instead*. An existing GitHub connection keeps working.
+- The Claude row explains what Anthropic's official sign-in can and cannot do.
+
 ## [1.10.0] - 2026-12-24
 
 ### Added

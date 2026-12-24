@@ -16,7 +16,7 @@ import { handleResponses, handleGetResponse } from './adapters/responses.js';
 import { handleOllama } from './adapters/ollama.js';
 import { handleMcp } from './mcp.js';
 import { testKey } from './upstream.js';
-import { initConnections, connectionsView, connectionAction, connectionTools, runConnectionTool, oauthCallback } from './connections.js';
+import { initConnections, connectionsView, connectionAction, connectionTools, runConnectionTool, oauthCallback, githubForm, isShortLived } from './connections.js';
 import { snippets, urls, sshTunnelHint, AGENTS } from './setup.js';
 import { updateInfo, checkForUpdate, startUpdateChecks } from './update.js';
 import { readJson, sendJson, HttpError, VERSION, APP_NAME, uid } from './util.js';
@@ -254,7 +254,7 @@ async function admin(cfg, req, res, p, body) {
     const out = {};
     for (const slug of Array.isArray(body.providers) ? body.providers : []) {
       const prov = catalog()?.providers.get(String(slug));
-      const key = prov && providerKeys(cfg, prov.slug, hostOf(prov.base), true)[0]?.value;
+      const key = prov && providerKeys(cfg, prov.slug, hostOf(prov.base), true).find((k) => !isShortLived(k.id))?.value;
       if (key) out[prov.slug] = key;
     }
     return sendJson(res, 200, { keys: out }, { 'cache-control': 'no-store' });
@@ -436,9 +436,19 @@ export async function startServer({ port, host, quiet } = {}) {
       }
       if (p === '/auth/callback' && req.method === 'GET') {
         const r = await oauthCallback(url.searchParams);
+        if (r.redirect) { res.writeHead(302, { location: r.redirect, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); res.end(); return; }
         const text = r.text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
         res.writeHead(r.ok ? 200 : 400, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'" });
         res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>AI Monster</title><link rel="stylesheet" href="/ui/styles.css"><main class="signed-in"><img src="/ui/assets/monster-mark.png" alt=""><h1>${r.ok ? 'Connected' : 'Not connected'}</h1><p>${text}</p></main>`);
+        return;
+      }
+      if (p === '/auth/github' && req.method === 'GET') {
+        const f = githubForm(url.searchParams.get('state') || '');
+        if (!f) { res.writeHead(302, { location: '/auth/callback' }); res.end(); return; }
+        const safe = (v) => v.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+        const nonce = crypto.randomBytes(16).toString('base64');
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'origin', 'content-security-policy': `default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; script-src 'nonce-${nonce}'; form-action https://github.com` });
+        res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>AI Monster</title><link rel="stylesheet" href="/ui/styles.css"><main class="signed-in"><img src="/ui/assets/monster-mark.png" alt=""><h1>Opening GitHub…</h1><p>The first time, GitHub creates a private app in your account. Confirm it, then choose the repositories.</p><form method="post" action="${safe(f.action)}"><input type="hidden" name="manifest" value="${safe(f.manifest)}"><button class="btn p">Continue to GitHub</button></form></main><script nonce="${nonce}">document.forms[0].submit()</script>`);
         return;
       }
       if (p === '/favicon.ico') { res.writeHead(204); res.end(); return; }

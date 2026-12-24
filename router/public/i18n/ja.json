@@ -390,5 +390,7 @@
   "Installing…": "インストール中…",
   "<b>No telemetry, no analytics.</b> The only other downloads are the public list of free models and new versions from GitHub; nothing about you is sent.": "<b>テレメトリーも分析もありません。</b>ほかにダウンロードするのは、公開されている無料モデルの一覧と GitHub の新しいバージョンだけです。あなたに関する情報は送信されません。",
   "Update automatically": "自動で更新",
-  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "GitHub から新しいバージョンをインストールします。次回 AI Monster を起動したときに使われます。"
+  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "GitHub から新しいバージョンをインストールします。次回 AI Monster を起動したときに使われます。",
+  "Sign in with your account": "アカウントでサインイン",
+  "No key to copy. Or paste one:": "キーのコピーは不要です。貼り付けることもできます："
 }

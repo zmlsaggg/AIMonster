@@ -237,11 +237,15 @@ function extractMessage(text) {
 
 // ---------- calling + parsing ----------
 
+/** The key from a Hugging Face sign-in runs out after some hours. */
+const renew = async (target) => { if (target.provider.slug === 'huggingface-router') await (await import('./connections.js')).renewKey(target); };
+
 /**
  * POST {base}/chat/completions. Resolves once the provider has *accepted* the
  * request (headers OK) — returns { events (async iterator), headers }.
  */
 export async function callChat(target, body, { signal, timeoutMs = 300000, connectTimeoutMs = 60000, hasTools, hasImages } = {}) {
+  await renew(target);
   if (target.byName) return (await import('./connections.js')).callChatgpt(target, body, { signal, timeoutMs });
   const ctrl = new AbortController();
   const onAbort = () => ctrl.abort(signal.reason);
@@ -385,6 +389,7 @@ export async function callJson(target, path, body, { signal, timeoutMs = 120000 
 
 /** Raw stream pass-through (legacy /completions with stream:true). */
 export async function callRaw(target, path, body, { signal } = {}) {
+  await renew(target);
   let res;
   try {
     res = await fetchVia(target.proxy, `${baseUrl(target)}${path}`, { method: 'POST', headers: upstreamHeaders(target), body: JSON.stringify(body), signal });
@@ -399,6 +404,7 @@ export async function callRaw(target, path, body, { signal } = {}) {
 export async function testKey(target) {
   const t0 = Date.now();
   try {
+    await renew(target);
     const r = await fetchVia(target.proxy, `${baseUrl(target)}/models`, { headers: upstreamHeaders(target), signal: AbortSignal.timeout(15000) });
     if (r.ok) return { ok: true, ms: Date.now() - t0, via: 'models' };
     if (r.status === 401 || r.status === 403) return { ok: false, ms: Date.now() - t0, error: extractMessage(await r.text()) || `HTTP ${r.status}` };
