@@ -30,7 +30,7 @@
         const slug = model.split("/")[0], p = bySlug.get(slug);
         return p && ready(p) ? [{ p, model: model.slice(slug.length + 1) }] : [];
       }
-      const providers = active().sort((a, b) => Boolean(keys[b.slug]) - Boolean(keys[a.slug])), all = [], depth = Math.max(0, ...providers.map((p) => chatModels(p).length));
+      const providers = active().filter((p) => !p.explicit_only).sort((a, b) => Boolean(keys[b.slug]) - Boolean(keys[a.slug])), all = [], depth = Math.max(0, ...providers.map((p) => chatModels(p).length));
       for (let i = 0; i < depth; i++) for (const p of providers) { const m = chatModels(p)[i]; if (m) all.push({ p, model: m.id }); }
       const rests = (c) => (Math.max(resting.get(c.p.slug) || 0, resting.get(c.p.slug + "/" + c.model) || 0) > now() ? 1 : 0);
       return all.map((c, i) => ({ c, i, rest: rests(c) })).sort((a, b) => a.rest - b.rest || a.i - b.i).slice(0, MAX_TRIES).map((x) => x.c);
@@ -54,7 +54,7 @@
     /** One chat request. With "auto" a provider that fails is skipped for a while and the next one is asked. */
     async function request(body, signal) {
       const tries = candidates(body.model), failed = [];
-      if (!tries.length) throw new Error(active().length ? "This model's provider is off. Pick another model." : "Turn on a provider first: Providers.");
+      if (!tries.length) throw new Error(active().length ? body.model === "auto" ? "auto only uses free providers, and none is on. Pick a model by name, or turn one on: Providers." : "This model's provider is off. Pick another model." : "Turn on a provider first: Providers.");
       for (const { p, model } of tries) {
         const served = p.slug + "/" + model;
         try {
@@ -74,7 +74,7 @@
     return {
       get all() { return list; }, active, ready, noKey, request,
       isOn: (slug) => on.has(slug), keyOf: (slug) => keys[slug] || "",
-      has: (slug) => bySlug.has(slug),
+      has: (slug) => bySlug.has(slug), keys: () => ({ ...keys }),
       setCatalog(providers) {
         const rank = (p) => { const i = FIRST.indexOf(p.slug); return noKey(p) ? -1 : i < 0 ? FIRST.length : i; };
         list = providers.filter(usable).sort((a, b) => rank(a) - rank(b) || chatModels(b).length - chatModels(a).length);
@@ -99,6 +99,29 @@
         } catch (error) { return { ok: false, text: networkText(error) }; }
       },
     };
+  }
+
+  /**
+   * What makes the keys of this browser and of the local server the same again. mine: { slug: key }; theirs: { slug: [keys] }.
+   * seen: hashes of the keys both sides had before (tells "removed over there" from "new here"); gone: hash of the key removed or replaced here since.
+   */
+  function reconcile({ mine, theirs, skip = [], seen = {}, gone = {}, hash, has }) {
+    const plan = { add: {}, remove: {}, set: {}, drop: [] };
+    for (const slug of new Set([...Object.keys(mine), ...Object.keys(theirs)])) {
+      if (skip.includes(slug) || !has(slug)) continue;
+      const key = mine[slug], there = theirs[slug] || [];
+      if (!key) {
+        const removed = there.find((k) => hash(k) === gone[slug]), left = there.filter((k) => k !== removed);
+        if (removed) plan.remove[slug] = removed;
+        if (left.length) plan.set[slug] = left[0];
+      } else if (there.includes(key)) continue;
+      else if ((seen[slug] || []).includes(hash(key))) { if (there.length) plan.set[slug] = there[0]; else plan.drop.push(slug); }
+      else {
+        plan.add[slug] = key;
+        const old = there.find((k) => hash(k) === gone[slug]); if (old) plan.remove[slug] = old; // replaced here
+      }
+    }
+    return plan;
   }
 
   // ---------- the list ----------
@@ -193,5 +216,5 @@
     };
   }
 
-  window.MonsterProviders = { createProviders, createList };
+  window.MonsterProviders = { createProviders, createList, reconcile };
 })();

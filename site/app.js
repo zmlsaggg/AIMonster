@@ -2,6 +2,7 @@
   "use strict";
   const ROUTER_BASE = "http://127.0.0.1:4000/v1";
   const STORAGE = "free-monster-web-v2";
+  const SYNC_STORAGE="free-monster-sync-v1", ROUTER_WANTED="1.12.0";
   const SIGN_IN_STORAGE="free-monster-sign-in";
   const KEY_STORAGE = "free-monster-api-keys-v2";
   const OLD_STORAGE = "free-monster-web-v1", OLD_KEY_STORAGE = "free-monster-api-key-v1";
@@ -55,7 +56,7 @@
   }
   async function routerAdmin(path,method="GET",body){
     const response=await fetch(secureBase("router").replace(/\/v1\/?$/,"")+"/admin/api/"+path,{method,headers:headers(Boolean(body),"router"),...(body?{body:JSON.stringify(body)}:{})});
-    if(!response.ok)throw new Error(await responseError(response));
+    if(!response.ok)throw Object.assign(new Error(await responseError(response)),{status:response.status});
     return response.json();
   }
   function safeStore(storage,key,value){try{storage.setItem(key,value);return true;}catch{return false;}}
@@ -65,7 +66,7 @@
     if(saved&&typeof saved==="object")state.config={...state.config,...saved,models:{...state.config.models,...saved.models}};
     if(!["multi","router","custom"].includes(source()))state.config.preset="multi";
     if(old&&typeof old==="object")adoptOldConnection(old);
-    else state.keys={...state.keys,...(state.config.rememberKey?readJson(localStorage,KEY_STORAGE):null),...readJson(sessionStorage,KEY_STORAGE)};
+    else state.keys={...state.keys,...readJson(localStorage,KEY_STORAGE),...readJson(sessionStorage,KEY_STORAGE)};
     providers.setRemember(state.config.rememberKey);
     state.activity=(readJson(sessionStorage,ACTIVITY_STORAGE)||[]).slice(-100);
     loadChats();
@@ -118,7 +119,9 @@
   function saveSettings(){
     safeStore(localStorage,STORAGE,JSON.stringify(state.config));
     safeStore(sessionStorage,KEY_STORAGE,JSON.stringify(state.keys));
-    if(state.config.rememberKey&&(state.keys.router||state.keys.custom))safeStore(localStorage,KEY_STORAGE,JSON.stringify(state.keys));else{try{localStorage.removeItem(KEY_STORAGE);}catch{}}
+    // The link to the local server is kept until the user disconnects: it opens nothing outside this computer. Other keys only when asked.
+    const kept={router:state.keys.router,custom:state.config.rememberKey?state.keys.custom:""};
+    if(kept.router||kept.custom)safeStore(localStorage,KEY_STORAGE,JSON.stringify(kept));else{try{localStorage.removeItem(KEY_STORAGE);}catch{}}
     updateConnection();updateOverview();
   }
   function useModel(id){state.config.models[source()]=id;if(source()==="custom")el.customModel.value=id;saveSettings();populateModelSelect();}
@@ -240,7 +243,7 @@
       if(!response.ok)throw new Error(response.status===401&&from==="router"?"The router key was rejected. Press Connect to get the current one.":await responseError(response));
       const data=await response.json(),models=Array.isArray(data.data)?data.data:Array.isArray(data.models)?data.models:[];
       if(!same())return;
-      if(from==="router"){setBadge("Connected","ok");await loadRouterProviders();}
+      if(from==="router"){setBadge("Connected","ok");await loadRouterProviders();syncKeys();checkRouterVersion();}
       if(!quiet&&source()!==from){state.config.preset=from;}
       if(source()===from){state.models=models;state.connected=true;if(from==="custom"&&!state.config.models.custom&&models[0])useModel(models[0].id);populateModelSelect();renderModels();}
       saveSettings();showSection(state.section);
@@ -272,13 +275,80 @@
       if(event.source!==popup||event.origin!==origin||data?.type!=="aimonster-connect"||data.state!==token||typeof data.key!=="string")return;
       linking();
       state.keys.router=el.key.router.value=data.key;state.routerProviders=null;window.MonsterConnections.forget();saveSettings();
+      state.config.syncKeys=data.sync===true;resetSync();saveSettings();
       const all=Object.entries(data.keys||{}).filter(([slug,key])=>typeof key==="string"&&key),usable=all.filter(([slug])=>providers.has(slug));
       usable.forEach(([slug,key])=>providers.setKey(slug,key));
       if(all.length)toast(plural(usable.length,"key")+" copied to this browser"+(usable.length<all.length?". "+(all.length-usable.length)+" cannot be used from a website":"")+(state.config.rememberKey?"":". They are forgotten when you close the tab"));
-      if(copyKeys){if(source()!=="multi")setSource("multi");afterProviderChange();showProviders();connect("router",true);}
-      else connect("router",state.page!=="settings").then(()=>{if(state.page==="connections")openConnections();});
+      if(copyKeys){if(source()!=="multi")setSource("multi");afterProviderChange();showProviders();connect("router",true).then(()=>syncKeys(true));}
+      else connect("router",state.page!=="settings").then(()=>{if(state.page==="connections")openConnections();syncKeys(true);});
     };
     window.addEventListener("message",listen);linking=()=>{window.removeEventListener("message",listen);linking=null;};
+  }
+  // ---------- the same provider keys here and in the local server ----------
+  // seen: hashes of the keys both sides had before; gone: hash of the key removed or replaced here since. No key is stored in them.
+  const syncNotes=()=>({seen:{},gone:{},...readJson(localStorage,SYNC_STORAGE)});
+  const saveSyncNotes=(notes)=>safeStore(localStorage,SYNC_STORAGE,JSON.stringify(notes));
+  const resetSync=()=>{try{localStorage.removeItem(SYNC_STORAGE);}catch{}};
+  const hashKey=async key=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key))),b=>b.toString(16).padStart(2,"0")).join("");
+  let syncing=null,syncAgain=false,lastSync=0;
+  /** Tell the sync what the user did here: key added (now) or removed (before). */
+  async function noteKey(slug,before,now){
+    const [a,b]=await Promise.all([before?hashKey(before):"",now?hashKey(now):""]),notes=syncNotes();
+    if(b){notes.seen[slug]=(notes.seen[slug]||[]).filter(x=>x!==b);if(notes.gone[slug]===b)delete notes.gone[slug];}
+    if(a&&a!==b)notes.gone[slug]=a;
+    saveSyncNotes(notes);syncKeys();
+  }
+  function syncKeys(tell){
+    if(!state.config.syncKeys||!state.keys.router)return Promise.resolve();
+    if(syncing){syncAgain=true;return syncing;}
+    lastSync=Date.now();
+    syncing=runSync(tell).catch(error=>{
+      if(error.status===403){state.config.syncKeys=false;saveSettings();toast("The local server no longer shares its keys with this site. Connect again to turn it on.");}
+      else if(tell)toast(friendlyError(error,"router"));
+    }).finally(()=>{syncing=null;if(syncAgain){syncAgain=false;syncKeys();}});
+    return syncing;
+  }
+  async function runSync(tell){
+    await catalogReady;if(!providers.all.length)return;
+    const there=await routerAdmin("keys/sync","POST",{}),mine=providers.keys(),notes=syncNotes(),hashes=new Map();
+    for(const key of [...Object.values(mine),...Object.values(there.keys).flat()])if(!hashes.has(key))hashes.set(key,await hashKey(key));
+    const plan=window.MonsterProviders.reconcile({mine,theirs:there.keys,skip:there.skip,...notes,hash:key=>hashes.get(key),has:providers.has});
+    const sent=Object.keys(plan.add).length,removed=Object.keys(plan.remove).length,got=Object.entries(plan.set);
+    if(sent||removed)await routerAdmin("keys/sync","POST",{add:plan.add,remove:plan.remove});
+    for(const [slug,key] of got){
+      if(providers.keyOf(slug)!==(mine[slug]||"")){syncAgain=true;continue;} // changed here meanwhile
+      const on=mine[slug]?providers.isOn(slug):!there.off.includes(slug);providers.setKey(slug,key);if(!on)providers.toggle(slug,false);
+    }
+    for(const slug of plan.drop)if(providers.keyOf(slug)===mine[slug])providers.setKey(slug,"");
+    const fresh=syncNotes(),after=providers.keys();
+    for(const slug of Object.keys(after))if(!there.skip.includes(slug)&&(there.keys[slug]?.includes(after[slug])||plan.add[slug]===after[slug]))fresh.seen[slug]=[...(fresh.seen[slug]||[]).filter(x=>x!==hashes.get(after[slug])),hashes.get(after[slug])].slice(-10);
+    for(const slug of Object.keys(notes.gone))if(fresh.gone[slug]===notes.gone[slug])delete fresh.gone[slug];
+    saveSyncNotes(fresh);
+    if(sent||removed){await loadRouterProviders();refreshRouterModels();}
+    if(got.length||plan.drop.length)afterProviderChange();
+    if((sent||removed||got.length||plan.drop.length)&&state.page==="providers")showProviders();
+    if(tell)toast(got.length||sent?"Keys are in sync: "+got.length+" from the local server, "+sent+" to it":"Keys are in sync");
+  }
+  function unlinkRouter(){
+    if(!state.keys.router)return;
+    if(state.config.syncKeys)routerAdmin("keys/sync","POST",{stop:true}).catch(()=>{});
+    state.keys.router=el.key.router.value="";state.config.syncKeys=false;state.routerProviders=null;resetSync();window.MonsterConnections.forget();
+    if(source()==="router")setSource("multi");
+    $("localBadge").textContent="Not connected";$("localBadge").className="chip";$("routerResult").classList.add("hide");
+    saveSettings();toast("Disconnected. The keys that are already in this browser stay");
+  }
+  /** A router started long ago keeps running its old version until it is restarted. */
+  let versionTold=false;
+  async function checkRouterVersion(){
+    if(versionTold)return;
+    const health=await fetch(secureBase("router").replace(/\/v1\/?$/,"")+"/health",{cache:"no-store"}).then(r=>r.json()).catch(()=>null),number=v=>String(v||"0").split(".").reduce((n,x)=>n*1000+(parseInt(x,10)||0),0);
+    if(versionTold||!health?.version||number(health.version)>=number(ROUTER_WANTED))return;
+    versionTold=true;
+    const bar=document.createElement("div"),text=document.createElement("p"),title=document.createElement("b"),code=document.createElement("code"),later=document.createElement("button");
+    bar.className="updatebar";bar.setAttribute("role","status");title.textContent="AI Monster "+health.version+" is still running on this computer. ";code.textContent="aimonster upgrade";
+    text.append(title,"Key sync and the GitHub sign-in without a code need "+ROUTER_WANTED+". Run in a terminal: ",code);
+    later.type="button";later.className="btn s ghost";later.textContent="Close";later.addEventListener("click",()=>bar.remove());
+    bar.append(text,later);document.body.append(bar);
   }
   let connectionList=null;
   function openConnections(){
@@ -745,7 +815,7 @@
   function clearHistory(){state.abort?.controller.abort();state.chats=[];state.chat=blankChat();persistChats();renderChat();toast("Chat history cleared");}
   function clearSettings(){
     providers.clear();keysByBase.clear();window.MonsterConnections.forget();
-    state.config=blankConfig();state.keys={router:"",custom:""};state.routerProviders=null;state.customChains=[];state.models=[];state.connected=false;
+    resetSync();state.config=blankConfig();state.keys={router:"",custom:""};state.routerProviders=null;state.customChains=[];state.models=[];state.connected=false;
     $("localBadge").textContent="Not checked";$("localBadge").className="chip";
     ["routerResult","connectionResult"].forEach(id=>$(id).classList.add("hide"));
     showSettings();saveSettings();populateModelSelect();renderModels();renderCustomChains();toast("Providers are off and keys are deleted");
@@ -760,12 +830,13 @@
       keys:providers.keyOf(p.slug)?[{id:"key",text:maskKey(providers.keyOf(p.slug))}]:[],keyUrl:p.key_help_url||p.website,signIn:p.slug==="openrouter"?openRouterSignIn:null})),
     toggle(slug,on){providers.toggle(slug,on);afterProviderChange();},
     async addKey(slug,key){
-      providers.setKey(slug,key);const result=await providers.test(slug);
+      const before=providers.keyOf(slug);providers.setKey(slug,key);const result=await providers.test(slug);
       if(result.status===401){providers.setKey(slug,"");providers.toggle(slug,false);result.text="The provider rejected this key, so it was not saved. "+result.text;}
       else if(!result.ok)result.text="The key is saved, but the test failed. "+result.text;
+      if(result.status===401)noteKey(slug,key,"");else noteKey(slug,before,key);
       afterProviderChange();return result;
     },
-    removeKey(slug){providers.setKey(slug,"");afterProviderChange();},
+    removeKey(slug){noteKey(slug,providers.keyOf(slug),"");providers.setKey(slug,"");afterProviderChange();},
     test:(slug)=>providers.test(slug)
   };
   const ROUTER_SIGN_IN={openrouter:"openrouter","huggingface-router":"huggingface"};
@@ -788,7 +859,7 @@
       const response=await fetch("https://openrouter.ai/api/v1/auth/keys",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,code_verifier:saved.verifier,code_challenge_method:"S256"})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok||!data.key)throw new Error(data.error?.message||"HTTP "+response.status);
-      await catalogReady;providers.setKey("openrouter",data.key);afterProviderChange();showProviders();toast("OpenRouter is connected");
+      await catalogReady;noteKey("openrouter",providers.keyOf("openrouter"),data.key);providers.setKey("openrouter",data.key);afterProviderChange();showProviders();toast("OpenRouter is connected");
     }catch(error){toast("OpenRouter sign-in failed: "+error.message);}
   }
   const routerProvider=(slug)=>state.routerProviders.find(p=>p.slug===slug);
@@ -807,10 +878,10 @@
       refreshRouterModels();
     },
     async addKey(slug,key){
-      const r=await routerAdmin("keys","POST",{provider:slug,key});await loadRouterProviders();refreshRouterModels();
+      const r=await routerAdmin("keys","POST",{provider:slug,key});await loadRouterProviders();refreshRouterModels();syncKeys();
       return !r.test?{ok:true,text:"Key saved"}:r.test.ok?{ok:true,text:"The key works"}:{ok:false,text:"The key is saved, but the test failed. "+(r.test.error||"")};
     },
-    async removeKey(slug,id){await routerAdmin("keys","DELETE",{provider:slug,id});await loadRouterProviders();refreshRouterModels();},
+    async removeKey(slug,id){await routerAdmin("keys","DELETE",{provider:slug,id});await loadRouterProviders();refreshRouterModels();syncKeys();},
     async test(slug){
       const {results=[]}=await routerAdmin("keys/test","POST",{provider:slug});await loadRouterProviders();
       if(!results.length)return {ok:false,text:"Turn it on to test the key"};
@@ -867,7 +938,18 @@
     document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>{toggleMenus();openSettings(b.dataset.section);}));
     document.querySelectorAll("[data-view-button]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.viewButton)));
     document.querySelectorAll("[data-link-router]").forEach(b=>b.addEventListener("click",()=>linkRouter(false)));
-    $("importKeys").addEventListener("click",()=>linkRouter(true));
+    $("importKeys").addEventListener("click",()=>state.config.syncKeys&&state.keys.router?syncKeys(true):linkRouter(true));
+    $("unlinkRouter").addEventListener("click",unlinkRouter);
+    // What changed on the other side arrives when the user comes back to this page, and once a minute.
+    const pull=()=>{if(!document.hidden&&Date.now()-lastSync>5000)syncKeys();};
+    window.addEventListener("storage",event=>{ // disconnected or connected in another tab
+      if(event.key!==KEY_STORAGE)return;
+      const key=readJson(localStorage,KEY_STORAGE)?.router||"";if(key===state.keys.router)return;
+      state.keys.router=el.key.router.value=key;state.config.syncKeys=Boolean(key&&readJson(localStorage,STORAGE)?.syncKeys);
+      safeStore(sessionStorage,KEY_STORAGE,JSON.stringify(state.keys));
+      if(key)connect("router",true);else{state.routerProviders=null;showSettings();if(state.page==="providers")showProviders();}
+    });
+    window.addEventListener("focus",pull);document.addEventListener("visibilitychange",pull);setInterval(pull,60000);
     $("refreshConnections").addEventListener("click",openConnections);
     document.querySelectorAll(".use-accounts").forEach(b=>b.addEventListener("click",()=>{window.MonsterConnections.setEnabled(!window.MonsterConnections.enabled());showAccountsSwitch();}));
     showAccountsSwitch();
@@ -990,5 +1072,6 @@
   initAppearance();bind();loadSettings();populateModelSelect();
   catalogReady=loadProviderDirectory();
   syncPageFromUrl();finishOpenRouterSignIn();
-  if(source()!=="multi"&&state.keys[source()])connect(source(),true);
+  if(source()==="custom"&&state.keys.custom)connect("custom",true);
+  if(state.keys.router)connect("router",true);
 })();

@@ -362,8 +362,6 @@
   "This request cannot be answered here": "Impossible de répondre à cette demande ici",
   "Connect this website?": "Connecter ce site ?",
   "It will be able to use your models, change the settings of this router and act through your connected accounts.": "Il pourra utiliser vos modèles, modifier les réglages de ce routeur et agir via vos comptes connectés.",
-  "Also copy provider keys to the browser": "Copier aussi les clés des fournisseurs dans le navigateur",
-  "The website then works without this router. The keys go straight from this window to that tab.": "Le site fonctionne alors sans ce routeur. Les clés passent directement de cette fenêtre à cet onglet.",
   "Allow": "Autoriser",
   "Cancel": "Annuler",
   "Nothing was shared": "Rien n’a été partagé",
@@ -390,7 +388,16 @@
   "Installing…": "Installation…",
   "<b>No telemetry, no analytics.</b> The only other downloads are the public list of free models and new versions from GitHub; nothing about you is sent.": "<b>Ni télémétrie ni statistiques.</b> Les seuls autres téléchargements sont la liste publique des modèles gratuits et les nouvelles versions depuis GitHub ; rien sur vous n'est envoyé.",
   "Update automatically": "Mettre à jour automatiquement",
-  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "Installe les nouvelles versions depuis GitHub. Elles servent au prochain démarrage d’AI Monster.",
   "Sign in with your account": "Se connecter avec votre compte",
-  "No key to copy. Or paste one:": "Aucune clé à copier. Ou collez-en une :"
+  "No key to copy. Or paste one:": "Aucune clé à copier. Ou collez-en une :",
+  "It starts by itself when nobody uses AI Monster, or right now. Keys and settings stay.": "Elle démarre d’elle-même quand personne n’utilise AI Monster, ou tout de suite. Les clés et les réglages sont conservés.",
+  "Restart now": "Redémarrer maintenant",
+  "Restarting…": "Redémarrage…",
+  "AI Monster did not start again. Run aimonster in a terminal.": "AI Monster n’a pas redémarré. Lancez aimonster dans un terminal.",
+  "Websites that share your provider keys": "Sites qui partagent vos clés de fournisseurs",
+  "Stop sharing": "Arrêter le partage",
+  "Select all keys": "Sélectionner toutes les clés",
+  "Keep provider keys the same in both places": "Garder les mêmes clés de fournisseurs des deux côtés",
+  "The keys are kept the same in both places: add or remove one here or on the website, and the other side follows. They only travel inside this computer.": "Les clés restent identiques des deux côtés : ajoutez ou supprimez-en une ici ou sur le site, et l’autre côté suit. Elles ne circulent que dans cet ordinateur.",
+  "Installs new versions from GitHub. AI Monster restarts by itself when nobody uses it.": "Installe les nouvelles versions depuis GitHub. AI Monster redémarre de lui-même quand personne ne l’utilise."
 }

@@ -4,9 +4,10 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { VERSION, compareVersions } from './util.js';
+import { PATHS } from './config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const TARBALL = 'https://github.com/zmlsaggg/AIMonster/releases/latest/download/aimonster.tgz';
@@ -86,6 +87,20 @@ export async function checkForUpdate({ install = false, root = ROOT } = {}) {
   return updateInfo();
 }
 
+/** systemd and launchd start the router again by themselves; anything they did not start needs a new process of its own. */
+function supervised() {
+  if (process.platform === 'darwin') return /^com\.(aimonster|free-llm)\.router$/.test(process.env.XPC_SERVICE_NAME || '');
+  try { return /(aimonster|free-llm-router)\.service/.test(fs.readFileSync('/proc/self/cgroup', 'utf8')); } catch { return false; }
+}
+/** Leave, and let the installed files take over. The caller has closed the port. */
+export function restartInstalled(cfg) {
+  if (supervised()) process.exit(75); // not 0: systemd restarts only after a failure
+  console.log(`  Starting version ${found.installed} in the background. Stop it with: aimonster stop`);
+  const log = fs.openSync(path.join(PATHS.home, 'router.log'), 'a');
+  spawn(process.execPath, [path.join(ROOT, 'router', 'bin', 'aimonster.js'), 'start', '--port', String(cfg.port), '--host', String(cfg.host)], { cwd: PATHS.home, detached: true, windowsHide: true, stdio: ['ignore', log, log], env: process.env }).unref();
+  process.exit(0);
+}
+
 /** While the router runs: look for a new release at the start and every half hour. */
 export function startUpdateChecks(cfg, say = () => {}) {
   if (process.env.FREE_LLM_NO_UPDATE_CHECK === '1') return;
@@ -93,7 +108,7 @@ export function startUpdateChecks(cfg, say = () => {}) {
   const look = async () => {
     if (cfg.auto_update === false) return;
     const u = await checkForUpdate({ install: true });
-    const news = u?.installed ? `  Version ${u.installed} is installed. Close AI Monster and open it again: aimonster`
+    const news = u?.installed ? `  Version ${u.installed} is installed. It starts by itself when nobody uses AI Monster, or now: aimonster stop, then aimonster`
       : u?.available ? `  Version ${u.latest} is out (you have ${u.current}): ${u.command}` : null;
     if (news && news !== told) say(told = news);
   };

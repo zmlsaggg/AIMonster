@@ -52,7 +52,7 @@
 .numrow{display:flex;align-items:center;gap:12px;padding-top:14px}.numrow input{width:88px;min-height:36px;padding:6px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);text-align:right}
 .cb>textarea{font:13px/1.55 var(--mono)}
 .savebar{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;padding:16px 0;background:var(--bg)}
-.pairkeys{display:grid;gap:8px;max-height:220px;overflow:auto;margin-top:8px}.pairkeys label{display:flex;align-items:center;gap:8px;font-size:14px}.pairkeys code{margin-left:auto}
+.pairkeys{display:grid;gap:8px;max-height:220px;overflow:auto;margin-top:8px}.pairkeys label{display:flex;align-items:center;gap:8px;font-size:14px}.pairkeys code{margin-left:auto}.pairkeys .pairall{position:sticky;top:0;background:var(--panel);padding-bottom:8px;border-bottom:1px solid var(--line)}.pairall span{margin-left:auto}
 .loginwrap{min-height:70vh;display:grid;place-items:center}.login{width:min(440px,100%);padding:28px}.login img{height:34px;display:block;margin-bottom:16px}.login h1{font:500 24px/1.25 var(--serif);margin:0 0 8px}.login .row{flex-wrap:nowrap}.login .btn{min-height:38px}
 .empty svg.i{margin:0 auto 8px}
 .prov .switch{margin:0;min-height:30px;align-items:center}.guide .cmd+.cmd{margin-top:8px}
@@ -250,15 +250,21 @@ function showUpdate(u) {
   if (!(reload || u.installed || u.available) || updateLater === id) return;
   const can = u.can_install && !u.installed;
   const text = reload ? `<b>${t('AI Monster was updated.')}</b> ${t('Reload the page to see version {v}.', { v: esc(u.current) })}`
-    : u.installed ? `<b>${t('Version {v} is installed.', { v: esc(u.installed) })}</b> ${t('Close AI Monster and open it again: close its terminal window, then run {cmd}. Keys and settings stay.', { cmd: `<code>${esc(u.command)}</code>` })}`
+    : u.installed ? `<b>${t('Version {v} is installed.', { v: esc(u.installed) })}</b> ${u.can_restart ? t('It starts by itself when nobody uses AI Monster, or right now. Keys and settings stay.') : t('Close AI Monster and open it again: close its terminal window, then run {cmd}. Keys and settings stay.', { cmd: `<code>${esc(u.command)}</code>` })}`
     : `<b>${t('Version {v} is out.', { v: esc(u.latest) })}</b> ${can ? (u.error ? t('It could not be installed: {e}', { e: esc(u.error) }) : '') : t('Close AI Monster, run {cmd} and open it again. Keys and settings stay.', { cmd: `<code>${esc(u.command)}</code>` })}`;
   const bar = document.createElement('div');
   bar.className = 'updatebar'; bar.dataset.id = id + LANG; bar.setAttribute('role', 'status');
-  bar.innerHTML = `<p>${text}</p><button class="btn s ghost" data-later>${t('Later')}</button>${reload ? '' : `<a class="btn s" href="${esc(u.notes_url)}" target="_blank" rel="noopener">${t('What changed')}</a>`}${reload ? `<button class="btn s p" data-do>${t('Reload')}</button>` : can ? `<button class="btn s p" data-do>${t('Install')}</button>` : copyBtn(u.command)}`;
+  bar.innerHTML = `<p>${text}</p><button class="btn s ghost" data-later>${t('Later')}</button>${reload ? '' : `<a class="btn s" href="${esc(u.notes_url)}" target="_blank" rel="noopener">${t('What changed')}</a>`}${reload ? `<button class="btn s p" data-do>${t('Reload')}</button>` : can ? `<button class="btn s p" data-do>${t('Install')}</button>` : u.installed && u.can_restart ? `<button class="btn s p" data-do>${t('Restart now')}</button>` : copyBtn(u.command)}`;
   bar.querySelector('[data-later]').onclick = () => { updateLater = id; bar.remove(); };
   const go = bar.querySelector('[data-do]');
   if (go) go.onclick = async () => {
     if (reload) return location.reload();
+    if (u.installed) {
+      go.disabled = true; go.textContent = t('Restarting…');
+      try { await api('/admin/api/update', { method: 'POST', body: { restart: true } }); } catch (e) { return toast(e.message); }
+      for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 500)); const h = await fetch('/health', { cache: 'no-store' }).then((r) => r.json()).catch(() => null); if (h && h.version !== u.current) return location.reload(); }
+      return toast(t('AI Monster did not start again. Run aimonster in a terminal.'));
+    }
     go.disabled = true; go.textContent = t('Installing…');
     try { const now = await api('/admin/api/update', { method: 'POST', body: { install: true } }); bar.remove(); showUpdate(now); } catch (e) { toast(e.message); bar.remove(); }
   };
@@ -443,7 +449,7 @@ function provRow(p) {
   const unlocks = p.chat_models === 1 ? t('Unlocks 1 free model') : t('Unlocks {n} free models', { n: p.chat_models });
   return `<div class="prov">${avatar(p.name)}<div>
     <h3>${esc(p.name)} <span class="chip ${cls}">${esc(label)}</span>${p.category === 'trial_credit' ? `<span class="chip">${t('trial credit')}</span>` : ''}${p.guest ? `<span class="chip ac">${t('works without a key')}</span>` : ''}</h3>
-    <p class="meta">${p.keys.length ? (p.chat_models === 1 ? t('1 free model') : t('{n} free models', { n: p.chat_models })) : `<b>${unlocks}</b>`}${p.rate_limit ? ' · ' + esc(String(p.rate_limit).slice(0, 110)) : ''}</p>
+    <p class="meta">${p.keys.length ? (p.chat_models === 1 ? t('1 free model') : t('{n} free models', { n: p.chat_models })) : `<b>${p.explicit_only ? t('{n} models', { n: p.chat_models }) : unlocks}</b>`}${p.rate_limit ? ' · ' + esc(String(p.rate_limit).slice(0, 110)) : ''}</p>
     ${keys}${res}
     ${SIGN_IN[p.slug] && !p.keys.length ? `<div class="keyrow"><button class="btn p" data-signin="${esc(p.slug)}">${I('plug')}${t('Sign in with your account')}</button><span class="muted small">${t('No key to copy. Or paste one:')}</span></div>` : ''}
     ${p.keys.length ? `${accRow}<div class="keyrow"><input type="password" id="key-${esc(p.slug)}" placeholder="${t('Add another {name} API key', { name: esc(p.name) })}" autocomplete="off"><button class="btn" data-add="${esc(p.slug)}">${I('plus')}${t('Add')}</button></div>`
@@ -475,8 +481,14 @@ async function addKey(slug) {
 let connections = null;
 const connRequest = (path, method = 'GET', body) => api('/admin/api/' + path, { method, body });
 pages.connections = async () => {
-  $('#main').innerHTML = `${header(t('Connections'), t('Sign in with your own account on the page of the service. Chats can then use it. The sign-in is kept encrypted on this computer.'))}<div class="card" id="connList"></div>`;
+  $('#main').innerHTML = `${header(t('Connections'), t('Sign in with your own account on the page of the service. Chats can then use it. The sign-in is kept encrypted on this computer.'))}<div class="card" id="connList"></div><div id="siteList"></div>`;
   connections = MonsterConnections.mount($('#connList'), { request: connRequest, onError: (e) => toast(e.message), onChange: MonsterConnections.forget });
+  const showSites = ({ sites }) => {
+    if (!$('#siteList')) return;
+    $('#siteList').innerHTML = sites.length ? `<div class="sec">${t('Websites that share your provider keys')}</div><div class="card">${sites.map((o) => `<div class="prov"><div class="grow"><h3><code>${esc(o)}</code></h3></div><div class="acts"><button class="btn s" data-unshare="${esc(o)}">${t('Stop sharing')}</button></div></div>`).join('')}</div>` : '';
+    document.querySelectorAll('[data-unshare]').forEach((b) => b.onclick = () => api('/admin/api/keys/sites', { method: 'POST', body: { origin: b.dataset.unshare } }).then(showSites).catch((e) => toast(e.message)));
+  };
+  api('/admin/api/keys/sites').then(showSites).catch(() => {});
 };
 
 // ---- the website asks for access: it opens this page in a window and gets the answer as a message ----
@@ -489,14 +501,20 @@ pages.pair = async (query) => {
   const mine = providers.filter((p) => p.keys.length);
   $('#main').innerHTML = `<div class="loginwrap"><div class="card login"><img src="${MARK}" alt="AI Monster"><h1>${t('Connect this website?')}</h1>
     <p><code>${esc(origin)}</code></p><p class="muted small">${t('It will be able to use your models, change the settings of this router and act through your connected accounts.')}</p>
-    ${mine.length ? `<details ${query.get('keys') ? 'open' : ''}><summary>${t('Also copy provider keys to the browser')}</summary><p class="muted small">${t('The website then works without this router. The keys go straight from this window to that tab.')}</p><div class="pairkeys">${mine.map((p) => `<label><input type="checkbox" value="${esc(p.slug)}" ${query.get('keys') ? 'checked' : ''}> ${esc(p.name)} <code>${esc(p.keys[0].masked)}</code></label>`).join('')}</div></details>` : ''}
+    <div class="pairkeys"><label class="pairall"><input type="checkbox" id="pairAll" checked> <b>${mine.length ? t('Select all keys') : t('Keep provider keys the same in both places')}</b>${mine.length ? `<span class="muted small" id="pairCount"></span>` : ''}</label>
+      ${mine.map((p) => `<label><input type="checkbox" value="${esc(p.slug)}" checked> ${esc(p.name)} <code>${esc(p.keys[0].masked)}</code></label>`).join('')}</div>
+    <p class="muted small">${t('The keys are kept the same in both places: add or remove one here or on the website, and the other side follows. They only travel inside this computer.')}</p>
     <div class="row mt"><button class="btn p" id="allow">${t('Allow')}</button><button class="btn" id="deny">${t('Cancel')}</button></div></div></div>`;
+  const boxes = () => [...document.querySelectorAll('.pairkeys input[value]')];
+  const counted = () => { const n = boxes().filter((i) => i.checked).length; if (!mine.length) return; $('#pairAll').checked = n === mine.length; $('#pairAll').indeterminate = n > 0 && n < mine.length; $('#pairCount').textContent = `${n} / ${mine.length}`; };
+  $('#pairAll').onchange = () => { boxes().forEach((i) => { i.checked = $('#pairAll').checked; }); counted(); };
+  boxes().forEach((i) => { i.onchange = counted; }); counted();
   $('#deny').onclick = () => { done(t('Nothing was shared')); window.close(); };
   $('#allow').onclick = async () => {
     try {
-      const chosen = [...document.querySelectorAll('.pairkeys input:checked')].map((i) => i.value);
-      const { keys } = chosen.length ? await api('/admin/api/keys/export', { method: 'POST', body: { providers: chosen } }) : { keys: {} };
-      opener.postMessage({ type: 'aimonster-connect', state, key: KEY, keys }, origin); // only a page of this exact origin receives it
+      const sync = mine.length ? boxes().some((i) => i.checked) : $('#pairAll').checked;
+      await api('/admin/api/keys/sites', { method: 'POST', body: { origin, allow: sync, skip: boxes().filter((i) => !i.checked).map((i) => i.value) } });
+      opener.postMessage({ type: 'aimonster-connect', state, key: KEY, sync }, origin); // only a page of this exact origin receives it
       done(t('Connected')); setTimeout(() => window.close(), 600);
     } catch (e) { toast(e.message); }
   };
@@ -835,7 +853,7 @@ pages.settings = async () => {
         ${SW('think', s.strip_think_tags, 'Hide &lt;think&gt; reasoning', 'Remove reasoning blocks some models leak into answers.')}
         ${SW('cache', s.cache?.enabled, 'Cache identical requests', 'Saves quota when the same request is sent twice.')}
         ${SW('logs', s.log_requests, 'Keep a request log on disk', 'Powers the Activity page across restarts.')}
-        ${SW('autoupdate', s.auto_update !== false, 'Update automatically', 'Installs new versions from GitHub. They are used the next time AI Monster starts.')}
+        ${SW('autoupdate', s.auto_update !== false, 'Update automatically', 'Installs new versions from GitHub. AI Monster restarts by itself when nobody uses it.')}
         ${SW('ollama', s.ollama?.enabled !== false, 'Ollama-compatible API', 'For Zed, JetBrains, Open WebUI and other Ollama clients.')}
         ${SW('mcp', s.mcp?.enabled !== false, 'MCP server at /mcp', 'Give MCP clients free models as a tool.')}
         ${SW('trim', s.trim_tool_outputs?.enabled !== false, 'Trim long tool outputs', 'Keeps the start and end of very long command outputs from coding agents, to save free context. Your own messages are never changed.')}

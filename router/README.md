@@ -113,6 +113,8 @@ docker logs aimonster      # shows your router key
 
 **Use it from the website:** open [Settings → Local server](https://zmlsaggg.github.io/AIMonster/#settings), press **Connect**, then **Allow** in the window of your local server. There is no key to copy. To connect by hand, the router key is in the dashboard under *Connect tools* (`http://localhost:4000/#connect`). If the browser asks for access to the local network, allow it.
 
+**The same keys on the website and here:** press *Connect* on the website and *Allow* in the window. From then on a provider key added or removed on one side follows on the other. *Connections* in the dashboard stops it.
+
 **Connect your accounts:** *Connections*, on the website or in the dashboard, signs you in to ChatGPT, OpenRouter, Hugging Face, GitHub, Vercel, Google Drive and Yandex Disk on the page of the service. OpenRouter and Hugging Face then answer chats without a key to copy. For GitHub, the first sign-in creates a private app in your own account and asks which repositories it may use. The tokens stay encrypted in `~/.aimonster`; every change in an account is confirmed by you first. ChatGPT models are called `chatgpt/<model>` and use your plan; `auto` never does. For GitHub and Vercel the router downloads the official command-line app (checksum verified) and signs in through it. Google and Yandex only accept registered apps: until this project has its own registration in `router/oauth-apps.json`, the page asks once for your client ID. Anthropic does not allow other apps to use a Claude subscription; use `aimonster setup claude` for the other direction.
 
 ### 2 · Add a few free keys (1 minute each)

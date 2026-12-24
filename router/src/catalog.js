@@ -234,6 +234,7 @@ export function buildIndex(raw, source) {
       usable: Boolean(base) && p.openai_compatible !== false && p.type !== 'Local',
       needs: p.needs || [],
       anonymousKey: p.anonymous_key ?? null,
+      explicitOnly: p.explicit_only === true, // costs money: used only when its model is asked for by name
       signup: p.signup_requirement || null,
       category: p.category || null,
       freeTier: p.free_tier || null,

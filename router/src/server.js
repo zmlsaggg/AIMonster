@@ -16,12 +16,13 @@ import { handleResponses, handleGetResponse } from './adapters/responses.js';
 import { handleOllama } from './adapters/ollama.js';
 import { handleMcp } from './mcp.js';
 import { testKey } from './upstream.js';
-import { initConnections, connectionsView, connectionAction, connectionTools, runConnectionTool, oauthCallback, githubForm, isShortLived } from './connections.js';
+import { initConnections, connectionsView, connectionAction, connectionTools, runConnectionTool, oauthCallback, githubForm, isShortLived, signingIn } from './connections.js';
 import { snippets, urls, sshTunnelHint, AGENTS } from './setup.js';
-import { updateInfo, checkForUpdate, startUpdateChecks } from './update.js';
+import { updateInfo, checkForUpdate, startUpdateChecks, restartInstalled } from './update.js';
 import { readJson, sendJson, HttpError, VERSION, APP_NAME, uid } from './util.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+let restarter = null, inUse = 0, lastUse = Date.now();
 const DASHBOARD = path.join(HERE, '..', 'public', 'dashboard.html');
 const I18N_DIR = path.join(HERE, '..', 'public', 'i18n');
 const BRAND_ASSETS = new Map([
@@ -133,7 +134,7 @@ function providerView(cfg, prov) {
     slug: prov.slug, name: prov.name, type: prov.type, usable: prov.usable, signup: prov.signup, category: prov.category,
     free_tier: prov.freeTier, verified: prov.verified, rate_limit: prov.rateLimit, daily_limit: prov.dailyLimit, credits: prov.credits,
     website: prov.website, help_url: prov.helpUrl, needs: prov.needs, has_account_id: Boolean(pc.account_id), sends_to: hostOf(prov.base),
-    guest: prov.anonymousKey !== null, guest_enabled: pc.guest !== false,
+    explicit_only: prov.explicitOnly || undefined, guest: prov.anonymousKey !== null, guest_enabled: pc.guest !== false,
     enabled: pc.enabled !== false, keys,
     models: prov.models.length, chat_models: chat.length, top_quality: Math.max(0, ...chat.map((m) => m.quality)), score: recommendScore(prov),
     kinds: [...new Set(prov.models.map((m) => m.kind))],
@@ -225,6 +226,46 @@ function agentConfigured(cfg) {
   return false;
 }
 
+/** Full keys leave the router only for its own dashboard page, opened on this computer.
+ * Another website is refused even when it knows the router key: the browser itself sets sec-fetch-site, a page cannot.
+ * The dashboard sends no referrer, so the browser may leave its origin out or give it as "null". */
+function ownPageOnly(req) {
+  const from = req.headers.origin;
+  if (!isLoopback(req) || !isLocalHost(req) || (from !== 'null' && foreignOrigin(req)) || req.headers['sec-fetch-site'] !== 'same-origin') throw new HttpError(403, 'Only the dashboard on this computer may do this');
+}
+
+/**
+ * Keeps the provider keys of a website and of this router the same. Only for a website the user allowed in the dashboard
+ * (cfg.key_sync, by origin; the browser sets that header), only from this computer, and without the providers left out there.
+ */
+function syncKeys(cfg, req, body) {
+  const origin = String(req.headers.origin || '');
+  const grant = Object.hasOwn(cfg.key_sync || {}, origin) ? cfg.key_sync[origin] : null;
+  if (!isLoopback(req) || !isLocalHost(req) || !grant) throw new HttpError(403, 'This website may not share keys with the router. Connect it again.');
+  if (body.stop === true) { delete cfg.key_sync[origin]; saveConfig(cfg); return { keys: {}, off: [], skip: [] }; }
+  const skip = new Set(grant.skip || []);
+  const known = (slug) => { const prov = catalog()?.providers.get(slug); return prov?.usable && !skip.has(slug) ? prov : null; };
+  const list = (o) => Object.entries(o && typeof o === 'object' ? o : {}).filter(([slug, key]) => known(slug) && typeof key === 'string' && /^[\x21-\x7e]{4,2000}$/.test(key));
+  const read = (slug) => providerKeys(cfg, slug, hostOf(known(slug).base), true);
+  let changed = false;
+  for (const [slug, key] of list(body.remove)) {
+    const hit = read(slug).find((k) => k.value === key);
+    if (hit) { removeKey(cfg, slug, hit.id); st.clearKeyState(slug, hit.id); changed = true; }
+  }
+  for (const [slug, key] of list(body.add)) { addKey(cfg, slug, key, new URL(origin).host); changed = true; }
+  if (changed) saveConfig(cfg);
+  const keys = {}, off = [];
+  for (const [slug, pc] of Object.entries(cfg.providers)) {
+    if (!pc.keys?.length) continue;
+    const all = known(slug) ? read(slug) : [], lasting = all.filter((k) => !isShortLived(k.id));
+    // A key that cannot be read or lives only for hours is not "removed": the website must leave its own alone.
+    if (!lasting.length) { skip.add(slug); continue; }
+    keys[slug] = lasting.map((k) => k.value);
+    if (pc.enabled === false) off.push(slug);
+  }
+  return { keys, off, skip: [...skip] };
+}
+
 async function admin(cfg, req, res, p, body) {
   const m = req.method;
   if (p === 'status' && m === 'GET') {
@@ -246,11 +287,7 @@ async function admin(cfg, req, res, p, body) {
     return sendJson(res, 200, { providers: [...cat.providers.values()].map((pv) => providerView(cfg, pv)) });
   }
   if (p === 'keys/export' && m === 'POST') {
-    // Full keys leave the router only for its own dashboard page, opened on this computer, and only for the providers ticked there.
-    // Another website is refused even when it knows the router key: the browser itself sets sec-fetch-site, a page cannot.
-    // The dashboard sends no referrer, so the browser may leave its origin out or give it as "null".
-    const from = req.headers.origin;
-    if (!isLoopback(req) || !isLocalHost(req) || (from !== 'null' && foreignOrigin(req)) || req.headers['sec-fetch-site'] !== 'same-origin') throw new HttpError(403, 'Keys can only be copied from the dashboard on this computer');
+    ownPageOnly(req);
     const out = {};
     for (const slug of Array.isArray(body.providers) ? body.providers : []) {
       const prov = catalog()?.providers.get(String(slug));
@@ -259,8 +296,27 @@ async function admin(cfg, req, res, p, body) {
     }
     return sendJson(res, 200, { keys: out }, { 'cache-control': 'no-store' });
   }
-  if (p === 'update' && m === 'GET') return sendJson(res, 200, updateInfo());
-  if (p === 'update' && m === 'POST') { await checkForUpdate({ install: body.install === true }); return sendJson(res, 200, updateInfo()); }
+  if (p === 'keys/sync' && m === 'POST') return sendJson(res, 200, syncKeys(cfg, req, body), { 'cache-control': 'no-store' });
+  if (p === 'keys/sites' && m === 'GET') return sendJson(res, 200, { sites: Object.keys(cfg.key_sync || {}) });
+  if (p === 'keys/sites' && m === 'POST') {
+    ownPageOnly(req);
+    let origin = null;
+    try { origin = new URL(String(body.origin)).origin; } catch { /* refused below */ }
+    if (!origin || origin === 'null' || origin !== body.origin) throw new HttpError(400, 'origin is not a website address');
+    cfg.key_sync = { ...cfg.key_sync };
+    if (body.allow === true) cfg.key_sync[origin] = { skip: (Array.isArray(body.skip) ? body.skip : []).map(String), since: new Date().toISOString() };
+    else delete cfg.key_sync[origin];
+    saveConfig(cfg);
+    return sendJson(res, 200, { sites: Object.keys(cfg.key_sync) });
+  }
+  if (p === 'update' && m === 'POST' && body.restart === true) {
+    if (!restarter || !updateInfo().installed) throw new HttpError(409, 'There is no installed update to start');
+    sendJson(res, 200, { ok: true });
+    setTimeout(restarter, 200);
+    return;
+  }
+  if (p === 'update' && m === 'GET') return sendJson(res, 200, { ...updateInfo(), can_restart: Boolean(restarter) });
+  if (p === 'update' && m === 'POST') { await checkForUpdate({ install: body.install === true }); return sendJson(res, 200, { ...updateInfo(), can_restart: Boolean(restarter) }); }
   if (p === 'connections' && m === 'GET') return sendJson(res, 200, { connections: connectionsView() });
   if (p === 'connections/tools' && m === 'GET') return sendJson(res, 200, { tools: connectionTools() });
   if (p === 'connections/call' && m === 'POST') return sendJson(res, 200, { result: await runConnectionTool(String(body.name || ''), body.args || {}, body.confirmed === true) });
@@ -410,6 +466,7 @@ export async function startServer({ port, host, quiet } = {}) {
     p = p.replace(/^\/v1\/v1\//, '/v1/');
     const style = p.startsWith('/api/') ? 'ollama' : (p === '/v1/messages' || p.startsWith('/v1/messages/')) ? 'anthropic' : 'openai';
     const ac = new AbortController();
+    if (!/^\/(admin|health|ui|i18n|brand)|^\/$/.test(p)) { inUse++; lastUse = Date.now(); res.on('close', () => { inUse--; lastUse = Date.now(); }); }
     res.on('close', () => { if (!res.writableEnded) ac.abort(); });
     const ctx = { signal: ac.signal, client: String(req.headers['user-agent'] || '').slice(0, 80) };
 
@@ -550,16 +607,24 @@ export async function startServer({ port, host, quiet } = {}) {
   initConnections(cfg, server.address().port);
   rememberOwnFiles();
   try { fs.writeFileSync(PATHS.pid, String(process.pid)); } catch { /* ignore */ }
-  const shutdown = () => {
+  const shutdownFiles = () => {
     st.saveState();
     try { fs.unlinkSync(PATHS.pid); } catch { /* ignore */ }
+  };
+  const shutdown = () => {
+    shutdownFiles();
     server.close();
     process.exit(0);
   };
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
   if (!quiet) printBanner(cfg);
-  if (!quiet) startUpdateChecks(cfg, (line) => console.log(line));
+  if (!quiet) {
+    restarter = () => { shutdownFiles(); server.close(); server.closeAllConnections?.(); restartInstalled(cfg); };
+    startUpdateChecks(cfg, (line) => console.log(line));
+    // The new version starts by itself once nobody has used the router for two minutes and no sign-in is open.
+    setInterval(() => { if (cfg.auto_update !== false && updateInfo().installed && !inUse && Date.now() - lastUse > 120000 && !signingIn()) restarter(); }, 15000).unref();
+  }
   if (!quiet) probeGuests(cfg).catch(() => {});
   return { server, cfg };
 }

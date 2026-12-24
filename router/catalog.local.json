@@ -7,7 +7,8 @@
     "freellmpool": "Only rows whose upstream enabled and auto flags are both true are bundled. The live catalog is checked again during refresh.",
     "freellmapi": "Additional provider endpoints are registered here only when needed; model rows are imported only from the verified signed catalog.",
     "free_ai_coding": "Endpoints and exact model IDs from github.com/mvalentsev/awesome-free-ai-coding (MIT): no card, last check on or after 2026-12-17, no failed checks.",
-    "free_llm_api_hub": "Endpoints from github.com/pacocartones/free-llm-api-hub (MIT)."
+    "free_llm_api_hub": "Endpoints from github.com/pacocartones/free-llm-api-hub (MIT).",
+    "anymodel": "Endpoint and model IDs from anymodel.org/en/models, read 2026-12-24. Paid: explicit_only keeps it out of auto."
   },
   "providers": [
     {
@@ -4038,6 +4039,193 @@
           "vision": false,
           "context_tokens": null,
           "source": "free-llm-api-hub"
+        }
+      ]
+    },
+    {
+      "slug": "anymodel",
+      "name": "AnyModel",
+      "type": "Trial Credits",
+      "url": "https://anymodel.org/en/models",
+      "website": "https://anymodel.org",
+      "base_url": "https://anymodel.org/v1",
+      "openai_base_url": "https://anymodel.org/v1",
+      "openai_compatible": true,
+      "free_tier": "trial_credits",
+      "category": "trial_credit",
+      "signup_requirement": "registration",
+      "verified": false,
+      "explicit_only": true,
+      "rate_limit": "Paid per token, 5M free tokens for linking Telegram. Never used by auto: pick its model yourself",
+      "daily_limit": null,
+      "credits": "5M tokens once, after linking Telegram; then prepaid",
+      "credits_duration": null,
+      "needs": [],
+      "anonymous_key": null,
+      "key_help_url": "https://anymodel.org/app/register",
+      "source": "anymodel",
+      "models": [
+        {
+          "id": "ds/deepseek-v4.1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "key": "deepseek-v4.1-flash",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cc/claude-opus-5-6",
+          "name": "Claude Opus 5.6",
+          "key": "claude-opus-5-6",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cc/claude-opus-5-5",
+          "name": "Claude Opus 5.5",
+          "key": "claude-opus-5-5",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cc/claude-opus-5",
+          "name": "Claude Opus 5",
+          "key": "claude-opus-5",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cc/claude-sonnet-5-5",
+          "name": "Claude Sonnet 5.5",
+          "key": "claude-sonnet-5-5",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cc/claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "key": "claude-fable-5-2",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cc/claude-fable-5-1",
+          "name": "Claude Fable 5.1",
+          "key": "claude-fable-5-1",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cc/claude-fable-5",
+          "name": "Claude Fable 5",
+          "key": "claude-fable-5",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cx/gpt-6.3-astra",
+          "name": "GPT-6.3 Astra",
+          "key": "gpt-6.3-astra",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cx/gpt-6.2-astra",
+          "name": "GPT-6.2 Astra",
+          "key": "gpt-6.2-astra",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cx/gpt-6-astra",
+          "name": "GPT-6 Astra",
+          "key": "gpt-6-astra",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cx/gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "key": "gpt-6.2-sol",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cx/gpt-6.1-sol",
+          "name": "GPT-6.1 Sol",
+          "key": "gpt-6.1-sol",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cx/gpt-6-sol",
+          "name": "GPT-6 Sol",
+          "key": "gpt-6-sol",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "cx/gpt-6.1-terra",
+          "name": "GPT-6.1 Terra",
+          "key": "gpt-6.1-terra",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "glm/glm-5.4",
+          "name": "GLM-5.4",
+          "key": "glm-5.4",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
+        },
+        {
+          "id": "kmc/k3.1-pro",
+          "name": "Kimi K3.1 Pro",
+          "key": "k3.1-pro",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 256000,
+          "source": "anymodel"
+        },
+        {
+          "id": "qwen/qwen4-max",
+          "name": "Qwen4 Max",
+          "key": "qwen4-max",
+          "kind": "chat",
+          "vision": false,
+          "context_tokens": 1000000,
+          "source": "anymodel"
         }
       ]
     }

@@ -11,6 +11,17 @@ and the monthly [`data-YYYY.MM` releases](https://github.com/nejib1/Free-LLM/rel
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-24
+
+### Added
+- **Provider keys stay the same on the website and in the router.** After *Connect* (all keys are selected, *Select all* included), a key added or removed on one side follows on the other. Only a website you allowed gets them, only from this computer; *Connections* lists these websites and stops the sharing.
+- The website remembers the connection to the local server until you press *Disconnect*.
+- **An installed update starts by itself** when nobody has used the router for two minutes, or with *Restart now*. Before, the old version kept running until the next manual start, and with it the GitHub sign-in with a code.
+- Provider AnyModel. It costs money after the starting tokens, so `auto` never uses it: pick its model by name.
+
+### Changed
+- The GitHub sign-in with a code is only offered after a failed sign-in. The website says when the running router is too old for the new one.
+
 ## [1.11.0] - 2026-12-24
 
 ### Added

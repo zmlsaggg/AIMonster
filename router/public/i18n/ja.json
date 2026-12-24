@@ -362,8 +362,6 @@
   "This request cannot be answered here": "このリクエストにはここで応答できません",
   "Connect this website?": "このサイトを接続しますか？",
   "It will be able to use your models, change the settings of this router and act through your connected accounts.": "このサイトは、モデルの使用、このルーターの設定変更、接続済みアカウントでの操作ができるようになります。",
-  "Also copy provider keys to the browser": "プロバイダーのキーもブラウザーにコピーする",
-  "The website then works without this router. The keys go straight from this window to that tab.": "このルーターがなくてもサイトが動作します。キーはこのウィンドウからそのタブへ直接渡されます。",
   "Allow": "許可",
   "Cancel": "キャンセル",
   "Nothing was shared": "何も共有されませんでした",
@@ -390,7 +388,16 @@
   "Installing…": "インストール中…",
   "<b>No telemetry, no analytics.</b> The only other downloads are the public list of free models and new versions from GitHub; nothing about you is sent.": "<b>テレメトリーも分析もありません。</b>ほかにダウンロードするのは、公開されている無料モデルの一覧と GitHub の新しいバージョンだけです。あなたに関する情報は送信されません。",
   "Update automatically": "自動で更新",
-  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "GitHub から新しいバージョンをインストールします。次回 AI Monster を起動したときに使われます。",
   "Sign in with your account": "アカウントでサインイン",
-  "No key to copy. Or paste one:": "キーのコピーは不要です。貼り付けることもできます："
+  "No key to copy. Or paste one:": "キーのコピーは不要です。貼り付けることもできます：",
+  "It starts by itself when nobody uses AI Monster, or right now. Keys and settings stay.": "誰も AI Monster を使っていないときに自動で起動します。今すぐ起動することもできます。キーと設定は残ります。",
+  "Restart now": "今すぐ再起動",
+  "Restarting…": "再起動中…",
+  "AI Monster did not start again. Run aimonster in a terminal.": "AI Monster が再起動しませんでした。ターミナルで aimonster を実行してください。",
+  "Websites that share your provider keys": "プロバイダーのキーを共有しているサイト",
+  "Stop sharing": "共有を停止",
+  "Select all keys": "すべてのキーを選択",
+  "Keep provider keys the same in both places": "両方のプロバイダーキーを同じに保つ",
+  "The keys are kept the same in both places: add or remove one here or on the website, and the other side follows. They only travel inside this computer.": "両方のキーは同じに保たれます。ここかサイトで追加や削除をすると、もう一方にも反映されます。キーはこのコンピューターの中だけでやり取りされます。",
+  "Installs new versions from GitHub. AI Monster restarts by itself when nobody uses it.": "GitHub から新しいバージョンをインストールします。誰も使っていないときに AI Monster が自動で再起動します。"
 }

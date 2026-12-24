@@ -362,8 +362,6 @@
   "This request cannot be answered here": "Esta solicitud no se puede responder aquí",
   "Connect this website?": "¿Conectar este sitio web?",
   "It will be able to use your models, change the settings of this router and act through your connected accounts.": "Podrá usar tus modelos, cambiar los ajustes de este router y actuar mediante tus cuentas conectadas.",
-  "Also copy provider keys to the browser": "Copiar también las claves de proveedores al navegador",
-  "The website then works without this router. The keys go straight from this window to that tab.": "Así el sitio funciona sin este router. Las claves pasan directamente de esta ventana a esa pestaña.",
   "Allow": "Permitir",
   "Cancel": "Cancelar",
   "Nothing was shared": "No se compartió nada",
@@ -390,7 +388,16 @@
   "Installing…": "Instalando…",
   "<b>No telemetry, no analytics.</b> The only other downloads are the public list of free models and new versions from GitHub; nothing about you is sent.": "<b>Sin telemetría ni analíticas.</b> Las únicas otras descargas son la lista pública de modelos gratuitos y las nuevas versiones de GitHub; no se envía nada sobre ti.",
   "Update automatically": "Actualizar automáticamente",
-  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "Instala las nuevas versiones desde GitHub. Se usan la próxima vez que arranque AI Monster.",
   "Sign in with your account": "Iniciar sesión con tu cuenta",
-  "No key to copy. Or paste one:": "Sin copiar ninguna clave. O pega una:"
+  "No key to copy. Or paste one:": "Sin copiar ninguna clave. O pega una:",
+  "It starts by itself when nobody uses AI Monster, or right now. Keys and settings stay.": "Se inicia sola cuando nadie usa AI Monster, o ahora mismo. Las claves y los ajustes se conservan.",
+  "Restart now": "Reiniciar ahora",
+  "Restarting…": "Reiniciando…",
+  "AI Monster did not start again. Run aimonster in a terminal.": "AI Monster no volvió a iniciarse. Ejecuta aimonster en una terminal.",
+  "Websites that share your provider keys": "Sitios web que comparten tus claves de proveedores",
+  "Stop sharing": "Dejar de compartir",
+  "Select all keys": "Seleccionar todas las claves",
+  "Keep provider keys the same in both places": "Mantener iguales las claves de proveedores en ambos sitios",
+  "The keys are kept the same in both places: add or remove one here or on the website, and the other side follows. They only travel inside this computer.": "Las claves se mantienen iguales en ambos sitios: añade o quita una aquí o en la web y el otro lado la sigue. Solo viajan dentro de este ordenador.",
+  "Installs new versions from GitHub. AI Monster restarts by itself when nobody uses it.": "Instala las versiones nuevas desde GitHub. AI Monster se reinicia solo cuando nadie lo usa."
 }

@@ -113,7 +113,7 @@ export function allTargets(cfg, kind = 'chat') {
       if (model.kind !== kind || disabled.has(model.id)) continue;
       // An older cached / bundled catalog may still list a model the live catalog dropped.
       if (st.isRetired(prov.slug, model.id)) continue;
-      for (const key of keys) out.push({ id: `${prov.slug}/${model.id}#${key.id}`, provider: prov, model, key, accountId, proxy });
+      for (const key of keys) out.push({ id: `${prov.slug}/${model.id}#${key.id}`, provider: prov, model, key, accountId, proxy, ...(prov.explicitOnly ? { byName: true } : {}) });
     }
   }
   if (kind === 'chat' && cfg.providers.chatgpt?.enabled !== false) out.push(...chatgptTargets(cfg));
@@ -155,7 +155,7 @@ export function resolve(cfg, requested, targets) {
     const ex = targets.filter((t) => t.provider.slug === slug && (t.model.id === id || t.model.key === modelKey(id)));
     if (ex.length) return { exact: ex, profile: cfg.fallback_to_auto ? 'auto' : null, label: r, pinned: true };
   }
-  targets = targets.filter((t) => !t.byName); // the ChatGPT plan is used only when named as chatgpt/<model>
+  targets = targets.filter((t) => !t.byName); // the ChatGPT plan and paid providers are used only when named as provider/<model>
   const byId = targets.filter((t) => t.model.id === r || t.model.id.toLowerCase() === r.toLowerCase());
   if (byId.length) return { exact: byId, profile: cfg.fallback_to_auto ? 'auto' : null, label: r };
   const k = modelKey(r.replace(/^[^/]+\//, ''));

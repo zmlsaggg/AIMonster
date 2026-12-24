@@ -362,8 +362,6 @@
   "This request cannot be answered here": "无法在此处理该请求",
   "Connect this website?": "连接这个网站？",
   "It will be able to use your models, change the settings of this router and act through your connected accounts.": "它将能够使用您的模型、更改此路由器的设置，并通过已连接的账户执行操作。",
-  "Also copy provider keys to the browser": "同时将提供商密钥复制到浏览器",
-  "The website then works without this router. The keys go straight from this window to that tab.": "这样网站无需此路由器也能工作。密钥直接从此窗口传到那个标签页。",
   "Allow": "允许",
   "Cancel": "取消",
   "Nothing was shared": "未共享任何内容",
@@ -390,7 +388,16 @@
   "Installing…": "正在安装…",
   "<b>No telemetry, no analytics.</b> The only other downloads are the public list of free models and new versions from GitHub; nothing about you is sent.": "<b>无遥测，无统计。</b>其他下载仅有公开的免费模型列表和来自 GitHub 的新版本；不会发送任何关于您的信息。",
   "Update automatically": "自动更新",
-  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "从 GitHub 安装新版本，下次启动 AI Monster 时生效。",
   "Sign in with your account": "使用你的账号登录",
-  "No key to copy. Or paste one:": "无需复制密钥。也可以粘贴一个："
+  "No key to copy. Or paste one:": "无需复制密钥。也可以粘贴一个：",
+  "It starts by itself when nobody uses AI Monster, or right now. Keys and settings stay.": "没有人使用 AI Monster 时它会自动启动，也可以现在启动。密钥和设置会保留。",
+  "Restart now": "立即重启",
+  "Restarting…": "正在重启…",
+  "AI Monster did not start again. Run aimonster in a terminal.": "AI Monster 没有重新启动。请在终端运行 aimonster。",
+  "Websites that share your provider keys": "共享你的提供商密钥的网站",
+  "Stop sharing": "停止共享",
+  "Select all keys": "选择所有密钥",
+  "Keep provider keys the same in both places": "让两边的提供商密钥保持一致",
+  "The keys are kept the same in both places: add or remove one here or on the website, and the other side follows. They only travel inside this computer.": "两边的密钥保持一致：在这里或网站上添加或删除密钥，另一边会随之更新。密钥只在这台电脑内传输。",
+  "Installs new versions from GitHub. AI Monster restarts by itself when nobody uses it.": "从 GitHub 安装新版本。没有人使用时，AI Monster 会自动重启。"
 }
