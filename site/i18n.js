@@ -1481,6 +1481,71 @@
   for (const [code, entries] of Object.entries(extraUiTranslations)) {
     translations[code] = { ...(translations[code] || {}), ...entries };
   }
+  const swarmTaskTitleTranslations = {
+  "en": {
+    "swarm.taskTitle": "What should the team accomplish?"
+  },
+  "ru": {
+    "swarm.taskTitle": "Какую задачу должна выполнить команда?"
+  },
+  "fr": {
+    "swarm.taskTitle": "Que doit accomplir l’équipe ?"
+  },
+  "de": {
+    "swarm.taskTitle": "Was soll das Team erreichen?"
+  },
+  "es": {
+    "swarm.taskTitle": "¿Qué debe lograr el equipo?"
+  },
+  "pt-BR": {
+    "swarm.taskTitle": "O que a equipe deve realizar?"
+  },
+  "it": {
+    "swarm.taskTitle": "Cosa deve realizzare il team?"
+  },
+  "nl": {
+    "swarm.taskTitle": "Wat moet het team bereiken?"
+  },
+  "pl": {
+    "swarm.taskTitle": "Co ma osiągnąć zespół?"
+  },
+  "uk": {
+    "swarm.taskTitle": "Яке завдання має виконати команда?"
+  },
+  "tr": {
+    "swarm.taskTitle": "Ekip neyi başarmalı?"
+  },
+  "ja": {
+    "swarm.taskTitle": "チームは何を達成しますか？"
+  },
+  "zh-CN": {
+    "swarm.taskTitle": "团队需要完成什么？"
+  },
+  "ko": {
+    "swarm.taskTitle": "팀이 무엇을 달성해야 하나요?"
+  },
+  "ar": {
+    "swarm.taskTitle": "ما الذي ينبغي للفريق إنجازه؟"
+  },
+  "hi": {
+    "swarm.taskTitle": "टीम को क्या हासिल करना चाहिए?"
+  },
+  "sv": {
+    "swarm.taskTitle": "Vad ska teamet åstadkomma?"
+  },
+  "cs": {
+    "swarm.taskTitle": "Čeho má tým dosáhnout?"
+  },
+  "ro": {
+    "swarm.taskTitle": "Ce ar trebui să realizeze echipa?"
+  },
+  "vi": {
+    "swarm.taskTitle": "Nhóm cần hoàn thành điều gì?"
+  }
+};
+  for (const [code, entries] of Object.entries(swarmTaskTitleTranslations)) {
+    translations[code] = { ...(translations[code] || {}), ...entries };
+  }
   const t = (key, values = {}) => {
     let value = (translations[locale] && translations[locale][key]) || en[key] || key;
     for (const [name, replacement] of Object.entries(values || {})) value = value.replaceAll("{" + name + "}", String(replacement));
