@@ -28,6 +28,7 @@ test('Pages app has every section and only bundled assets', () => {
   assert.match(html, /<script defer src="app\.js\?v=[^"]+"><\/script>/);
   assert.doesNotMatch(read('app.js'), /from ["']\.\/navigation\.js["']/);
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'app.js')]));
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'features.js')]));
   assert.doesNotThrow(() => JSON.parse(read('manifest.webmanifest')));
 });
 
