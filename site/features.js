@@ -164,7 +164,7 @@
     const q = esc(query).toLowerCase();
     const rows = [];
     const commands = [
-      ["New chat", "Start a new conversation", "playground"],
+      ["New chat", "Start a new conversation", "newchat"],
       ["Projects", "Open saved workspaces", "projects"],
       ["Library", "Saved prompts and templates", "library"],
       ["Plugins", "Connected accounts and integrations", "connections"],
@@ -173,7 +173,7 @@
       ["Settings", "Preferences, privacy, and local server", "settings"]
     ];
     commands.filter(([name, desc]) => !q || (name + " " + desc).toLowerCase().includes(q))
-      .forEach(([name, desc, route]) => rows.push({ type: "command", name, desc, run: () => { closeSearch(); window.MonsterApi?.navigate(route); } }));
+      .forEach(([name, desc, route]) => rows.push({ type: "command", name, desc, run: () => { closeSearch(); if (route === "newchat") window.MonsterApi?.createChat?.(); else window.MonsterApi?.navigate(route); } }));
     const chats = window.MonsterApi?.searchChats?.(q) || [];
     chats.forEach((chat) => rows.push({
       type: "chat", name: chat.title || "Untitled chat", desc: chat.excerpt || "Conversation",
