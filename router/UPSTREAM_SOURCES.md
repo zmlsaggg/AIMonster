@@ -27,6 +27,12 @@ FreeAIMonster keeps its own router behaviour, configuration model and UI. These 
 - Imported into `catalog.local.json` on 2026-12-24: endpoint, exact model IDs and published limits of services that are OpenAI-compatible, need no card and had a recent check without failures. Services that need a prepaid balance, and models labelled uncensored or abliterated, were left out.
 - `verified: true` is set only where the provider's own model list or free-tier page was read on that date. BlockRun's models come from https://blockrun.ai/free.
 
+### freellms/awesome-freellm-apis
+- Repository: https://github.com/freellms/awesome-freellm-apis (MIT). Machine-readable provider and model lists under `data/providers.json` and `data/models.json`.
+- Imported on 2026-12-25: OpenCode Zen (`https://opencode.ai/zen/v1`), Chutes.ai (`https://llm.chutes.ai/v1`), and Glhf.chat (`https://glhf.chat/api/openai/v1`). Only rows marked `free_tier_listing=true` and with text modality are eligible.
+- Model-level upstream verification is preserved. Chutes.ai remains marked unverified/preview; OpenCode and Glhf use the upstream's published endpoint checks. OVHcloud free model rows are merged into the existing `ovh-ai` endpoint rather than creating a duplicate provider.
+- The upstream feed is a discovery source, not a guarantee of uptime or permanently unchanged limits. Recheck its daily-updated catalog before relying on an entry.
+
 ### Free-LLM upstream
 - Repository: https://github.com/nejib1/Free-LLM
 - Its primary catalog remains the source of truth. FreeAIMonster-only providers are maintained in `catalog.local.json` so they survive upstream refreshes without overwriting primary metadata.
