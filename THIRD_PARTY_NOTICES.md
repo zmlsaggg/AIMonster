@@ -4,6 +4,8 @@ The supplemental catalog is informed by factual provider/model metadata publishe
 
 - freellmpool — Copyright (c) 2026 0xzr. https://github.com/0xzr/freellmpool
 - FreeLLMAPI — Copyright (c) 2026 Tashfeen Ahmed. https://github.com/tashfeenahmed/freellmapi
+- awesome-free-ai-coding (provider facts) — Copyright (c) 2026 Mikhail Valentsev. https://github.com/mvalentsev/awesome-free-ai-coding
+- free-llm-api-hub (provider facts) — Copyright (c) 2026 Tweakeo, Inc. and contributors. https://github.com/pacocartones/free-llm-api-hub
 - FeirRouter — Copyright (c) 2026 FeirRouter contributors. https://github.com/Golopmoui3/FeirRouter (reference only; no source code copied)
 
 Bundled website fonts (`site/assets/fonts/`), SIL Open Font License 1.1:

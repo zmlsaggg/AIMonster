@@ -9,6 +9,8 @@
     nvidia: { label:"NVIDIA API Catalog", base:"https://integrate.api.nvidia.com/v1", model:"" },
     custom: { label:"Custom API", base:"", model:"" }
   };
+  // Every provider of the directory is a preset too ("p:<slug>"), added once the catalog is loaded.
+  const catalogPreset = (slug) => "p:" + slug;
   const STORAGE = "free-monster-web-v1";
   const KEY_STORAGE = "free-monster-api-key-v1";
   const LEGACY_CHAT_STORAGE = "free-monster-chat-v1";
@@ -59,7 +61,7 @@
       state.activity=JSON.parse(sessionStorage.getItem(ACTIVITY_STORAGE)||"[]").slice(-100);
     }catch{state.key="";state.activity=[];}
     loadChats();
-    el.preset.value=PRESETS[state.config.preset]?state.config.preset:"custom";
+    showPreset(state.config.preset);
     el.base.value=state.config.base||"";
     el.key.value=state.key;
     el.remember.checked=Boolean(state.config.rememberKey);
@@ -69,9 +71,32 @@
     renderActivity();
     updateOverview();
   }
+  function showPreset(id){el.preset.value=PRESETS[id]?id:"custom";}
+  function addCatalogPresets(){
+    const group=$("catalogPresets"),known=new Set(Object.entries(PRESETS).filter(([id])=>!id.startsWith("p:")).map(([,p])=>p.base));group.replaceChildren();
+    state.providerCatalog.forEach(p=>{
+      const base=(p.openai_base_url||"").replace(/\/+$/,"");
+      if(!base||base.includes("{")||p.openai_compatible===false||p.needs?.length||known.has(base))return;
+      const chat=(p.models||[]).filter(m=>(m.kind||"chat")==="chat").map(m=>m.id),id=catalogPreset(p.slug);
+      PRESETS[id]={label:p.name,base,model:chat[0]||"",models:chat,keyUrl:p.key_help_url||p.website||"",noKey:p.anonymous_key!=null};
+      group.append(new Option(p.name+(p.anonymous_key!=null?" · no key needed":""),id));
+    });
+    // Settings saved as "custom" with a catalog address keep working; a saved catalog preset is selected again.
+    if(PRESETS[state.config.preset]&&el.base.value.trim()===state.config.base)el.preset.value=state.config.preset;
+    showPresetHelp();updateConnection();
+  }
+  function showPresetHelp(){
+    const preset=PRESETS[el.preset.value]||{},hint=$("presetHint");
+    $("presetModels").replaceChildren(...(preset.models||[]).map(id=>new Option(id,id)));
+    hint.replaceChildren();hint.classList.toggle("hide",!preset.keyUrl&&!preset.noKey);
+    if(preset.noKey)hint.textContent="This provider answers without a key.";
+    else if(/^https:/.test(preset.keyUrl||"")){const a=document.createElement("a");a.href=preset.keyUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Get a key from "+preset.label;hint.append(a);}
+  }
   function saveSettings(){
     const old={...state.config},oldKey=state.key;
-    state.config={preset:el.preset.value,base:baseUrl(),model:el.defaultModel.value.trim()||fallbackModel(el.preset.value),rememberKey:el.remember.checked};
+    // Before the catalog has loaded, its presets still show as "Custom": keep the saved one.
+    const preset=el.preset.value==="custom"&&state.config.preset?.startsWith?.("p:")&&baseUrl()===state.config.base?state.config.preset:el.preset.value;
+    state.config={preset,base:baseUrl(),model:el.defaultModel.value.trim()||fallbackModel(el.preset.value),rememberKey:el.remember.checked};
     state.key=el.key.value.trim();
     safeStore(localStorage,STORAGE,JSON.stringify(state.config));
     safeStore(sessionStorage,KEY_STORAGE,state.key);
@@ -105,6 +130,7 @@
     state.page=page;
     if(page==="models"){if(!state.models.length) loadModels();loadCustomChains();}
     if(page==="providers"&&!state.providerCatalogLoaded) loadProviderDirectory();
+    if(page==="settings"&&!state.providerCatalogLoaded) loadProviderDirectory();
     if(page==="router") loadRouterStatus();
     if(page==="activity") renderActivity();
     if(page==="overview") updateOverview();
@@ -174,6 +200,7 @@
     if(selected)el.model.value=selected;
     else if(!auto&&state.models.length){el.model.value=state.models[0].id;el.defaultModel.value=state.models[0].id;}
     else el.model.value=fallback;
+    window.dispatchEvent(new CustomEvent("free-monster:models"));
   }
   async function loadModels(){
     const body=$("modelList");if(!body)return;
@@ -210,11 +237,11 @@
     if(!target)return;
     target.innerHTML='<div class="card cb"><p class="muted">Loading the bundled provider catalog…</p></div>';
     try{
-      const response=await fetch("data/providers.json?v=20261222-r3",{cache:"no-store"});
+      const response=await fetch("data/providers.json",{cache:"no-cache"});
       if(!response.ok)throw new Error("Catalog request failed (HTTP "+response.status+").");
       const data=await response.json();
       state.providerCatalog=Array.isArray(data.providers)?data.providers:[];
-      state.providerCatalogLoaded=true;
+      state.providerCatalogLoaded=true;addCatalogPresets();
       $("providerCatalogUpdated").textContent=data.updated_at?new Date(data.updated_at).toLocaleString(): "bundled snapshot";
       renderProviderDirectory();
     }catch(error){
@@ -262,7 +289,7 @@
       details.append(models);card.append(details);
       const actions=document.createElement("div");actions.className="row provider-directory-actions";
       if(p.website){const link=document.createElement("a");link.className="btn";link.href=p.website;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Official website";actions.append(link);}
-      if(base&&p.openai_compatible!==false){const connect=document.createElement("button");connect.type="button";connect.className="btn p";connect.textContent="Use endpoint";connect.dataset.providerConnect="true";connect.dataset.base=base;actions.append(connect);}
+      if(base&&p.openai_compatible!==false){const connect=document.createElement("button");connect.type="button";connect.className="btn p";connect.textContent="Use endpoint";connect.dataset.providerConnect="true";connect.dataset.base=base;connect.dataset.slug=p.slug;actions.append(connect);}
       card.append(actions);target.append(card);
     });
   }
@@ -614,10 +641,17 @@
     el.preset.value="router";el.base.value=state.config.base;el.key.value="";el.remember.checked=false;el.defaultModel.value="auto";
     populateModelSelect();updateConnection();updateOverview();showResult("Connection settings and remembered keys removed from this browser.","success");toast("Browser connection data removed");
   }
+  // A key belongs to one provider: never carry it over to the next one that is picked.
+  const keysByBase=new Map();
+  function swapKey(nextBase){
+    const current=baseUrl();if(current===nextBase)return;
+    keysByBase.set(current,el.key.value.trim());el.key.value=keysByBase.get(nextBase)||"";
+  }
   function selectPreset(){
     const preset=PRESETS[el.preset.value];if(!preset)return;
+    swapKey(preset.base);
     el.base.value=preset.base;el.defaultModel.value=preset.model;state.models=[];state.connected=false;
-    saveSettings();populateModelSelect();renderModels();
+    saveSettings();showPresetHelp();populateModelSelect();renderModels();
   }
   async function copyText(value){
     try{await navigator.clipboard.writeText(value);toast("Copied to clipboard");}
@@ -735,6 +769,7 @@
     $("toggleKey").addEventListener("click",()=>{el.key.type=el.key.type==="password"?"text":"password";$("toggleKey").textContent=el.key.type==="password"?"Show":"Hide";});
     $("clearSettings").addEventListener("click",clearSettings);
     $("clearHistory").addEventListener("click",clearHistory);
+    $("resetSite").addEventListener("click",()=>{if(confirm("Delete all AI Monster data in this browser: chats, keys, settings, cookies and cached pages?"))window.MonsterFresh?.clearEverything();});
     ["newChat","newChat2"].forEach(id=>$(id).addEventListener("click",newChat));
     const pipButton=$("pipChat");
     if(pipButton){
@@ -756,8 +791,11 @@
       const connect=event.target.closest("[data-provider-connect]");
       const copy=event.target.closest("[data-provider-copy]");
       if(connect){
-        el.preset.value="custom";el.base.value=connect.dataset.base;el.defaultModel.value="";
-        saveSettings();navigate("settings");toast("Provider endpoint added to Settings");
+        const id=catalogPreset(connect.dataset.slug),base=connect.dataset.base.replace(/\/+$/,"");
+        const known=PRESETS[id]?id:Object.keys(PRESETS).find(key=>PRESETS[key].base===base);
+        if(known){el.preset.value=known;selectPreset();}
+        else{swapKey(base);el.preset.value="custom";el.base.value=base;el.defaultModel.value="";saveSettings();showPresetHelp();}
+        navigate("settings");toast("Provider endpoint added to Settings");
       }else if(copy){copyText(copy.dataset.providerCopy);}
     });
     $("modelSearch").addEventListener("input",renderModels);
@@ -788,6 +826,23 @@
     }catch{}
     showThemeLabel();
   }
+  // What agent.js and fresh.js need from this page.
+  window.MonsterApi={
+    toast,navigate,explain:friendlyError,
+    busy:()=>state.loading||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.()),
+    config:()=>({preset:state.config.preset,model:el.defaultModel.value.trim(),models:state.models}),
+    async complete(body,signal){
+      const started=performance.now();let ok=false,error;
+      try{
+        const response=await fetch(endpoint("/chat/completions"),{method:"POST",headers:headers(true),signal,body:JSON.stringify(body)});
+        if(!response.ok)throw new Error(await responseError(response));
+        const data=await response.json();if(data.error)throw new Error(data.error.message||String(data.error));
+        ok=true;return data;
+      }catch(e){error=e;throw e;}
+      finally{if(ok||!signal?.aborted)recordActivity({at:new Date().toISOString(),model:body.model,ok,error:error&&friendlyError(error),duration:Math.round(performance.now()-started)});}
+    }
+  };
   initAppearance();loadSettings();bind();populateModelSelect();
+  if(state.config.preset?.startsWith?.("p:"))loadProviderDirectory();
   syncPageFromUrl();
 })();

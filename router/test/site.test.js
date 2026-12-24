@@ -39,10 +39,82 @@ test('browser app does not contain baked-in provider credentials', () => {
   assert.doesNotMatch(app, /sk-[A-Za-z0-9]{20,}/);
 });
 
-test('agent page clearly states the isolated backend requirement', () => {
+const loadAgent = () => {
+  const context = { window: {}, document: { getElementById: () => null }, TextEncoder, TextDecoder, Blob, DataView, Uint8Array, Uint32Array };
+  runInNewContext(read('agent.js'), context);
+  return context.window.MonsterAgent;
+};
+const project = (files) => new Map(Object.entries(files).map(([path, text]) => [path, async () => text]));
+
+test('agent page is the released version and says what it cannot do', () => {
   const html = read('index.html');
-  assert.match(html, /separate backend/);
-  assert.match(html, /will not fake execution/);
+  assert.match(html, /<script defer src="agent\.js\?v=[^"]+"><\/script>/);
+  assert.doesNotMatch(html, /Preview<\/span>|roadmap/i);
+  assert.match(html, /cannot run commands or tests/);
+  for (const [, id] of read('agent.js').matchAll(/\$\("([^"]+)"\)/g)) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test('agent runs tools in a loop and only stages its edits', async () => {
+  const agent = loadAgent();
+  const workspace = new agent.Workspace(project({ 'src/a.js': 'let a = 1;\r\nlet b = 2;\r\n', 'README.md': 'Hi\n' }));
+  const steps = [
+    [['read_file', { path: 'src/a.js' }]],
+    [['edit_file', { path: 'src/a.js', old_text: 'let b = 2;\n', new_text: 'let b = 3;\n' }], ['write_file', { path: 'new.txt', content: 'x' }]],
+  ];
+  const seen = [];
+  const call = async (body) => {
+    seen.push(structuredClone(body.messages));
+    const calls = steps.shift();
+    return { choices: [{ message: calls ? { content: null, tool_calls: calls.map(([name, args], i) => ({ id: 'c' + i, function: { name, arguments: JSON.stringify(args) } })) } : { content: 'Done' } }] };
+  };
+  const messages = [{ role: 'user', content: 'change b' }];
+  assert.equal((await agent.run({ workspace, messages, call })).done, true);
+  assert.equal(seen.length, 3);
+  assert.equal(seen[1].at(-1).content, 'let a = 1;\nlet b = 2;\n');
+  assert.deepEqual([...workspace.changes.keys()].sort(), ['new.txt', 'src/a.js']);
+  assert.equal(workspace.output('src/a.js'), 'let a = 1;\r\nlet b = 3;\r\n');
+  assert.equal(await workspace.files.get('src/a.js')(), 'let a = 1;\r\nlet b = 2;\r\n');
+  assert.equal(messages.at(-1).content, 'Done');
+});
+
+test('agent stays inside the project and away from secrets', async () => {
+  const agent = loadAgent();
+  const workspace = new agent.Workspace(project({ '.env': 'KEY=hidden-value', '.env.example': 'KEY=', 'a.txt': 'one\none\n' }));
+  for (const path of ['../x', 'a/../../x', '.env', '.git/config', 'deploy/id_rsa', 'cert.pem', 'C:\\x', '']) {
+    await assert.rejects(agent.runTool(workspace, 'read_file', { path }), undefined, path);
+    await assert.rejects(agent.runTool(workspace, 'write_file', { path, content: 'x' }), undefined, path);
+  }
+  assert.equal(await agent.runTool(workspace, 'search', { query: 'hidden-value' }), 'No matches.');
+  assert.equal(await agent.runTool(workspace, 'read_file', { path: '.env.example' }), 'KEY=');
+  await assert.rejects(agent.runTool(workspace, 'edit_file', { path: 'a.txt', old_text: 'one', new_text: 'two' }), /2 times/);
+  assert.equal(workspace.changes.size, 0);
+});
+
+test('agent diff shows only changed lines and their context', () => {
+  const { diffLines } = loadAgent();
+  const lines = Array.from({ length: 20 }, (_, i) => 'line ' + i);
+  const after = [...lines]; after[10] = 'changed';
+  const rows = Array.from(diffLines(lines.join('\n'), after.join('\n')), (r) => [...r]).map(([sign, text]) => sign + text);
+  assert.deepEqual(rows, ['@…', ' line 7', ' line 8', ' line 9', '-line 10', '+changed', ' line 11', ' line 12', ' line 13', '@…']);
+  assert.equal(diffLines(null, 'a\nb').map((r) => r[0]).join(''), '++');
+});
+
+test('build id is the same everywhere, so returning visitors get the new version', () => {
+  const html = read('index.html'), { build } = JSON.parse(read('version.json'));
+  assert.ok(html.includes(`<meta name="build" content="${build}">`));
+  const versions = [...html.matchAll(/\?v=([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(versions.length >= 6);
+  assert.ok(versions.every((v) => v === build));
+});
+
+test('the website lists the same providers as the bundled router catalogs', () => {
+  const slugs = (file) => JSON.parse(fs.readFileSync(file, 'utf8')).providers.map((p) => p.slug);
+  const site = JSON.parse(read('data/providers.json'));
+  const listed = new Set(site.providers.map((p) => p.slug));
+  for (const slug of slugs('router/catalog.local.json')) assert.ok(listed.has(slug), slug);
+  assert.equal(listed.size, site.providers.length);
+  assert.equal(site.provider_count, site.providers.length);
+  assert.equal(site.model_count, site.providers.reduce((n, p) => n + p.models.length, 0));
 });
 
 test('navigation handles delegated links, page buttons, deep links and browser history', () => {

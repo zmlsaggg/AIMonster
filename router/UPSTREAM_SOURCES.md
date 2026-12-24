@@ -22,6 +22,11 @@ FreeAIMonster keeps its own router behaviour, configuration model and UI. These 
 - The bundled `catalog.local.json` contains a bootstrap snapshot. The runtime refreshes the source during normal catalog refreshes and caches it locally for offline fallback.
 - `rpd=0` means that the upstream does not publish a reliable daily request count; it is not interpreted as unlimited quota.
 
+### awesome-free-ai-coding and free-llm-api-hub
+- Repositories: https://github.com/mvalentsev/awesome-free-ai-coding (MIT) and https://github.com/pacocartones/free-llm-api-hub (MIT code, see its `LICENSES/`).
+- Imported into `catalog.local.json` on 2026-12-24: endpoint, exact model IDs and published limits of services that are OpenAI-compatible, need no card and had a recent check without failures. Services that need a prepaid balance, and models labelled uncensored or abliterated, were left out.
+- `verified: true` is set only where the provider's own model list or free-tier page was read on that date. BlockRun's models come from https://blockrun.ai/free.
+
 ### Free-LLM upstream
 - Repository: https://github.com/nejib1/Free-LLM
 - Its primary catalog remains the source of truth. FreeAIMonster-only providers are maintained in `catalog.local.json` so they survive upstream refreshes without overwriting primary metadata.

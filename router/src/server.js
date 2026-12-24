@@ -17,7 +17,7 @@ import { handleOllama } from './adapters/ollama.js';
 import { handleMcp } from './mcp.js';
 import { testKey } from './upstream.js';
 import { snippets, urls, sshTunnelHint, AGENTS } from './setup.js';
-import { readJson, sendJson, HttpError, VERSION, uid } from './util.js';
+import { readJson, sendJson, HttpError, VERSION, APP_NAME, uid } from './util.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DASHBOARD = path.join(HERE, '..', 'public', 'dashboard.html');
@@ -28,14 +28,14 @@ const BRAND_ASSETS = new Map([
 ]);
 // Shared look of the dashboard: a copy of the site's stylesheet, fonts and Markdown renderer (npm run sync-ui).
 const UI_DIR = path.join(HERE, '..', 'public', 'ui');
-for (const [name, type, cache] of [
-  ['styles.css', 'text/css; charset=utf-8', 'no-cache'],
-  ['markdown.js', 'text/javascript; charset=utf-8', 'no-cache'],
+for (const [name, type] of [
+  ['styles.css', 'text/css; charset=utf-8'],
+  ['markdown.js', 'text/javascript; charset=utf-8'],
   ['assets/monster-mark.png', 'image/png'],
   ['assets/icon.png', 'image/png'],
   ...['onest-latin-wght', 'onest-latin-ext-wght', 'onest-cyrillic-wght', 'source-serif-4-latin-opsz', 'source-serif-4-cyrillic-opsz'].map((f) => [`assets/fonts/${f}-normal.woff2`, 'font/woff2']),
   ['assets/fonts/source-serif-4-latin-opsz-italic.woff2', 'font/woff2'],
-]) BRAND_ASSETS.set('/ui/' + name, { file: path.join(UI_DIR, name), type, cache });
+]) BRAND_ASSETS.set('/ui/' + name, { file: path.join(UI_DIR, name), type });
 /** Dashboard languages: router/public/i18n/<code>.json, each with a "_name" (native name). */
 function dashboardLangs() {
   const langs = { en: 'English' };
@@ -387,7 +387,7 @@ export async function startServer({ port, host, quiet } = {}) {
 
     try {
       // ---- public ----
-      if (p === '/health' || p === '/healthz') return sendJson(res, 200, { ok: true, version: VERSION, uptime_s: Math.round((Date.now() - STARTED) / 1000) });
+      if (p === '/health' || p === '/healthz') return sendJson(res, 200, { ok: true, app: APP_NAME, version: VERSION, uptime_s: Math.round((Date.now() - STARTED) / 1000) });
       if (p === '/' || p === '/dashboard') {
         let html = fs.readFileSync(DASHBOARD, 'utf8');
         const trusted = isLoopback(req) && isLocalHost(req) && !foreignOrigin(req) && req.headers['sec-fetch-site'] !== 'cross-site';
@@ -404,7 +404,7 @@ export async function startServer({ port, host, quiet } = {}) {
         res.writeHead(200, {
           'content-type': brandAsset.type,
           'content-length': body.length,
-          'cache-control': brandAsset.cache || 'public, max-age=86400',
+          'cache-control': 'no-cache',
           'x-content-type-options': 'nosniff',
         });
         res.end(body);
@@ -430,7 +430,7 @@ export async function startServer({ port, host, quiet } = {}) {
         // A browser tab on another site would send its Origin: refuse those.
         const ollamaLocal = p.startsWith('/api/') && cfg.ollama?.enabled !== false && isLoopback(req) && isLocalHost(req) && !foreignOrigin(req);
         if (!ollamaLocal) {
-          return errorFor(style, res, 401, `Missing or wrong API key. Use the router key shown in the dashboard (${urls(cfg).root}) or in ${PATHS.config}.`, 'authentication_error');
+          return errorFor(style, res, 401, `${key ? 'This API key is not the router key' : 'No API key was sent'}. This address is the API; to use the router in a browser, open ${urls(cfg).root}. For apps, copy the router key from that page (it is also in ${PATHS.config}) and send it as "Authorization: Bearer <key>".`, 'authentication_error');
         }
       }
 
@@ -514,7 +514,7 @@ function printBanner(cfg) {
   const c = catalogStatus();
   const lines = [
     '',
-    `  ⚡ Free-LLM Router ${VERSION} is running`,
+    `  ⚡ AI Monster Router ${VERSION} is running`,
     '',
     `  Dashboard   ${u.root}`,
     `  OpenAI API  ${u.v1}`,

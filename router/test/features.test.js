@@ -440,3 +440,32 @@ test('a key refused when tested is skipped until it is tested again', async () =
   st.clearKeyState('prov-x', 'k1');
   assert.equal(st.unavailableInfo('prov-x', 'm1', 'k1'), null);
 });
+
+// ---------- 1.7.0: an old router left running must not keep the port ----------
+test('start replaces an older router that still answers on the port', async (t) => {
+  const { spawn } = await import('node:child_process');
+  const { VERSION } = await import('../src/util.js');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fllm-old-'));
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const root = `http://127.0.0.1:${port}`;
+  const health = () => fetch(root + '/health').then((r) => r.json()).catch(() => null);
+  const until = async (ok) => { for (let i = 0; i < 80; i++) { const h = await health(); if (ok(h)) return h; await new Promise((r) => setTimeout(r, 100)); } return health(); };
+  const old = spawn(process.execPath, ['-e', `require('http').createServer((q,s)=>s.end('{"ok":true,"version":"1.6.2"}')).listen(${port},'127.0.0.1')`]);
+  const children = [old];
+  t.after(() => { for (const c of children) c.kill('SIGKILL'); fs.rmSync(home, { recursive: true, force: true }); });
+  assert.equal((await until(Boolean)).version, '1.6.2');
+  fs.writeFileSync(path.join(home, 'router.pid'), String(old.pid));
+  const start = () => { const c = spawn(process.execPath, [path.resolve('router/bin/free-llm.js'), 'start', '--host', '127.0.0.1', '--port', String(port)], { env: { ...process.env, FREE_LLM_HOME: home } }); children.push(c); c.log = ''; c.stdout.on('data', (d) => { c.log += d; }); return c; };
+  const first = start();
+  const now = await until((h) => h?.version === VERSION);
+  assert.equal(now?.version, VERSION, first.log);
+  assert.equal(now.app, 'AI Monster');
+  assert.match(first.log, /An older router \(1\.6\.2\)/);
+  // The same version is left alone.
+  const second = start();
+  await new Promise((r) => second.on('exit', r));
+  assert.match(second.log, /already running/);
+  assert.equal((await health()).version, VERSION);
+  const denied = await fetch(root + '/v1/models').then((r) => r.json());
+  assert.match(denied.error.message, /No API key was sent.*open http/);
+});
