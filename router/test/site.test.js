@@ -762,7 +762,7 @@ test('Providers, Models, Activity and Swarm use compact, functional layouts', ()
   assert.match(app, /activityStatusFilter/);
   assert.match(app, /activityDurationFilter/);
   assert.match(html, /id="activityMostUsed"/);
-  assert.match(html, /id="customModelName"/) === false;
+  assert.doesNotMatch(html, /id="customModelName"/);
   assert.match(html, /id="customChainModels" rows="2"/);
   assert.doesNotMatch(html, /Save named fallback chains directly to the running Router config|The model ID exposed to clients will be/);
   assert.match(swarm, /swarm-agent-avatar/);
@@ -772,7 +772,8 @@ test('Providers, Models, Activity and Swarm use compact, functional layouts', ()
   assert.match(css, /\.activity-toolbar/);
   assert.match(css, /\.swarm-agent-avatar/);
 });
-\ntest('Swarm supports one to ten specialists and bounded concurrency', async () => {
+
+test('Swarm supports one to ten specialists and bounded concurrency', async () => {
   const swarm = loadSwarm();
   assert.equal(swarm.makePlan('not JSON', 1).tasks.length, 1);
   assert.equal(swarm.makePlan('not JSON', 10).tasks.length, 10);
