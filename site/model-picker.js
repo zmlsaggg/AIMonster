@@ -2,7 +2,10 @@
   "use strict";
   const roots=new Map();
   const $=id=>document.getElementById(id);
-  const t=(key,fallback)=>window.MonsterI18n?.t(key)||fallback;
+  const t=(key,fallback)=>{
+    const value=window.MonsterI18n?.t(key);
+    return !value||value===key?fallback||key:value;
+  };
   function mount(root){
     if(!root||roots.has(root.id))return roots.get(root?.id);
     const select=$(root.dataset.select),trigger=root.querySelector(".model-picker-trigger");
@@ -64,6 +67,11 @@
     search.addEventListener("input",render);
     select.addEventListener("change",render);
     menu.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();close();trigger.focus();}});
+    menu.addEventListener("click",event=>{
+      if(!event.target.closest("[data-model-picker-manage]"))return;
+      close();
+      window.MonsterApi?.openSettings("providers");
+    });
     document.addEventListener("click",event=>{if(!root.contains(event.target))close();});
     const instance={refresh:render,open(){menu.hidden=false;trigger.setAttribute("aria-expanded","true");render();search.focus();},close};
     roots.set(root.id,instance);render();return instance;
