@@ -678,7 +678,8 @@ html[dir=rtl] .language-menu button{direction:rtl;text-align:right}
 #page-swarm .swarm-config-grid{margin-top:12px;gap:9px}
 #page-swarm .swarm-pipeline{gap:9px}
 #page-swarm .swarm-stage{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:68px;padding:10px 12px}
-#page-swarm .swarm-stage-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:17px}
+#page-swarm .swarm-stage-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--text2)}
+#page-swarm .swarm-stage-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #page-swarm .swarm-stage>div{display:grid;gap:2px;min-width:0}
 #page-swarm .swarm-stage>b{font-size:13px}
 #page-swarm .swarm-stage small{font-size:10px}
