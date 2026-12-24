@@ -299,13 +299,10 @@
     const container = $("purchaseAlertWidget");
     const frame = $("purchaseAlertFrame");
     if (!container || !frame) return;
-    if (sessionStorage.getItem("aimonster-purchase-widget-dismissed") === "1") {
-      container.hidden = true;
-      return;
-    }
+    try { if (sessionStorage.getItem("aimonster-purchase-widget-dismissed") === "1") { container.hidden = true; return; } } catch {}
     $("purchaseAlertClose")?.addEventListener("click", () => {
       container.hidden = true;
-      sessionStorage.setItem("aimonster-purchase-widget-dismissed", "1");
+      try { sessionStorage.setItem("aimonster-purchase-widget-dismissed", "1"); } catch {}
     });
     frame.addEventListener("load", () => container.classList.add("widget-ready"), { once: true });
     // The Flovvy overlay controls the actual alert timing. This page only embeds it and lets
@@ -379,6 +376,30 @@
     });
 
     $("globalSearchInput")?.addEventListener("input", (event) => renderSearch(event.target.value));
+    let activeSearchIndex = 0;
+    $("globalSearchInput")?.addEventListener("keydown", (event) => {
+      const items = Array.from($("globalSearchResults")?.querySelectorAll(".global-search-result") || []);
+      if (!items.length) return;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault(); activeSearchIndex = (activeSearchIndex + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        items.forEach((item, index) => item.classList.toggle("selected", index === activeSearchIndex));
+        items[activeSearchIndex].focus();
+      } else if (event.key === "Enter" && event.target === $("globalSearchInput")) {
+        event.preventDefault(); items[activeSearchIndex]?.click();
+      }
+    });
+    $("settingsSearch")?.addEventListener("input", (event) => {
+      const query = event.target.value.toLowerCase();
+      document.querySelectorAll(".settings-modal-section").forEach(section => { section.hidden = query && !section.textContent.toLowerCase().includes(query); });
+    });
+    $("greetingName")?.addEventListener("input", (event) => { try { localStorage.setItem("aimonster-display-name", event.target.value.slice(0, 32)); } catch {} });
+    if ($("greetingName")) { try { $("greetingName").value = localStorage.getItem("aimonster-display-name") || ""; } catch {} }
+    const pluginSearch = $("pluginSearch"), pluginList = $("connectionsList");
+    if (pluginSearch && pluginList) {
+      const filterPlugins = () => { const query = pluginSearch.value.toLowerCase(); Array.from(pluginList.children).forEach(card => { card.hidden = Boolean(query) && !card.textContent.toLowerCase().includes(query); }); };
+      pluginSearch.addEventListener("input", filterPlugins);
+      new MutationObserver(filterPlugins).observe(pluginList, { childList: true, subtree: true });
+    }
     $("globalSearch")?.addEventListener("click", (event) => { if (event.target === $("globalSearch")) closeSearch(); });
     $("globalSearchClose")?.addEventListener("click", closeSearch);
     $("settingsModal")?.addEventListener("click", (event) => { if (event.target === $("settingsModal")) closeSettings(); });
