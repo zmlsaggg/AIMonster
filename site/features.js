@@ -194,7 +194,8 @@
         const sourcePayloads = await Promise.all(manifest.sources.map(async (source) => {
           if (!Array.isArray(source.files) || !source.files.length) throw new Error(source.name + " has no data files.");
           const parts = await Promise.all(source.files.map(async (file) => {
-            const dataUrl = new URL(String(file).replace(/^\\.\\//, ""), new URL("./", document.baseURI));
+            const filePath = String(file).startsWith("./") ? String(file).slice(2) : String(file);
+            const dataUrl = new URL(filePath, new URL("./", document.baseURI));
             dataUrl.searchParams.set("v", "20261224-r16");
             const response = await fetch(dataUrl.href, { cache: "force-cache", signal: AbortSignal.timeout(120000) });
             if (!response.ok) throw new Error(dataUrl.pathname + " returned HTTP " + response.status);
