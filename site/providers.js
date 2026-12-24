@@ -14,6 +14,7 @@
     const read = (storage, key, fallback) => { try { return JSON.parse(storage?.getItem(key)) || fallback; } catch { return fallback; } };
     const write = (storage, key, value) => { try { if (value === null) storage.removeItem(key); else storage.setItem(key, JSON.stringify(value)); } catch { /* storage is blocked */ } };
     let list = [], bySlug = new Map(), remember = false;
+    let usageByProvider = new Map(), usageByModel = new Map();
     const saved = read(local, ON_KEY, []);
     let on = new Set(Array.isArray(saved) ? saved : []), keys = {};
     const resting = new Map();
@@ -33,7 +34,18 @@
       const providers = active().filter((p) => !p.explicit_only).sort((a, b) => Boolean(keys[b.slug]) - Boolean(keys[a.slug])), all = [], depth = Math.max(0, ...providers.map((p) => chatModels(p).length));
       for (let i = 0; i < depth; i++) for (const p of providers) { const m = chatModels(p)[i]; if (m) all.push({ p, model: m.id }); }
       const rests = (c) => (Math.max(resting.get(c.p.slug) || 0, resting.get(c.p.slug + "/" + c.model) || 0) > now() ? 1 : 0);
-      return all.map((c, i) => ({ c, i, rest: rests(c) })).sort((a, b) => a.rest - b.rest || a.i - b.i).slice(0, MAX_TRIES).map((x) => x.c);
+      const preference = (c, index) => {
+        const modelStats = usageByModel.get(c.p.slug + "/" + c.model);
+        const providerUses = usageByProvider.get(c.p.slug) || 0;
+        const providerPenalty = 1 - Math.min(0.18, providerUses * 0.012);
+        const modelPenalty = 1 - Math.min(0.08, (modelStats?.requests || 0) * 0.01);
+        const latencyPenalty = modelStats?.p50 == null ? 1 : 1 - Math.min(0.32, Math.max(0, modelStats.p50 - 1500) / 45000);
+        const baseOrder = 1 / (1 + index * 0.015);
+        return baseOrder * providerPenalty * modelPenalty * latencyPenalty;
+      };
+      return all.map((c, i) => ({ c, i, rest: rests(c), preference: preference(c, i) }))
+        .sort((a, b) => a.rest - b.rest || b.preference - a.preference || a.i - b.i)
+        .slice(0, MAX_TRIES).map((x) => x.c);
     }
 
     async function call(p, body, signal, timeoutMs = HEADER_TIMEOUT) {
@@ -134,6 +146,28 @@
       setKey(slug, key) { if (key) { keys[slug] = key; resting.delete(slug); on.add(slug); } else { delete keys[slug]; } persist(); },
       clear() { on = new Set(); keys = {}; remember = false; persist(); },
       models: () => active().flatMap((p) => chatModels(p).map((m) => ({ id: idOf(p, m), name: m.name || m.id, owned_by: p.name, explicit_only: Boolean(p.explicit_only) }))),
+      setUsageHistory(history) {
+        const providers = new Map(), models = new Map();
+        for (const item of Array.isArray(history) ? history : []) {
+          const id = String(item?.model || "");
+          const slash = id.indexOf("/");
+          if (slash < 1 || id === "auto") continue;
+          const provider = id.slice(0, slash), duration = Math.max(0, Number(item.duration) || 0);
+          const providerStat = providers.get(provider) || { requests: 0 };
+          providerStat.requests++; providers.set(provider, providerStat);
+          const modelStat = models.get(id) || { requests: 0, latencies: [] };
+          modelStat.requests++;
+          if (item.ok && duration > 0) modelStat.latencies.push(duration);
+          models.set(id, modelStat);
+        }
+        for (const stat of models.values()) {
+          stat.latencies.sort((a, b) => a - b);
+          stat.p50 = stat.latencies.length ? stat.latencies[Math.floor((stat.latencies.length - 1) * 0.5)] : null;
+          delete stat.latencies;
+        }
+        usageByProvider = providers;
+        usageByModel = models;
+      },
       modelCount: (p) => chatModels(p).length,
       async test(slug) {
         const p = bySlug.get(slug), started = now();
