@@ -493,6 +493,17 @@
     if(state.connected)return;
     const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.className="muted";td.textContent="Could not load the models. Check the connection in Providers.";tr.append(td);body.replaceChildren(tr);
   }
+  function setModelsView(view="models"){
+    const active=view==="presets"?"presets":"models";
+    document.querySelectorAll("[data-models-tab]").forEach(button=>{
+      const selected=button.dataset.modelsTab===active;
+      button.classList.toggle("on",selected);button.setAttribute("aria-pressed",String(selected));
+    });
+    document.querySelectorAll("[data-models-pane]").forEach(pane=>pane.classList.toggle("hide",pane.dataset.modelsPane!==active));
+    $("refreshModels").hidden=active!=="models";
+    $("refreshCustomChains").hidden=active!=="presets";
+    if(active==="presets")loadCustomChains();
+  }
   function renderModels(){
     const body=$("modelList");if(!body)return;
     const query=($("modelSearch")?.value||"").trim().toLowerCase();
@@ -745,6 +756,22 @@
     if(chatPipWindow){chatPipWindow.focus();return;}
     navigate("playground");
   }
+  function saveHistoryChat(record){
+    if(!record||typeof record!=="object")return "";
+    const id=String(record.id||"").trim();
+    const messages=(Array.isArray(record.messages)?record.messages:[])
+      .filter(item=>(item?.role==="user"||item?.role==="assistant")&&typeof item.content==="string"&&item.content.trim())
+      .map(item=>({role:item.role,content:item.content})).slice(-60);
+    if(!id||!messages.length)return "";
+    const mode=record.mode==="agent"||record.mode==="swarm"?record.mode:"chat";
+    const previous=state.chats.find(item=>item.id===id);
+    const title=String(record.title||previous?.title||chatTitle(messages[0])).replace(/\\s+/g," ").slice(0,80);
+    const chat={...(previous||{}),id,title,updated:Number(record.updated)||Date.now(),mode,messages,temp:false};
+    state.deletedChats ||= {}; delete state.deletedChats[id];
+    state.chats=[chat,...state.chats.filter(item=>item.id!==id)];
+    persistChats();renderChatLists();
+    return id;
+  }
   function newChat(){openChat(blankChat());}
   function deleteChat(chat){
     if(state.abort?.chat===chat)state.abort.controller.abort();
@@ -778,7 +805,8 @@
     found.forEach(chat=>{
       const row=document.createElement("div");row.className="chatitem";
       const open=document.createElement("button");open.type="button";open.className="open";
-      open.append(providerText("b",chat.title),providerText("small","Last message "+ago(chat.updated)));
+      const modeLabel=chat.mode==="agent"?"Agent":chat.mode==="swarm"?"Swarm":"Chat";
+       open.append(providerText("b",chat.title),providerText("small",modeLabel+" · Last message "+ago(chat.updated)));
       open.addEventListener("click",()=>openChat(chat));
       row.append(open,iconButton("trash","Delete chat",()=>deleteChat(chat)));list.append(row);
     });
@@ -1328,6 +1356,8 @@
     $("refreshModels").addEventListener("click",loadModels);
     $("refreshCustomChains").addEventListener("click",loadCustomChains);
     $("customChainForm").addEventListener("submit",saveCustomChain);
+     document.querySelectorAll("[data-models-tab]").forEach(button=>button.addEventListener("click",()=>setModelsView(button.dataset.modelsTab)));
+     setModelsView("models");
     $("addProviderKey").addEventListener("click",()=>{
       showView("catalog");
       $("providerCatalogSearch").focus();
@@ -1478,6 +1508,7 @@
     searchChats(query){const q=String(query||"").toLowerCase();return state.chats.filter(chat=>!q||(chat.title+" "+chat.messages.map(m=>m.display??m.content??"").join(" ")).toLowerCase().includes(q)).slice(0,8).map(chat=>({id:chat.id,title:chat.title||"Untitled chat",excerpt:String(chat.messages[0]?.display??chat.messages[0]?.content??"").slice(0,140)}));},
     openChatById(id){const chat=state.chats.find(item=>item.id===id);if(chat)openChat(chat);},
     createChat(){newChat();},
+    saveHistoryChat,
     searchCatalog(query){const q=String(query||"").toLowerCase();if(!q)return {providers:[],models:[]};const providers=state.providerCatalog.filter(p=>(p.name+" "+p.slug+" "+(p.type||"")).toLowerCase().includes(q)).slice(0,6).map(p=>({slug:p.slug,name:p.name||p.slug,desc:(p.type||"Provider")+" · "+(p.models?.length||0)+" models"}));const models=state.providerCatalog.flatMap(p=>(p.models||[]).map(m=>({provider:p,model:m}))).filter(({provider,model})=>(provider.slug+"/"+model.id+" "+(model.name||"")+" "+provider.name).toLowerCase().includes(q)).slice(0,10).map(({provider,model})=>({id:provider.slug+"/"+model.id,name:model.name||model.id,desc:provider.name+" · "+model.id}));return {providers,models};},
     openProviderCatalog(query){navigate("providers");showView("catalog");const input=$("providerCatalogSearch");if(input){input.value=query||"";renderProviderDirectory();}},
     openModelCatalog(query){navigate("models");const input=$("modelSearch");if(input){input.value=query||"";renderModels();}},
