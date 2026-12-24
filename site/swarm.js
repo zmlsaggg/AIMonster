@@ -64,7 +64,7 @@
   }
   function routeFailureProfile(error, timestamp = Date.now()) {
     const message = String(error?.message || error || "");
-    const match = message.match(/HTTP\\s*(\\d{3})/i);
+    const match = message.match(/HTTP\s*(\d{3})/i);
     const status = Number(error?.status || error?.statusCode || error?.response?.status || match?.[1] || 0);
     const daily = /(?:daily|per[- ]day|day quota).{0,90}(?:limit|quota|request|token|credit)|(?:limit|quota).{0,60}(?:daily|per[- ]day)/i.test(message);
     const quota = daily || /(?:quota|credits?).{0,70}(?:exceed|exhaust|reached|used up)|(?:exceed|exhaust|reached|used up).{0,70}(?:quota|credits?)|out of (?:free )?credits|insufficient credits/i.test(message);
