@@ -501,8 +501,9 @@ async function admin(cfg, req, res, p, body) {
   }
   if (p === 'health' && m === 'GET') return sendJson(res, 200, { targets: st.healthSnapshot() });
   if (p === 'logs' && m === 'GET') {
-    const n = Number(new URL(req.url, 'http://x').searchParams.get('n') || 100);
-    return sendJson(res, 200, { requests: recentRequests(Math.min(300, n)) });
+    const requested = Number(new URL(req.url, 'http://x').searchParams.get('n') || 5000);
+    const n = Number.isFinite(requested) ? Math.max(1, Math.min(5000, Math.trunc(requested))) : 5000;
+    return sendJson(res, 200, { requests: recentRequests(n) });
   }
   if (p === 'catalog/refresh' && m === 'POST') {
     await refreshCatalog(cfg, { manual: true });

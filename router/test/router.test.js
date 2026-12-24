@@ -751,3 +751,26 @@ test('cli: chain add/list/rm, models --ready, usage --json', async () => {
   const bad = await run(['chain', 'add', 'only-name']);
   assert.equal(bad.status, 1);
 });
+
+test('request Activity restores the newest 5,000 entries after a Router restart', async () => {
+  const router = await import('../src/router.js');
+  for (let index = 0; index < 5005; index++) {
+    router.logRequest({ log_requests: true }, {
+      id: 'retention-' + index,
+      ts: new Date().toISOString(),
+      endpoint: 'retention-test',
+      requested: 'test-model',
+      status: 200,
+      attempts: [],
+    });
+  }
+  assert.equal(router.recentRequests(5000).length, 5000);
+  assert.equal(router.recentRequests(5000)[0].id, 'retention-5004');
+  assert.equal(router.recentRequests(5000).at(-1).id, 'retention-5');
+
+  const restarted = await import('../src/router.js?activity-restart-test');
+  const restored = restarted.recentRequests(5000);
+  assert.equal(restored.length, 5000);
+  assert.equal(restored[0].id, 'retention-5004');
+  assert.equal(restored.at(-1).id, 'retention-5');
+});
