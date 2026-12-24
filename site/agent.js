@@ -378,12 +378,19 @@
   }
 
   function fillModels() {
-    const select = $("agentModel"), { preset, model, models } = api.config(), ids = models.map((m) => m.id).filter(Boolean);
-    const kept = select.value;
-    const options = [...new Set([...(preset === "router" ? ["auto:coding", "auto:smart", "auto"] : []), model, ...(preset === "multi" && ids.length ? ["auto"] : []), ...ids].filter(Boolean))];
-    select.replaceChildren(...options.map((id) => new Option(id, id)));
-    if (!options.length) select.add(new Option("Connect a provider first", ""));
-    select.value = options.includes(kept) ? kept : options[0] || "";
+    const select=$("agentModel"),{preset,model,models}=api.config(),kept=select.value;
+    const options=[...new Set([...(preset==="router"?["auto:coding","auto:smart","auto"]:[]),model,...(preset==="multi"&&models.length?["auto"]:[]),...models.map(item=>item.id)].filter(Boolean))];
+    select.replaceChildren();
+    options.filter(id=>id.startsWith("auto")||id.startsWith("chain:")).forEach(id=>select.add(new Option(id,id)));
+    const groups=new Map();
+    models.filter(item=>item.id&&options.includes(item.id)).forEach(item=>{
+      const group=item.owned_by||"Available models";
+      if(!groups.has(group)){const optionGroup=document.createElement("optgroup");optionGroup.label=group;groups.set(group,optionGroup);select.add(optionGroup);}
+      groups.get(group).append(new Option(item.name||item.id,item.id));
+    });
+    if(!options.length)select.add(new Option("Connect a provider first",""));
+    select.value=options.includes(kept)?kept:options[0]||"";
+    window.MonsterModelPicker?.refresh("agentModelPicker");
   }
 
   function log(row) {
@@ -502,6 +509,7 @@
   $("agentDiscard").addEventListener("click", () => { if (discardOk()) { ws.changes.clear(); messages.push({ role: "user", content: "I discarded all your changes." }); render(); } });
   window.addEventListener("free-monster:navigate", (event) => { if (event.detail?.page === "agent") { fillModels(); $("agentTask").focus(); } });
   window.addEventListener("free-monster:models", fillModels);
+  window.addEventListener("aimonster:language-change",()=>window.MonsterModelPicker?.refresh("agentModelPicker"));
   window.addEventListener("beforeunload", (event) => { if (busy() || ws?.changes.size) event.preventDefault(); });
   window.MonsterAgent.busy = () => busy() || Boolean(ws?.changes.size);
   window.MonsterAgent.readOnlyTools = READ_ONLY_TOOLS;

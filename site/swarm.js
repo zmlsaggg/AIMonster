@@ -343,17 +343,22 @@
       : selected ? "Choose a coordinator model from the suggestions, or enable a provider in Providers." : "Connect a model provider to begin.";
   }
   function fillModels() {
-    const input = $("swarmModel"), suggestions = $("swarmModelOptions"), config = api.config(), previous = input.value;
+    const input=$("swarmModel"),config=api.config(),previous=input.value;
     const available = config.preset === "multi" ? (config.activeModels || []) : (config.models || []);
-    const ids = available.map((item) => item.id).filter(Boolean);
-    const preferred = config.preset === "multi"
-      ? config.model === "auto" || ids.includes(config.model) ? config.model : ""
-      : config.model;
-    const options = [...new Set([preferred, ...(config.preset === "multi" ? ["auto"] : []), ...(config.preset === "router" ? ["auto:smart", "auto:coding", "auto"] : []), ...ids].filter(Boolean))];
-    validModels = new Set(options);
-    suggestions.replaceChildren(...options.map((id) => new Option(id, id)));
-    input.value = options.includes(previous) ? previous : options[0] || "";
-    updateModelInfo();
+    const ids=available.map(item=>item.id).filter(Boolean);
+    const preferred=config.preset==="multi"?(config.model==="auto"||ids.includes(config.model)?config.model:""):config.model;
+    const options=[...new Set([preferred,...(config.preset==="multi"?["auto"]:[]),...(config.preset==="router"?["auto:smart","auto:coding","auto"]:[]),...ids].filter(Boolean))];
+    validModels=new Set(options);
+    input.replaceChildren();
+    options.filter(id=>id.startsWith("auto")||id.startsWith("chain:")).forEach(id=>input.add(new Option(id,id)));
+    const groups=new Map();
+    available.filter(item=>item.id&&options.includes(item.id)).forEach(item=>{
+      const group=item.owned_by||"Available models";
+      if(!groups.has(group)){const optionGroup=document.createElement("optgroup");optionGroup.label=group;groups.set(group,optionGroup);input.add(optionGroup);}
+      groups.get(group).append(new Option(item.name||item.id,item.id));
+    });
+    input.value=options.includes(previous)?previous:options[0]||"";
+    updateModelInfo();window.MonsterModelPicker?.refresh("swarmModelPicker");
   }
   function applyLayouts() {
     const wide = window.matchMedia ? window.matchMedia("(min-width: 1400px)").matches : window.innerWidth >= 1400;
@@ -648,7 +653,8 @@
     $("swarmOpen").addEventListener("click", pickFolder);
     $("swarmUpload").addEventListener("change", (event) => { uploadFiles(event.target.files).catch((error) => api.toast(error.message)); event.target.value = ""; });
     $("swarmTask").addEventListener("input", resizeTask);
-    $("swarmModel").addEventListener("input", updateModelInfo);
+    $("swarmModel").addEventListener("change", updateModelInfo);
+    window.addEventListener("aimonster:language-change",()=>window.MonsterModelPicker?.refresh("swarmModelPicker"));
     ["swarmAgentLayout", "swarmReviewLayout"].forEach((id) => $(id).addEventListener("change", applyLayouts));
     window.addEventListener("resize", applyLayouts);
     $("swarmTask").addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); if (!busy()) runSwarm(); } });

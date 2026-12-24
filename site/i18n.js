@@ -233,29 +233,55 @@
     const short = value.split("-")[0];
     return languages.some(([key]) => key === short) ? short : "en";
   };
+  Object.assign(en,{
+    "picker.chooseModel":"Choose a model","picker.search":"Search models…","picker.agentModel":"Agent model","picker.coordinatorModel":"Coordinator model",
+    "picker.automatic":"Automatic routing","picker.presets":"Your presets","picker.available":"Available models","picker.noMatches":"No matching models","picker.noModels":"No models available yet","picker.trySearch":"Try another model name or provider.",
+    "providers.customApi":"Connect a custom OpenAI-compatible API",
+    "activity.savedEmpty":"No requests recorded yet. Activity is saved on this device.",
+    "activity.requests":"requests","activity.mostUsed":"Most used model","activity.clearModelFilter":"Clear model filter","activity.shown":"{count} shown",
+    "activity.noMatches":"No requests match these filters.","activity.time":"Time","activity.model":"Model","activity.result":"Result","activity.duration":"Duration","activity.success":"Success","activity.failedLabel":"Failed",
+    "activity.clear":"Clear activity","activity.successful":"Successful","activity.failed":"Failed","activity.modelsUsed":"models used","activity.all":"All",
+    "activity.anyDuration":"Any duration","activity.under1":"Under 1 s","activity.1to5":"1–5 s","activity.5to15":"5–15 s","activity.over15":"Over 15 s","activity.recent":"Recent requests",
+    "providers.syncSummary":"One provider list · connect the local server to share keys with your computer.","providers.syncOn":"Browser and local-server keys are kept in sync; each provider appears once.","providers.syncOff":"Both key stores are visible here. Use Sync keys to copy only missing keys."
+
+  });
+  Object.assign(translations.ru,{
+    "picker.chooseModel":"Выберите модель","picker.search":"Поиск моделей…","picker.agentModel":"Модель агента","picker.coordinatorModel":"Модель координатора",
+    "picker.automatic":"Автоматическая маршрутизация","picker.presets":"Ваши пресеты","picker.available":"Доступные модели","picker.noMatches":"Модели не найдены","picker.noModels":"Пока нет доступных моделей","picker.trySearch":"Попробуйте другое название модели или провайдера.",
+    "providers.customApi":"Подключить собственный OpenAI-совместимый API",
+    "activity.savedEmpty":"Запросов пока нет. История активности сохраняется на этом устройстве.",
+    "activity.requests":"запросов","activity.mostUsed":"Частая модель","activity.clearModelFilter":"Сбросить фильтр модели","activity.shown":"Показано: {count}",
+    "activity.noMatches":"Нет запросов, подходящих под фильтры.","activity.time":"Время","activity.model":"Модель","activity.result":"Результат","activity.duration":"Длительность","activity.success":"Успешно","activity.failedLabel":"Ошибка",
+    "activity.clear":"Очистить активность","activity.successful":"Успешные","activity.failed":"С ошибкой","activity.modelsUsed":"использовано моделей","activity.all":"Все",
+    "activity.anyDuration":"Любая длительность","activity.under1":"Меньше 1 с","activity.1to5":"1–5 с","activity.5to15":"5–15 с","activity.over15":"Больше 15 с","activity.recent":"Последние запросы",
+    "providers.syncSummary":"Единый список провайдеров · подключите локальный сервер, чтобы синхронизировать ключи.","providers.syncOn":"Ключи браузера и локального сервера синхронизируются; каждый провайдер показан один раз.","providers.syncOff":"Здесь показаны оба хранилища ключей. Нажмите «Синхронизировать», чтобы скопировать только отсутствующие ключи."
+
+  });
+  Object.assign(translations.fr,{"picker.chooseModel":"Choisir un modèle","picker.search":"Rechercher des modèles…","picker.agentModel":"Modèle de l’agent","picker.coordinatorModel":"Modèle coordinateur","picker.automatic":"Routage automatique","picker.presets":"Vos préréglages","picker.available":"Modèles disponibles","picker.noMatches":"Aucun modèle correspondant","picker.noModels":"Aucun modèle disponible","picker.trySearch":"Essayez un autre nom de modèle ou fournisseur.","providers.customApi":"Connecter une API OpenAI personnalisée","activity.clear":"Effacer l’activité","activity.successful":"Réussies","activity.failed":"Échouées","activity.modelsUsed":"modèles utilisés","activity.all":"Toutes","activity.anyDuration":"Toutes durées","activity.under1":"Moins de 1 s","activity.1to5":"1–5 s","activity.5to15":"5–15 s","activity.over15":"Plus de 15 s","activity.recent":"Requêtes récentes","activity.result":"Résultat"});
+  Object.assign(translations.de,{"picker.chooseModel":"Modell auswählen","picker.search":"Modelle suchen…","picker.agentModel":"Agentenmodell","picker.coordinatorModel":"Koordinatormodell","picker.automatic":"Automatisches Routing","picker.presets":"Eigene Presets","picker.available":"Verfügbare Modelle","picker.noMatches":"Keine passenden Modelle","picker.noModels":"Noch keine Modelle verfügbar","picker.trySearch":"Anderen Modellnamen oder Anbieter versuchen.","providers.customApi":"Eigene OpenAI-kompatible API verbinden","activity.clear":"Aktivität löschen","activity.successful":"Erfolgreich","activity.failed":"Fehlgeschlagen","activity.modelsUsed":"verwendete Modelle","activity.all":"Alle","activity.anyDuration":"Beliebige Dauer","activity.under1":"Unter 1 s","activity.1to5":"1–5 s","activity.5to15":"5–15 s","activity.over15":"Über 15 s","activity.recent":"Letzte Anfragen","activity.result":"Ergebnis"});
   const t = (key, values = {}) => {
     let value = (translations[locale] && translations[locale][key]) || en[key] || key;
     for (const [name, replacement] of Object.entries(values || {})) value = value.replaceAll("{" + name + "}", String(replacement));
     return value;
   };
   function apply(root = document) {
-    root.querySelectorAll?.("[data-i18n]").forEach((node) => {
-      const isDark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-      const value = node.id === "themeLabel" ? t(isDark ? "menu.themeLight" : "menu.themeDark") : t(node.dataset.i18n);
-      if (node.dataset.i18nAttr) node.setAttribute(node.dataset.i18nAttr, value);
-      else node.textContent = value;
+    const targets=selector=>{
+      const nodes=root?.querySelectorAll?Array.from(root.querySelectorAll(selector)):[];
+      if(root?.matches?.(selector))nodes.unshift(root);
+      return nodes;
+    };
+    targets("[data-i18n]").forEach(node=>{
+      const isDark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+      const value=node.id==="themeLabel"?t(isDark?"menu.themeLight":"menu.themeDark"):t(node.dataset.i18n);
+      if(node.dataset.i18nAttr){if(node.getAttribute(node.dataset.i18nAttr)!==value)node.setAttribute(node.dataset.i18nAttr,value);}
+      else if(node.textContent!==value)node.textContent=value;
     });
-    root.querySelectorAll?.("[data-i18n-placeholder]").forEach((node) => {
-      node.placeholder = t(node.dataset.i18nPlaceholder);
-    });
+    targets("[data-i18n-placeholder]").forEach(node=>{const value=t(node.dataset.i18nPlaceholder);if(node.placeholder!==value)node.placeholder=value;});
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
-    const current = document.getElementById("languageCurrent");
-    if (current) current.textContent = byCode.get(locale) || "English";
-    document.querySelectorAll("[data-language]").forEach((button) => {
-      const active = button.dataset.language === locale;
-      button.classList.toggle("on", active);
-      button.setAttribute("aria-pressed", String(active));
+    const current=document.getElementById("languageCurrent");if(current)current.textContent=byCode.get(locale)||"English";
+    document.querySelectorAll("[data-language]").forEach(button=>{
+      const active=button.dataset.language===locale;button.classList.toggle("on",active);button.setAttribute("aria-pressed",String(active));
     });
   }
   function setLanguage(code) {
@@ -271,7 +297,24 @@
     try { locale = normalize(localStorage.getItem(STORAGE) || navigator.language); }
     catch { locale = normalize(navigator.language); }
     apply();
-    window.addEventListener("free-monster:navigate", () => apply());
+    window.addEventListener("free-monster:navigate",()=>apply());
+    window.addEventListener("storage",event=>{
+      if(event.key!==STORAGE||!event.newValue)return;
+      const next=normalize(event.newValue);if(next!==locale){locale=next;apply();window.dispatchEvent(new CustomEvent("aimonster:language-change",{detail:{language:locale,external:true}}));}
+    });
+    document.addEventListener("visibilitychange",()=>{
+      if(document.hidden)return;
+      let saved="";try{saved=localStorage.getItem(STORAGE)||"";}catch{}
+      const next=saved?normalize(saved):locale;
+      if(next!==locale){locale=next;apply();window.dispatchEvent(new CustomEvent("aimonster:language-change",{detail:{language:locale,external:true}}));}
+      else apply();
+    });
+    if(window.MutationObserver){
+      const observer=new MutationObserver(records=>{
+        for(const record of records)for(const added of record.addedNodes)if(added.nodeType===1)apply(added);
+      });
+      observer.observe(document.documentElement,{childList:true,subtree:true});
+    }
     const toggle = document.getElementById("languageButton");
     const menu = document.getElementById("languageMenu");
     toggle?.addEventListener("click", (event) => {

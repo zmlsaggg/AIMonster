@@ -728,3 +728,29 @@ html[dir=rtl] .language-menu button{direction:rtl;text-align:right}
   #page-swarm .swarm-stage:last-child{grid-column:span 2}
   #page-swarm .swarm-agent-grid,#page-swarm .swarm-review-list{grid-template-columns:1fr}
 }
+
+/* Searchable model menus shared by Chat, Agent and Swarm. */
+.model-picker-search{display:flex;align-items:center;gap:8px;margin:8px 10px;padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--muted)}
+.model-picker-search>.i{width:15px;height:15px;flex:none}
+.model-picker-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:12px}
+.model-picker-search input::placeholder{color:var(--muted)}
+.mini-model-picker{position:relative;min-width:0;flex:none}
+.mini-model-picker .model-picker-trigger{width:min(238px,28vw);min-width:150px}
+.swarm-model-control{min-width:180px}
+.swarm-model-control>.model-picker{width:100%}
+.swarm-model-control .model-picker-trigger{width:100%;min-width:170px}
+.swarm-model-control .model-picker-menu{right:auto;left:0}
+.provider-monogram.provider-icon{position:relative;overflow:hidden}
+.provider-icon-fallback{display:grid;place-items:center;width:100%;height:100%;font:500 17px/1 var(--serif);color:var(--text2)}
+.provider-icon img{position:absolute;inset:0;width:100%;height:100%;padding:6px;object-fit:contain;background:var(--panel2)}
+.custom-api-details{margin-top:12px}
+.custom-api-details>summary{cursor:pointer;color:var(--text2);font-size:13px;font-weight:600}
+.custom-api-fields{margin-top:14px;max-width:620px}
+.provider-local-status{margin:8px 0}
+.provider-local-status .card{padding:12px 14px}
+.provider-actions-row{align-items:center}
+@media(max-width:700px){
+  .mini-model-picker .model-picker-trigger{width:min(190px,42vw);min-width:130px}
+  .agentwrap .mini-model-picker{flex:none}
+  .swarm-model-control .model-picker-trigger{width:100%}
+}

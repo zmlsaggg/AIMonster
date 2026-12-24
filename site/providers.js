@@ -237,6 +237,22 @@
   const node = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; };
   const button = (text, className, onClick) => { const b = node("button", className, text); b.type = "button"; b.addEventListener("click", onClick); return b; };
   const tr = (key, fallback, values) => window.MonsterI18n?.t(key, values) || fallback;
+  function providerIcon(name, website) {
+    const wrap=node("span","provider-monogram provider-icon");
+    const fallback=node("span","provider-icon-fallback",String(name||"?").trim().charAt(0).toUpperCase()||"?");
+    fallback.setAttribute("aria-hidden","true");wrap.append(fallback);
+    try{
+      const origin=new URL(website).origin;
+      if(origin.startsWith("https://")){
+        const img=node("img");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
+        img.src="https://www.google.com/s2/favicons?domain_url="+encodeURIComponent(origin)+"&sz=64";
+        img.addEventListener("error",()=>img.remove(),{once:true});
+        img.addEventListener("load",()=>{fallback.hidden=true;},{once:true});
+        wrap.append(img);
+      }
+    }catch{}
+    return wrap;
+  }
 
   /**
    * box: element to fill. source: { items() -> [{ slug, name, meta, on, noKey, keys: [{ id, text, bad }], keyUrl, signIn }],
@@ -270,7 +286,7 @@
       const main = button("", "pmain", () => { if (expanded) open.delete(item.slug); else open.add(item.slug); draw(); });
       main.setAttribute("aria-expanded", String(expanded)); main.dataset.focus = "row:" + item.slug;
       const text = node("span", "ptext"); text.append(node("b", "", item.name), node("small", "", item.meta));
-      const mark = node("span", "provider-monogram", item.name.trim().charAt(0).toUpperCase()); mark.setAttribute("aria-hidden", "true");
+      const mark = providerIcon(item.name,item.website||item.keyUrl);
       main.append(mark, text);
       if (item.keys.some((k) => k.bad)) main.append(node("span", "chip bad", tr("providers.keyRejected", "Key rejected")));
       else if (item.noKey && !item.keys.length) main.append(node("span", "chip", tr("providers.noKey", "No key needed")));
@@ -328,5 +344,5 @@
     };
   }
 
-  window.MonsterProviders = { createProviders, createList, reconcile };
+  window.MonsterProviders = { createProviders, createList, reconcile, providerIcon };
 })();
