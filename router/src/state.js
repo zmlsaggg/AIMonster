@@ -272,9 +272,10 @@ export function recordFailure(p, m, k, kind, { message = '', retryAfterMs = null
     case 'quota': { // The free allowance belongs to the provider key, not to one model.
       // Trust an upstream reset header; daily limits reset at UTC midnight, while
       // recharge-required accounts are held until the bounded cooldown expires.
+      const rechargeRequired = /not been recharged|not recharged|recharge|top[ -]?up|prevent abuse.{0,100}free resources/i.test(String(message || ''));
       const until = t + (retryAfterMs != null
         ? Math.max(retryAfterMs, 30e3)
-        : Math.max(Math.min(msUntilUtcMidnight(), 12 * 3600e3), 30 * 60e3));
+        : rechargeRequired ? 24 * 3600e3 : Math.max(Math.min(msUntilUtcMidnight(), 12 * 3600e3), 30 * 60e3));
       tg.cooldown_until = until;
       kf.rl = {
         ...(kf.rl || {}),
