@@ -285,7 +285,7 @@
       <div class="ch"><h2>Model presets</h2><span class="chip ac">Local config</span></div>
       <div class="cb">
         <form id="customChainForm" class="custom-model-form">
-          <label class="field-stack"><span class="label">Preset name</span><input id="customChainName" type="text" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,47}" placeholder="my-coding-model" required></label>
+          <label class="field-stack"><span class="label">Preset name</span><input id="customChainName" type="text" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,47}" placeholder="my-coding-model" title="Client model ID: chain:my-coding-model" required></label>
           <label class="field-stack"><span class="label">Models · one per line</span><textarea id="customChainModels" rows="2" placeholder="groq-cloud/openai/gpt-oss-120b&#10;openrouter/qwen/qwen3-coder:free" required></textarea></label>
           <div class="custom-model-actions"><label class="switch custom-fallback"><input id="customChainFallback" type="checkbox" checked><span><b>Automatic fallback</b></span></label><button class="btn p" id="saveCustomChain" type="submit">Save preset</button></div>
         </form>
