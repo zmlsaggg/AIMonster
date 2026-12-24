@@ -1018,7 +1018,7 @@ test('new open free-model catalog entries exist in both Browser and local Router
     assert.ok(ovh.models.some(model => model.id === 'qwen3.6-27b'));
   }
   const kilo = local.providers.find(item => item.slug === 'kilo-code');
-  assert.equal(kilo.anonymous_key, '', 'Kilo free models support anonymous access');
+  assert.ok(kilo.key_help_url, 'Kilo free models use a user-supplied API key');
   assert.equal(kilo.openai_base_url, 'https://api.kilo.ai/api/gateway');
   assert.equal(kilo.models.length >= 5, true);
   const chutes = local.providers.find(item => item.slug === 'chutes-ai');
