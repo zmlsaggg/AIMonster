@@ -825,7 +825,10 @@ test('Swarm exposes ten workers, parallelism, selectable board layouts and optio
   assert.match(html, /id="swarmRounds"[\s\S]*?<option value="0">Off<\/option>[\s\S]*?<option value="5">5 cycles<\/option>/);
   assert.match(html, /id="swarmAgentLayout"/);
   assert.match(html, /id="swarmReviewLayout"/);
-  assert.match(html, /id="swarmModel" type="text" list="swarmModelOptions"/);
+  assert.match(html, /<select id="swarmModel" class="model-picker-native"/);
+  assert.match(html, /id="swarmModelSearch"/);
+  assert.match(html, /id="agentModelSearch"/);
+  assert.match(swarm, /window\.MonsterModelPicker\?\.refresh\("swarmModelPicker"\)/);
   assert.match(swarm, /Math\.max\(1, Math\.min\(10, Number\(\$\("swarmWorkers"\)\.value\)/);
   assert.match(swarm, /Math\.max\(0, Math\.min\(5, Number\(\$\("swarmRounds"\)\.value\)/);
   assert.match(swarm, /mapConcurrent\(plan\.tasks, parallelism/);
