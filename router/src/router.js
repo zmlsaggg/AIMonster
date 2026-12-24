@@ -682,6 +682,7 @@ export async function* runChat(cfg, req, ctx = {}) {
         if (kind === 'context' && ++contextFails <= 12) tries--;
         break;
       }
+      }
     } finally {
       releaseLoad();
     }
