@@ -147,6 +147,14 @@
       clear() { on = new Set(); keys = {}; remember = false; persist(); },
       models: () => active().flatMap((p) => chatModels(p).map((m) => ({ id: idOf(p, m), name: m.name || m.id, owned_by: p.name, explicit_only: Boolean(p.explicit_only) }))),
       candidateOrder(model = "auto") { return candidates(model).map((candidate) => candidate.p.slug + "/" + candidate.model); },
+      candidateDiagnostics(model = "auto") {
+        return candidates(model).map((candidate) => ({
+          route: candidate.p.slug + "/" + candidate.model,
+          providerRequests: usageByProvider.get(candidate.p.slug)?.requests || 0,
+          modelRequests: usageByModel.get(candidate.p.slug + "/" + candidate.model)?.requests || 0,
+          p50: usageByModel.get(candidate.p.slug + "/" + candidate.model)?.p50 ?? null
+        }));
+      },
       setUsageHistory(history) {
         const providers = new Map(), models = new Map();
         for (const item of Array.isArray(history) ? history : []) {
