@@ -4,6 +4,8 @@
   "use strict";
   const ABOUT = {
     chatgpt: "Use the models of your ChatGPT plan in chats and in the Agent.",
+    openrouter: "The free models of OpenRouter. No key to copy.",
+    huggingface: "Open models on your free monthly credit. No key to copy.",
     claude: "",
     github: "Read repositories and issues, commit files and open pull requests.",
     vercel: "See projects and deployments, publish a site.",
@@ -14,6 +16,30 @@
   const node = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; };
   const button = (text, className, onClick) => { const b = node("button", className, text); b.type = "button"; b.addEventListener("click", onClick); return b; };
   const link = (text, href, className) => { const a = node("a", className, text); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
+
+  /**
+   * Starts a sign-in and opens the page of the service at once. Call it straight from a click: only then may a tab be opened.
+   * Vercel, and GitHub with a code, need a moment first and show their link in the list instead.
+   */
+  async function open(request, id, body = {}) {
+    const tab = id === "vercel" || body.code ? null : window.open("", "_blank");
+    try {
+      const { connections } = await request("connections/start", "POST", { id, ...body }), url = connections.find((c) => c.id === id)?.url;
+      if (tab && url) { tab.opener = null; tab.location.replace(url); } else tab?.close();
+      return connections;
+    } catch (error) { tab?.close(); throw error; }
+  }
+  /** The same, and waits until the user is done there. */
+  async function signIn(request, id) {
+    let connections = await open(request, id);
+    for (;;) {
+      const c = connections.find((x) => x.id === id);
+      if (c.state === "on" && !c.url) return c;
+      if (c.state !== "pending") throw new Error(c.error || "The sign-in was not finished.");
+      await new Promise((r) => setTimeout(r, 1500));
+      ({ connections } = await request("connections"));
+    }
+  }
 
   /** box: element to fill. request(path, method, body) talks to the router's admin API. */
   function mount(box, { request, onError = () => {}, onChange = () => {}, toolsPage = "#connect" }) {
@@ -33,7 +59,7 @@
     }
     async function act(id, action, body = {}) {
       busy.add(id); draw();
-      try { const r = await request("connections/" + action, "POST", { id, ...body }); busy.delete(id); signature = ""; show(r.connections); return true; } catch (error) { busy.delete(id); onError(error); draw(); return false; }
+      try { const items = action === "start" ? await open(request, id, body) : (await request("connections/" + action, "POST", { id, ...body })).connections; busy.delete(id); signature = ""; show(items); return true; } catch (error) { busy.delete(id); onError(error); draw(); return false; }
     }
     function field(label, name, type = "text") {
       const wrap = node("label", "field-stack"), input = node("input"); input.type = type; input.name = name; input.autocomplete = "off"; input.spellcheck = false;
@@ -41,7 +67,7 @@
     }
     function detail(c) {
       const out = [];
-      if (c.id === "claude") { const p = node("p", "muted small", "Anthropic does not let other apps use a Claude subscription, so there is no sign-in here. You can still work the other way round: run Claude Code with the models of AI Monster. "); const a = node("a", "", "How to set it up"); a.href = toolsPage; p.append(a); return [p]; }
+      if (c.id === "claude") { const p = node("p", "muted small", "Anthropic has an official sign-in for other apps, but it only tells an app who you are: it gives no access to the models. Billing them to your account needs an app with its own server, and a Claude subscription may not be used by other apps at all. The other way round works: run Claude Code with the models of AI Monster. "); const a = node("a", "", "How to set it up"); a.href = toolsPage; p.append(a); return [p]; }
       if (c.error) out.push(node("div", "result bad", c.error));
       if (c.expired) out.push(node("p", "small warn-text", "The sign-in has expired. Sign in again."));
       if (c.warning && c.state === "on") out.push(node("p", "small warn-text", c.warning));
@@ -49,6 +75,7 @@
         const p = node("p", "muted small", c.plan ? "You're using your ChatGPT plan. Pick a model that starts with “chatgpt/”; “auto” never uses the plan. " : "Signed in, but the use of your plan was not allowed. ");
         p.append(c.plan ? link("Manage usage ↗", "https://chatgpt.com/settings/usage") : button("Allow", "btn s", () => act(c.id, "start"))); out.push(p);
       }
+      if (c.repositories && c.state === "on") { const p = node("p", "muted small"); p.append(link("Choose the repositories it may use ↗", c.repositories)); out.push(p); }
       if (c.state === "pending" || c.state === "on" && c.url) {
         const steps = node("div", "conn-steps");
         if (c.note) steps.append(node("p", "muted small", c.note));
@@ -58,6 +85,11 @@
           const form = node("form", "conn-form"); form.append(field("Code from the page", "code")); const ok = node("button", "btn", "Finish"); ok.type = "submit"; form.append(ok);
           form.addEventListener("submit", (e) => { e.preventDefault(); act(c.id, "finish", { code: form.elements.code.value }); }); steps.append(form);
         } else if (c.url) steps.append(node("p", "muted xs", "This page notices by itself when you are done."));
+        if (c.id === "github" && !c.code && !c.note) {
+          steps.append(node("p", "muted xs", c.registered ? "Does GitHub show an error page? Then its private app was deleted:" : "The first time, GitHub creates a private app in your account and asks which repositories it may use. After that it is one click."));
+          const row = node("div", "row"); if (c.registered) row.append(button("Create the app again", "btn s ghost", () => act(c.id, "start", { fresh: true })));
+          row.append(button("Use a code instead", "btn s ghost", () => act(c.id, "start", { code: true }))); steps.append(row);
+        }
         out.push(steps);
       }
       if (setup === c.id && c.app) {
@@ -136,5 +168,5 @@
     throw new Error("Stopped after " + MAX_STEPS + " steps. Ask for a smaller part of the task.");
   }
 
-  window.MonsterConnections = { mount, tools, forget, forModel, runTool, converse, enabled, setEnabled };
+  window.MonsterConnections = { mount, signIn, tools, forget, forModel, runTool, converse, enabled, setEnabled };
 })();

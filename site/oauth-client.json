@@ -1,0 +1,11 @@
+{
+  "client_id": "https://zmlsaggg.github.io/AIMonster/oauth-client.json",
+  "client_name": "AI Monster",
+  "client_uri": "https://zmlsaggg.github.io/AIMonster/",
+  "logo_uri": "https://zmlsaggg.github.io/AIMonster/assets/icon.png",
+  "redirect_uris": ["http://127.0.0.1/auth/callback", "http://localhost/auth/callback"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "scope": "openid profile inference-api",
+  "token_endpoint_auth_method": "none"
+}

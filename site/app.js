@@ -2,6 +2,7 @@
   "use strict";
   const ROUTER_BASE = "http://127.0.0.1:4000/v1";
   const STORAGE = "free-monster-web-v2";
+  const SIGN_IN_STORAGE="free-monster-sign-in";
   const KEY_STORAGE = "free-monster-api-keys-v2";
   const OLD_STORAGE = "free-monster-web-v1", OLD_KEY_STORAGE = "free-monster-api-key-v1";
   const LEGACY_CHAT_STORAGE = "free-monster-chat-v1";
@@ -756,7 +757,7 @@
   const browserSource={
     testsWithoutKey:true,
     items:()=>providers.all.map(p=>({slug:p.slug,name:p.name,meta:describe(providers.modelCount(p),p.rate_limit),on:providers.ready(p),noKey:providers.noKey(p),
-      keys:providers.keyOf(p.slug)?[{id:"key",text:maskKey(providers.keyOf(p.slug))}]:[],keyUrl:p.key_help_url||p.website})),
+      keys:providers.keyOf(p.slug)?[{id:"key",text:maskKey(providers.keyOf(p.slug))}]:[],keyUrl:p.key_help_url||p.website,signIn:p.slug==="openrouter"?openRouterSignIn:null})),
     toggle(slug,on){providers.toggle(slug,on);afterProviderChange();},
     async addKey(slug,key){
       providers.setKey(slug,key);const result=await providers.test(slug);
@@ -767,6 +768,29 @@
     removeKey(slug){providers.setKey(slug,"");afterProviderChange();},
     test:(slug)=>providers.test(slug)
   };
+  const ROUTER_SIGN_IN={openrouter:"openrouter","huggingface-router":"huggingface"};
+  // OpenRouter gives this page a key of its own (PKCE, no registration): the user leaves for its page and comes back here with a one-time code.
+  const base64url=(bytes)=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  async function openRouterSignIn(){
+    const random=()=>base64url(crypto.getRandomValues(new Uint8Array(32))),verifier=random(),token=random();
+    const challenge=base64url(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier))));
+    sessionStorage.setItem(SIGN_IN_STORAGE,JSON.stringify({verifier,state:token}));
+    location.assign("https://openrouter.ai/auth?"+new URLSearchParams({callback_url:location.origin+location.pathname,code_challenge:challenge,code_challenge_method:"S256",state:token,key_label:"AI Monster"}));
+    return {text:"Opening OpenRouter…"};
+  }
+  async function finishOpenRouterSignIn(){
+    const query=new URLSearchParams(location.search),code=query.get("code");
+    let saved=null;try{saved=JSON.parse(sessionStorage.getItem(SIGN_IN_STORAGE));sessionStorage.removeItem(SIGN_IN_STORAGE);}catch{}
+    if(!code)return;
+    history.replaceState(null,"",location.pathname+"#providers");navigate("providers");
+    if(!saved||query.get("state")!==saved.state){toast("This sign-in was not started here. Try again.");return;}
+    try{
+      const response=await fetch("https://openrouter.ai/api/v1/auth/keys",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,code_verifier:saved.verifier,code_challenge_method:"S256"})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.key)throw new Error(data.error?.message||"HTTP "+response.status);
+      await catalogReady;providers.setKey("openrouter",data.key);afterProviderChange();showProviders();toast("OpenRouter is connected");
+    }catch(error){toast("OpenRouter sign-in failed: "+error.message);}
+  }
   const routerProvider=(slug)=>state.routerProviders.find(p=>p.slug===slug);
   // The router's own model list depends on what is on.
   let routerModelsTimer;const refreshRouterModels=()=>{clearTimeout(routerModelsTimer);routerModelsTimer=setTimeout(async()=>{
@@ -774,7 +798,8 @@
   },600);};
   const routerSource={
     items:()=>(state.routerProviders||[]).map(p=>({slug:p.slug,name:p.name,meta:describe(p.chat_models,p.needs?.length&&!p.has_account_id?"needs an account ID: add it in the router dashboard":p.rate_limit),
-      on:p.enabled&&(p.keys.length>0||p.guest&&p.guest_enabled),noKey:p.guest,keys:p.keys.map(k=>({id:k.id,text:k.masked,bad:k.invalid})),keyUrl:p.help_url||p.website})),
+      on:p.enabled&&(p.keys.length>0||p.guest&&p.guest_enabled),noKey:p.guest,keys:p.keys.map(k=>({id:k.id,text:k.masked,bad:k.invalid})),keyUrl:p.help_url||p.website,
+      signIn:ROUTER_SIGN_IN[p.slug]?async()=>{await window.MonsterConnections.signIn(routerAdmin,ROUTER_SIGN_IN[p.slug]);await loadRouterProviders();refreshRouterModels();return {ok:true,text:"Signed in"};}:null})),
     async toggle(slug,on){
       const p=routerProvider(slug);
       await routerAdmin("providers/toggle","POST",{provider:slug,enabled:on});p.enabled=on;
@@ -964,6 +989,6 @@
   };
   initAppearance();bind();loadSettings();populateModelSelect();
   catalogReady=loadProviderDirectory();
-  syncPageFromUrl();
+  syncPageFromUrl();finishOpenRouterSignIn();
   if(source()!=="multi"&&state.keys[source()])connect(source(),true);
 })();

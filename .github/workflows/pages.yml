@@ -39,6 +39,7 @@ jobs:
           test -s site/manifest.webmanifest
           test -s site/navigation-runtime.js
           test -s site/data/providers.json
+          test -s site/oauth-client.json
           node --input-type=module -e "import fs from 'node:fs'; const d=JSON.parse(fs.readFileSync('site/data/providers.json','utf8')); if (!Array.isArray(d.providers) || d.providers.length !== d.provider_count) process.exit(1); const n=d.providers.reduce((sum,p)=>sum+(p.models || []).length,0); if (n !== d.model_count) process.exit(1); console.log('Provider directory: '+d.provider_count+' providers / '+d.model_count+' models');"
       - name: Give this version its own build id
         # Open pages compare it with version.json and offer a reload, so every deployment must have a new one.

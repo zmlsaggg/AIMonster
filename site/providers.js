@@ -106,7 +106,8 @@
   const button = (text, className, onClick) => { const b = node("button", className, text); b.type = "button"; b.addEventListener("click", onClick); return b; };
 
   /**
-   * box: element to fill. source: { items() -> [{ slug, name, meta, on, noKey, keys: [{ id, text, bad }], keyUrl }],
+   * box: element to fill. source: { items() -> [{ slug, name, meta, on, noKey, keys: [{ id, text, bad }], keyUrl, signIn }],
+   * signIn: optional, opens the sign-in of the provider -> { ok, text },
    * toggle(slug, on), addKey(slug, key) -> { ok, text }, removeKey(slug, id), test(slug) -> { ok, text } }.
    */
   function createList(box, source, { onError }) {
@@ -153,6 +154,9 @@
         if (k.bad) line.append(node("span", "small muted", k.bad));
         line.append(button("Remove", "btn s ghost d", () => guard(() => { results.delete(item.slug); return source.removeKey(item.slug, k.id); }))); body.append(line);
       });
+      if (item.signIn && needsKey(item)) {
+        const line = node("div", "row"); line.append(button("Sign in with " + item.name.replace(/ Inference.*/, ""), "btn p", () => guard(async () => { results.delete(item.slug); results.set(item.slug, { text: "Waiting for the sign-in…" }); const wait = item.signIn(); draw(); try { results.set(item.slug, await wait); } catch (error) { results.delete(item.slug); throw error; } })), node("span", "muted small", "or paste a key:")); body.append(line);
+      }
       const form = node("form", "secret-field"), input = node("input"); input.type = "password"; input.autocomplete = "off"; input.spellcheck = false; input.dataset.key = item.slug;
       input.placeholder = item.keys.length ? "Paste another key" : item.noKey ? "Optional: your own key" : "Paste your " + item.name + " key"; input.setAttribute("aria-label", item.name + " API key");
       const add = node("button", "btn", needsKey(item) ? "Add and turn on" : "Add key"); add.type = "submit";

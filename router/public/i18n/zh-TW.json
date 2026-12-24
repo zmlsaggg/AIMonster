@@ -390,5 +390,7 @@
   "Installing…": "正在安裝…",
   "<b>No telemetry, no analytics.</b> The only other downloads are the public list of free models and new versions from GitHub; nothing about you is sent.": "<b>無遙測，無統計。</b>其他下載僅有公開的免費模型清單和來自 GitHub 的新版本；不會傳送任何關於您的資訊。",
   "Update automatically": "自動更新",
-  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "從 GitHub 安裝新版本，下次啟動 AI Monster 時生效。"
+  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "從 GitHub 安裝新版本，下次啟動 AI Monster 時生效。",
+  "Sign in with your account": "使用你的帳號登入",
+  "No key to copy. Or paste one:": "無需複製金鑰。也可以貼上一個："
 }

@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'aimonster-conn-'));
 process.env.AIMONSTER_HOME = HOME;
 delete process.env.FREE_LLM_HOME;
-const { loadConfig } = await import('../src/config.js');
+const { loadConfig, providerKeys } = await import('../src/config.js');
 const C = await import('../src/connections.js');
 const cfg = loadConfig();
 C.initConnections(cfg, 4123);
@@ -149,7 +149,7 @@ sleep 0.4; echo gho_secret > "$GH_CONFIG_DIR/t"
     if (u.includes('/contents/')) return new Response('hello');
     throw new Error(`unexpected ${u}`);
   };
-  await C.connectionAction('start', { id: 'github' });
+  await C.connectionAction('start', { id: 'github', code: true });
   await waitFor(() => view('github').code === 'AB12-CD34');
   assert.equal(view('github').url, 'https://github.com/login/device');
   await waitFor(() => view('github').state === 'on');
@@ -166,9 +166,110 @@ sleep 0.4; echo gho_secret > "$GH_CONFIG_DIR/t"
 
 test('a downloaded app with a wrong checksum is refused', async () => {
   handler = () => new Response('not the real one');
-  await C.connectionAction('start', { id: 'github' });
+  await C.connectionAction('start', { id: 'github', code: true });
   await waitFor(() => view('github').error);
   assert.match(view('github').error, /checksum|no sign-in app/);
+});
+
+test('OpenRouter: the sign-in gives a provider key, kept with the others and removed on disconnect', async () => {
+  await C.connectionAction('start', { id: 'openrouter' });
+  const url = new URL(view('openrouter').url), q = url.searchParams;
+  assert.equal(url.origin + url.pathname, 'https://openrouter.ai/auth');
+  assert.equal(q.get('callback_url'), 'http://localhost:4123/auth/callback');
+  assert.equal(q.get('client_id'), null);
+  handler = (u, init) => {
+    assert.equal(u, 'https://openrouter.ai/api/v1/auth/keys');
+    const body = JSON.parse(init.body);
+    assert.equal(crypto.createHash('sha256').update(body.code_verifier).digest('base64url'), q.get('code_challenge'));
+    return json({ key: 'sk-or-1' });
+  };
+  assert.equal((await C.oauthCallback(new URLSearchParams({ state: q.get('state'), code: 'c' }))).ok, true);
+  assert.equal(view('openrouter').state, 'on');
+  assert.deepEqual(providerKeys(cfg, 'openrouter').map((k) => k.value), ['sk-or-1']);
+  assert.doesNotMatch(fs.readFileSync(path.join(HOME, 'config.json'), 'utf8'), /sk-or-1/);
+  await C.connectionAction('disconnect', { id: 'openrouter' });
+  assert.equal(providerKeys(cfg, 'openrouter').length, 0);
+  assert.equal(view('openrouter').state, 'off');
+});
+
+test('Hugging Face: public client, access renewed before a request, a dead sign-in takes its key along', async () => {
+  const doc = JSON.parse(fs.readFileSync('site/oauth-client.json', 'utf8'));
+  await C.connectionAction('start', { id: 'huggingface' });
+  const q = new URL(view('huggingface').url).searchParams;
+  assert.equal(q.get('client_id'), doc.client_id);
+  assert.ok(doc.redirect_uris.includes(q.get('redirect_uri').replace(':4123', '')));
+  assert.equal(q.get('scope'), doc.scope);
+  let dead = false;
+  handler = (u, init) => {
+    if (u.endsWith('/oauth/userinfo')) return json({ preferred_username: 'hugger' });
+    assert.ok(u.endsWith('/oauth/token'), u);
+    const form = new URLSearchParams(init.body);
+    if (form.get('grant_type') === 'authorization_code') return json({ access_token: 'hf-1', refresh_token: 'hr-1', expires_in: 61 });
+    return dead ? json({ error: 'invalid_grant' }, 400) : json({ access_token: 'hf-2', refresh_token: 'hr-2', expires_in: 1 });
+  };
+  assert.equal((await C.oauthCallback(new URLSearchParams({ state: q.get('state'), code: 'c' }))).ok, true);
+  assert.equal(view('huggingface').account, 'hugger');
+  const key = providerKeys(cfg, 'huggingface-router')[0];
+  assert.equal(key.value, 'hf-1');
+  assert.ok(C.isShortLived(key.id));
+  await new Promise((r) => setTimeout(r, 1100));
+  const target = { provider: { slug: 'huggingface-router' }, key };
+  await C.renewKey(target);
+  assert.equal(target.key.value, 'hf-2');
+  assert.equal(providerKeys(cfg, 'huggingface-router')[0].value, 'hf-2');
+  dead = true;
+  await assert.rejects(C.renewKey(target), (e) => e.kind === 'auth');
+  assert.equal(view('huggingface').expired, true);
+  assert.equal(providerKeys(cfg, 'huggingface-router').length, 0);
+});
+
+test('GitHub: a private app of the user, then a sign-in without a code; later one click', async () => {
+  await C.connectionAction('start', { id: 'github' });
+  const state = new URL(view('github').url).searchParams.get('state');
+  assert.equal(view('github').url, `http://127.0.0.1:4123/auth/github?state=${state}`);
+  assert.equal(C.githubForm('wrong'), null);
+  const f = C.githubForm(state), manifest = JSON.parse(f.manifest);
+  assert.equal(f.action, `https://github.com/settings/apps/new?state=${state}`);
+  assert.equal(manifest.public, false);
+  assert.deepEqual(manifest.callback_urls, ['http://127.0.0.1:4123/auth/callback']);
+  assert.ok(manifest.name.length <= 34);
+  let installed = 0;
+  handler = (u, init) => {
+    if (u.endsWith('/app-manifests/made/conversions')) return json({ client_id: 'Iv1', client_secret: 'shh', slug: 'ai-monster-x', pem: 'PEM' });
+    if (u.endsWith('/login/oauth/access_token')) {
+      const form = new URLSearchParams(init.body);
+      assert.equal(form.get('client_secret'), 'shh');
+      return form.get('code') === 'old' ? json({ error: 'bad_verification_code', error_description: 'The code is incorrect' }) : json({ access_token: 'ghu_1', refresh_token: 'ghr_1', expires_in: 28800 });
+    }
+    if (u.endsWith('/user')) return json({ login: 'octo' });
+    if (u.includes('/user/installations')) return json({ total_count: installed });
+    throw new Error(`unexpected ${u}`);
+  };
+  const back = (values) => C.oauthCallback(new URLSearchParams(values));
+  const go = new URL((await back({ state, code: 'made' })).redirect);
+  assert.equal(go.origin + go.pathname, 'https://github.com/login/oauth/authorize');
+  assert.equal(go.searchParams.get('client_id'), 'Iv1');
+  assert.equal((await back({ state, code: 'made' })).ok, false, 'a state works once');
+  assert.deepEqual(await back({ state: go.searchParams.get('state'), code: 'c' }), { redirect: 'https://github.com/apps/ai-monster-x/installations/new' });
+  assert.equal(view('github').account, 'octo');
+  assert.equal((await back({ setup_action: 'install', installation_id: '1' })).ok, true);
+  assert.doesNotMatch(JSON.stringify(C.connectionsView()), /shh|ghu_1/);
+  assert.doesNotMatch(fs.readFileSync(path.join(HOME, 'connections.json'), 'utf8'), /shh|ghu_1/);
+
+  await C.connectionAction('disconnect', { id: 'github' });
+  installed = 1;
+  await C.connectionAction('start', { id: 'github' });
+  const again = new URL(view('github').url);
+  assert.equal(again.pathname, '/login/oauth/authorize', 'the app is reused');
+  assert.match((await back({ state: again.searchParams.get('state'), code: 'old' })).text, /incorrect/);
+  await C.connectionAction('start', { id: 'github' });
+  assert.equal((await back({ state: new URL(view('github').url).searchParams.get('state'), code: 'c' })).ok, true);
+  await C.connectionAction('disconnect', { id: 'github' });
+  C.initConnections(cfg, 4999);
+  await C.connectionAction('start', { id: 'github' });
+  assert.match(view('github').url, /4999\/auth\/github/, 'another port needs another app');
+  await C.connectionAction('disconnect', { id: 'github' });
+  C.initConnections(cfg, 4123);
 });
 
 test('names from before 1.9.0 keep working: folder, settings and command file', () => {

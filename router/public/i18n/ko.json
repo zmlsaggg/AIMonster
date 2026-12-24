@@ -390,5 +390,7 @@
   "Installing…": "설치 중…",
   "<b>No telemetry, no analytics.</b> The only other downloads are the public list of free models and new versions from GitHub; nothing about you is sent.": "<b>원격 측정도 분석도 없습니다.</b> 그 외에 내려받는 것은 공개된 무료 모델 목록과 GitHub의 새 버전뿐이며, 사용자에 관한 정보는 전송되지 않습니다.",
   "Update automatically": "자동 업데이트",
-  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "GitHub에서 새 버전을 설치합니다. 다음에 AI Monster를 시작할 때 적용됩니다."
+  "Installs new versions from GitHub. They are used the next time AI Monster starts.": "GitHub에서 새 버전을 설치합니다. 다음에 AI Monster를 시작할 때 적용됩니다.",
+  "Sign in with your account": "계정으로 로그인",
+  "No key to copy. Or paste one:": "키를 복사할 필요가 없습니다. 또는 키를 붙여넣으세요:"
 }

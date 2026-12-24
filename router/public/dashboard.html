@@ -417,12 +417,18 @@ pages.providers = async () => {
   });
   $('#pf').oninput = (e) => { provFilter = e.target.value.toLowerCase(); clearTimeout(window._pf); window._pf = setTimeout(() => pages.providers().then(() => { const i = $('#pf'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }), 250); };
   if ($('#more')) $('#more').onclick = () => { showAll = true; pages.providers(); };
+  document.querySelectorAll('[data-signin]').forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    try { await MonsterConnections.signIn(connRequest, SIGN_IN[b.dataset.signin]); toast(t('Connected')); } catch (e) { toast(e.message); }
+    if (location.hash.startsWith('#providers')) pages.providers(); else b.disabled = false;
+  });
   document.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => addKey(b.dataset.add));
   document.querySelectorAll('input[id^="key-"]').forEach((inp) => inp.onkeydown = (e) => { if (e.key === 'Enter') addKey(inp.id.slice(4)); });
   document.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => { if (!confirm(t('Remove this key?'))) return; await api('/admin/api/keys', { method: 'DELETE', body: { provider: b.dataset.p, id: b.dataset.del } }); toast(t('Key removed')); pages.providers(); });
   document.querySelectorAll('[data-test]').forEach((b) => b.onclick = async () => { b.disabled = true; b.innerHTML = I('refresh') + t('Testing…'); const r = await api('/admin/api/keys/test', { method: 'POST', body: { provider: b.dataset.test } }); toast(r.results.every((x) => x.ok) ? t('The key works') : t('Problem: {e}', { e: r.results.find((x) => !x.ok)?.error || '' })); pages.providers(); });
   document.querySelectorAll('[data-guest]').forEach((b) => b.onclick = async () => { await api('/admin/api/providers/toggle', { method: 'POST', body: { provider: b.dataset.guest, guest: b.dataset.on !== '1' } }); pages.providers(); });
 };
+const SIGN_IN = { openrouter: 'openrouter', 'huggingface-router': 'huggingface' };
 function provRow(p) {
   const [cls, label0] = SIGNUP[p.signup] || ['', p.signup || ''];
   const label = t(label0);
@@ -439,6 +445,7 @@ function provRow(p) {
     <h3>${esc(p.name)} <span class="chip ${cls}">${esc(label)}</span>${p.category === 'trial_credit' ? `<span class="chip">${t('trial credit')}</span>` : ''}${p.guest ? `<span class="chip ac">${t('works without a key')}</span>` : ''}</h3>
     <p class="meta">${p.keys.length ? (p.chat_models === 1 ? t('1 free model') : t('{n} free models', { n: p.chat_models })) : `<b>${unlocks}</b>`}${p.rate_limit ? ' · ' + esc(String(p.rate_limit).slice(0, 110)) : ''}</p>
     ${keys}${res}
+    ${SIGN_IN[p.slug] && !p.keys.length ? `<div class="keyrow"><button class="btn p" data-signin="${esc(p.slug)}">${I('plug')}${t('Sign in with your account')}</button><span class="muted small">${t('No key to copy. Or paste one:')}</span></div>` : ''}
     ${p.keys.length ? `${accRow}<div class="keyrow"><input type="password" id="key-${esc(p.slug)}" placeholder="${t('Add another {name} API key', { name: esc(p.name) })}" autocomplete="off"><button class="btn" data-add="${esc(p.slug)}">${I('plus')}${t('Add')}</button></div>`
       : `${accRow}<ol class="steps">
       <li><span class="n">1</span><a class="btn s" href="${esc(p.help_url)}" target="_blank" rel="noopener">${t('Get the key')} ${I('ext')}</a></li>
