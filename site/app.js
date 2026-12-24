@@ -1145,7 +1145,7 @@
         const current=merged.get(local.slug);
         if(!current){merged.set(local.slug,{...local,local:true,keys:[...local.keys]});continue;}
         current.local=true;current.on=Boolean(current.on||local.on);current.noKey=Boolean(current.noKey||local.noKey);
-        current.keys.push(...local.keys);current.website=current.website||local.website;current.keyUrl=current.keyUrl||local.keyUrl;
+        current.keys=window.MonsterProviders.mergeProviderKeys(current.keys,local.keys);current.website=current.website||local.website;current.keyUrl=current.keyUrl||local.keyUrl;
         current.signIn=local.signIn||current.signIn;
         if(!current.meta)current.meta=local.meta;
       }

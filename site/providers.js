@@ -233,6 +233,34 @@
     return plan;
   }
 
+  /** Collapse the same masked key when it exists in both browser and Router stores. */
+  function mergeProviderKeys(browser = [], local = []) {
+    const merged = [];
+    const byMask = new Map();
+    const add = (key, source) => {
+      const original = String(key?.text || "");
+      const separator = original.indexOf("·");
+      const sourceLabel = separator >= 0 ? original.slice(0, separator).trim().toLowerCase() : "";
+      const mask = ["browser", "local", "browser + local"].includes(sourceLabel)
+        ? original.slice(separator + 1).trim()
+        : original.trim();
+      const identity = mask || String(key?.id || "");
+      const current = byMask.get(identity);
+      if (current) {
+        current.text = "Browser + Local · " + (mask || identity);
+        current.sources = ["browser", "local"];
+      } else {
+        const copy = { ...key };
+        if (source) copy.sources = [source];
+        merged.push(copy);
+        byMask.set(identity, copy);
+      }
+    };
+    for (const key of browser) add(key, "browser");
+    for (const key of local) add(key, "local");
+    return merged;
+  }
+
   // ---------- the list ----------
   const node = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; };
   const button = (text, className, onClick) => { const b = node("button", className, text); b.type = "button"; b.addEventListener("click", onClick); return b; };
@@ -344,5 +372,5 @@
     };
   }
 
-  window.MonsterProviders = { createProviders, createList, reconcile, providerIcon };
+  window.MonsterProviders = { createProviders, createList, reconcile, mergeProviderKeys, providerIcon };
 })();
