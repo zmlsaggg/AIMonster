@@ -220,7 +220,7 @@
     const needsKey = (i) => !i.noKey && !i.keys.length;
     const search = node("input"); search.type = "search"; search.placeholder = tr("providers.search", "Search providers"); search.setAttribute("aria-label", tr("providers.search", "Search providers"));
     const wrap = node("label", "search grow"); wrap.append(search);
-    const seg = node("div", "seg"), bar = node("div", "plist-bar"), foot = node("div", "plist-foot"), rows = node("div", "plist"), count = node("span", "muted small grow");
+    const seg = node("div", "seg"), bar = node("div", "plist-bar"), rows = node("div", "plist"), count = node("span", "muted small grow");
     [["all", "providers.filterAll", "All"], ["on", "providers.filterOn", "On"], ["free", "providers.noKey", "No key needed"]].forEach(([id, key, fallback]) => {
       const b = button(fallback, "", () => { filter = id; draw(); }); b.dataset.filter = id; b.dataset.labelKey = key; b.dataset.labelFallback = fallback; seg.append(b);
     });
@@ -228,7 +228,7 @@
     const many = async (items, value) => { for (const i of items) await source.toggle(i.slug, value); };
     const allFree = button(tr("providers.turnOnAll", "Turn on all without a key"), "btn s", () => guard(() => many(source.items().filter((i) => i.noKey && !i.on), true)));
     const allOff = button(tr("providers.turnOffAll", "Turn off all"), "btn s", () => guard(() => many(source.items().filter((i) => i.on), false)));
-    bar.append(wrap, seg); foot.append(count, allFree, allOff); box.replaceChildren(bar, foot, rows);
+    bar.append(seg, count, allFree, allOff, wrap); box.replaceChildren(bar, rows);
     search.addEventListener("input", () => { query = search.value.trim().toLowerCase(); draw(); });
 
     async function saveKey(item, input) {
