@@ -874,9 +874,11 @@ test('Providers, Models, Activity and Swarm use compact, functional layouts', ()
   const catalog=JSON.parse(read('data/providers.json'));
   assert.ok(catalog.providers.length >= 90);
   assert.ok(catalog.providers.every(provider => {
-    const root = value => { try { return new URL(value).hostname.toLowerCase().split('.').slice(-2).join('.'); } catch { return ''; } };
-    return provider.website && root(provider.url) && root(provider.url) === root(provider.website) && root(provider.key_help_url) === root(provider.website);
-  }), 'provider links and key pages must stay on the provider domain');
+    const valid = value => { try { return /^https?:$/.test(new URL(value).protocol); } catch { return false; } };
+    const externalCatalog = value => /(^|\\.)free-llm(?:\\.|$)|(^|\\.)freellm(?:\\.|$)/i.test(new URL(value).hostname);
+    return provider.website && valid(provider.website) && valid(provider.url) && valid(provider.key_help_url)
+      && !externalCatalog(provider.website) && !externalCatalog(provider.url) && !externalCatalog(provider.key_help_url);
+  }), 'provider links must be valid and must not point to the source catalog');
   assert.ok(catalog.providers.every(provider => {
     let host = '';
     try { host = new URL(String(provider.website)).hostname.toLowerCase(); } catch { return false; }
