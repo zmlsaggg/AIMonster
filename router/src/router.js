@@ -579,6 +579,7 @@ export async function* runChat(cfg, req, ctx = {}) {
   const maxAttempts = plan.chain ? Math.min(16, Math.max(cfg.max_attempts || 8, ordered.filter((t) => plan.chainModels.some((e) => chainEntryMatches(e, t))).length)) : cfg.max_attempts || 8;
   const providerCap = plan.chain ? 6 : 3;
   const deadProviders = new Set();
+  const deadKeys = new Set();
   const perProvider = {};
   const badProviders = new Set();
   const attempted = new Set();
@@ -589,7 +590,8 @@ export async function* runChat(cfg, req, ctx = {}) {
   for (const t of ordered) {
     if (tries >= maxAttempts) break;
     const slug = t.provider.slug;
-    if (deadProviders.has(slug)) continue;
+    const targetKey = `${slug}|${t.key.id}`;
+    if (deadProviders.has(slug) || deadKeys.has(targetKey)) continue;
     if ((perProvider[slug] || 0) >= providerCap) continue;
     perProvider[slug] = (perProvider[slug] || 0) + 1;
     tries++;
@@ -703,6 +705,7 @@ export async function* runChat(cfg, req, ctx = {}) {
         }
         if (kind === 'bad_request' && /stream/i.test(e.message) && streamUp) { st.modelFacts(slug, t.model.id).no_stream = true; streamUp = false; continue; }
         st.recordFailure(slug, t.model.id, t.key.id, kind, { message: e.message, retryAfterMs: e.retryAfterMs, maxTokens: e.maxTokens, ctx: e.ctx, promptCap: kind === 'context' ? learnedPromptCap(e, maxTok, req) : null });
+        if (kind === 'quota' || kind === 'credits' || kind === 'auth') deadKeys.add(targetKey);
         // A provider that is down is skipped for the rest of this request — but in a chain the
         // user listed each model on purpose, so one model's server error does not skip its siblings.
         if (kind === 'network' || kind === 'timeout' || (kind === 'server' && e.status !== 503 && !plan.chain)) deadProviders.add(slug);
