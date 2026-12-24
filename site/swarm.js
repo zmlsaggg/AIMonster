@@ -284,21 +284,42 @@
     const badge = $("swarmStatus"); badge.textContent = label || (status === "done" ? "Ready" : status === "error" ? "Needs attention" : status === "active" ? "Working…" : "Ready");
     badge.className = "chip " + (status === "error" ? "bad" : status === "done" ? "ok" : status === "active" ? "warn" : "");
   }
+  function agentGlyph(title) {
+    const value = String(title || "").toLowerCase();
+    if (/architect|plan/.test(value)) return "🧭";
+    if (/integrat|merge/.test(value)) return "🔀";
+    if (/security|audit/.test(value)) return "🛡️";
+    if (/quality|test|review/.test(value)) return "✓";
+    if (/performance/.test(value)) return "⚡";
+    if (/document/.test(value)) return "✎";
+    if (/accessib/.test(value)) return "◉";
+    if (/data|storage/.test(value)) return "▤";
+    if (/release|deploy/.test(value)) return "📦";
+    if (/compatib|api/.test(value)) return "⌘";
+    return "⚙";
+  }
   function setAgentStatus(id, status, detail) {
     const card = cards.get(id); if (!card) return;
     card._badge.textContent = status;
     card._badge.className = "chip swarm-agent-state " + (status === "Working" ? "warn" : status === "Failed" ? "bad" : status === "Done" ? "ok" : "");
     if (detail) card._detail.textContent = detail;
+    if (card._progress) card._progress.style.width = status === "Done" ? "100%" : status === "Failed" ? "100%" : status === "Working" ? "58%" : "8%";
+    if (card._progressTrack) card._progressTrack.classList.toggle("is-failed", status === "Failed");
   }
   function agentCard(id, title, model, status, detail = "") {
     let card = cards.get(id);
     if (!card) {
       card = node("article", "swarm-agent-card");
-      const head = node("div", "swarm-agent-head"), copy = node("div", "swarm-agent-copy");
-      copy.append(node("b", "swarm-agent-name", title), node("small", "swarm-agent-model", model));
-      const badge = node("span", "chip swarm-agent-state", status); head.append(copy, badge);
+      const head = node("div", "swarm-agent-head"), avatar = node("span", "swarm-agent-avatar", agentGlyph(title)), copy = node("div", "swarm-agent-copy");
+      avatar.setAttribute("aria-hidden", "true");
+      const name = node("b", "swarm-agent-name", title), modelLabel = node("small", "swarm-agent-model", model);
+      copy.append(name, modelLabel);
+      const badge = node("span", "chip swarm-agent-state", status); head.append(avatar, copy, badge);
+      const track = node("div", "swarm-agent-progress"), progress = node("span");
+      track.append(progress);
       const desc = node("p", "muted small swarm-agent-detail", detail), activity = node("div", "swarm-agent-activity");
-      card.append(head, desc, activity); card._badge = badge; card._detail = desc; card._activity = activity;
+      card.append(head, track, desc, activity);
+      card._badge = badge; card._detail = desc; card._activity = activity; card._progress = progress; card._progressTrack = track; card._model = modelLabel;
       cards.set(id, card); $("swarmAgents").append(card);
     }
     setAgentStatus(id, status, detail); return card;
@@ -480,7 +501,8 @@
               else if (event.type === "text" && event.text) setAgentStatus(workerId, "Working", event.text.slice(0, 220));
               else if (event.type === "route-fallback") {
                 log(job.title + " switched provider · " + event.from + " → " + event.to + (event.reason ? " · " + event.reason : ""));
-                setAgentStatus(workerId, "Working", "Provider unavailable; trying " + event.to);
+                const workerCard = cards.get(workerId); if (workerCard?._model) workerCard._model.textContent = event.to;
+                setAgentStatus(workerId, "Working", "Route switched · " + event.to);
               }
             }
           });
