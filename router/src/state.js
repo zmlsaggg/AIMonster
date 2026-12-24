@@ -179,13 +179,13 @@ export function unavailableInfo(p, m, k, needs = {}) {
   const t = now();
   const kf = S.keys[kk(p, k)];
   if (kf?.invalid_until > t) return { reason: `key rejected (${kf.invalid_reason || 'unauthorized'})`, kind: kf.invalid_reason === 'out of free credits' ? 'credits' : 'key', until: kf.invalid_until };
-  if (kf?.rl?.reset_at > t && kf.rl.remaining_requests === 0) return { reason: 'rate limit reached', kind: 'rate_limit', until: kf.rl.reset_at };
   const mf = S.models[mk(p, m)];
   if (mf?.dead_until > t) return { reason: mf.dead_reason || 'model unavailable', kind: /retired/.test(mf.dead_reason || '') ? 'retired' : 'not_found', until: mf.dead_until };
   if (needs.tools && mf?.no_tools_until > t) return { reason: 'no tool calling', kind: 'no_tools', until: mf.no_tools_until };
   if (needs.vision && mf?.no_vision_until > t) return { reason: 'no image input', kind: 'no_vision', until: mf.no_vision_until };
   const tg = S.targets[tk(p, m, k)];
   if (tg?.cooldown_until > t) return { reason: `cooling down (${tg.last_error || 'error'})`, kind: String(tg.last_error || 'error').split(':')[0], until: tg.cooldown_until };
+  if (kf?.rl?.reset_at > t && kf.rl.remaining_requests === 0) return { reason: 'rate limit reached', kind: 'rate_limit', until: kf.rl.reset_at };
   return null;
 }
 
