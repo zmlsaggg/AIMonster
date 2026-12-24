@@ -344,7 +344,7 @@
   }
   function fillModels() {
     const input=$("swarmModel"),config=api.config(),previous=input.value;
-    const available=config.preset==="multi"?(config.activeModels||[]):(config.models||[]);
+    const available = config.preset === "multi" ? (config.activeModels || []) : (config.models || []);
     const ids=available.map(item=>item.id).filter(Boolean);
     const preferred=config.preset==="multi"?(config.model==="auto"||ids.includes(config.model)?config.model:""):config.model;
     const options=[...new Set([preferred,...(config.preset==="multi"?["auto"]:[]),...(config.preset==="router"?["auto:smart","auto:coding","auto"]:[]),...ids].filter(Boolean))];
