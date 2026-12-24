@@ -795,7 +795,8 @@ test('Providers, Models, Activity and Swarm use compact, functional layouts', ()
   assert.ok(catalog.providers.length >= 90);
   assert.ok(catalog.providers.every(provider => provider.website && provider.url === provider.website && provider.key_help_url === provider.website));
   assert.ok(catalog.providers.every(provider => {
-    const host = String(provider.website).match(/^https?:\\/\\/([^/]+)/i)?.[1]?.toLowerCase() || '';
+    let host = '';
+    try { host = new URL(String(provider.website)).hostname.toLowerCase(); } catch { return false; }
     return host && !/(^|\\.)free-llm(?:\\.|$)|(^|\\.)freellm(?:\\.|$)/i.test(host);
   }), 'provider links must open the provider itself, not Free-LLM');
   assert.doesNotMatch(providerPage, /Where answers come from|id="sourceCards"|value="multi"><b/);
