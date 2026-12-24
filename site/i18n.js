@@ -235,26 +235,33 @@
   };
   Object.assign(en,{
     "picker.chooseModel":"Choose a model","picker.search":"Search models…","picker.agentModel":"Agent model","picker.coordinatorModel":"Coordinator model",
+    "picker.automatic":"Automatic routing","picker.presets":"Your presets","picker.available":"Available models","picker.noMatches":"No matching models","picker.noModels":"No models available yet","picker.trySearch":"Try another model name or provider.",
     "providers.customApi":"Connect a custom OpenAI-compatible API",
-    "activity.savedEmpty":"No requests recorded yet. Activity is saved on this device."
+    "activity.savedEmpty":"No requests recorded yet. Activity is saved on this device.",
+    "activity.requests":"requests","activity.mostUsed":"Most used model","activity.clearModelFilter":"Clear model filter","activity.shown":"{count} shown",
+    "activity.noMatches":"No requests match these filters.","activity.time":"Time","activity.model":"Model","activity.duration":"Duration","activity.success":"Success","activity.failedLabel":"Failed"
   });
   Object.assign(translations.ru,{
     "picker.chooseModel":"Выберите модель","picker.search":"Поиск моделей…","picker.agentModel":"Модель агента","picker.coordinatorModel":"Модель координатора",
+    "picker.automatic":"Автоматическая маршрутизация","picker.presets":"Ваши пресеты","picker.available":"Доступные модели","picker.noMatches":"Модели не найдены","picker.noModels":"Пока нет доступных моделей","picker.trySearch":"Попробуйте другое название модели или провайдера.",
     "providers.customApi":"Подключить собственный OpenAI-совместимый API",
-    "activity.savedEmpty":"Запросов пока нет. История активности сохраняется на этом устройстве."
+    "activity.savedEmpty":"Запросов пока нет. История активности сохраняется на этом устройстве.",
+    "activity.requests":"запросов","activity.mostUsed":"Частая модель","activity.clearModelFilter":"Сбросить фильтр модели","activity.shown":"Показано: {count}",
+    "activity.noMatches":"Нет запросов, подходящих под фильтры.","activity.time":"Время","activity.model":"Модель","activity.duration":"Длительность","activity.success":"Успешно","activity.failedLabel":"Ошибка"
   });
-  Object.assign(translations.fr,{"picker.chooseModel":"Choisir un modèle","picker.search":"Rechercher des modèles…","picker.agentModel":"Modèle de l’agent","picker.coordinatorModel":"Modèle coordinateur","providers.customApi":"Connecter une API OpenAI personnalisée"});
-  Object.assign(translations.de,{"picker.chooseModel":"Modell auswählen","picker.search":"Modelle suchen…","picker.agentModel":"Agentenmodell","picker.coordinatorModel":"Koordinatormodell","providers.customApi":"Eigene OpenAI-kompatible API verbinden"});
+  Object.assign(translations.fr,{"picker.chooseModel":"Choisir un modèle","picker.search":"Rechercher des modèles…","picker.agentModel":"Modèle de l’agent","picker.coordinatorModel":"Modèle coordinateur","picker.automatic":"Routage automatique","picker.presets":"Vos préréglages","picker.available":"Modèles disponibles","picker.noMatches":"Aucun modèle correspondant","picker.noModels":"Aucun modèle disponible","picker.trySearch":"Essayez un autre nom de modèle ou fournisseur.","providers.customApi":"Connecter une API OpenAI personnalisée"});
+  Object.assign(translations.de,{"picker.chooseModel":"Modell auswählen","picker.search":"Modelle suchen…","picker.agentModel":"Agentenmodell","picker.coordinatorModel":"Koordinatormodell","picker.automatic":"Automatisches Routing","picker.presets":"Eigene Presets","picker.available":"Verfügbare Modelle","picker.noMatches":"Keine passenden Modelle","picker.noModels":"Noch keine Modelle verfügbar","picker.trySearch":"Anderen Modellnamen oder Anbieter versuchen.","providers.customApi":"Eigene OpenAI-kompatible API verbinden"});
   const t = (key, values = {}) => {
     let value = (translations[locale] && translations[locale][key]) || en[key] || key;
     for (const [name, replacement] of Object.entries(values || {})) value = value.replaceAll("{" + name + "}", String(replacement));
     return value;
   };
   function apply(root = document) {
-    const targets=selector=>[
-      ...(root?.matches?.(selector)?[root]:[]),
-      ...(root?.querySelectorAll?Array.from(root.querySelectorAll(selector)):[]
-    ];
+    const targets=selector=>{
+      const nodes=root?.querySelectorAll?Array.from(root.querySelectorAll(selector)):[];
+      if(root?.matches?.(selector))nodes.unshift(root);
+      return nodes;
+    };
     targets("[data-i18n]").forEach(node=>{
       const isDark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
       const value=node.id==="themeLabel"?t(isDark?"menu.themeLight":"menu.themeDark"):t(node.dataset.i18n);
