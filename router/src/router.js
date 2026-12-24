@@ -30,6 +30,35 @@ export const PROFILES = {
 const RING = [];
 const RING_MAX = 300;
 let logBytes = 0;
+
+// Small in-flight load signal: it only nudges automatic ranking and never changes
+// explicit model IDs or user-authored chain order.
+const activeByProvider = new Map();
+const activeByModel = new Map();
+function bumpLoad(map, key, delta) {
+  const next = Math.max(0, (map.get(key) || 0) + delta);
+  if (next) map.set(key, next); else map.delete(key);
+}
+export function beginTargetLoad(target) {
+  const provider = target.provider.slug;
+  const model = provider + "/" + target.model.id;
+  bumpLoad(activeByProvider, provider, 1);
+  bumpLoad(activeByModel, model, 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    bumpLoad(activeByProvider, provider, -1);
+    bumpLoad(activeByModel, model, -1);
+  };
+}
+export function targetLoadPenalty(target) {
+  const provider = target.provider.slug;
+  const model = provider + "/" + target.model.id;
+  const providerLoad = Math.min(6, activeByProvider.get(provider) || 0);
+  const modelLoad = Math.min(4, activeByModel.get(model) || 0);
+  return 1 / (1 + providerLoad * 0.035 + modelLoad * 0.045);
+}
 // "A tool other than the dashboard has used the router": remembered in a marker file
 // so the dashboard's setup list can tick "Connect your tools" for real.
 const TOOL_MARK = path.join(PATHS.home, 'tool-seen');
@@ -291,6 +320,12 @@ function score(t, profile, strategy, req) {
   if (t.key.anonymous) s *= 0.45; // guest access: slower, stricter limits — keyed providers first
   if (req._promptTokens > 24000 && !m.ctx) s *= 0.4;
   if (req._hasTools && m.quality < 35) s *= 0.5; // tiny models rarely handle tools
+  if (profile === "auto" || profile.startsWith("auto:")) {
+    // Smoothly steer new requests away from a provider already serving parallel work.
+    s *= targetLoadPenalty(t);
+    const age = h.last_used ? Date.now() - h.last_used : Infinity;
+    if (age >= 0 && age < 5000) s *= 1 - 0.07 * (1 - age / 5000);
+  }
   s *= 0.97 + Math.random() * 0.06; // light exploration so the router keeps learning
   return s;
 }
@@ -478,7 +513,15 @@ export async function* runChat(cfg, req, ctx = {}) {
   const stickyId = st.getSticky(req._sticky);
   if (stickyId) {
     const i = ordered.findIndex((t) => t.id === stickyId);
-    if (i > 0 && !plan.exact && !plan.chain) ordered.unshift(...ordered.splice(i, 1));
+    if (i > 0 && !plan.exact && !plan.chain) {
+      const sticky = ordered[i];
+      const stickyHealth = st.health(sticky.provider.slug, sticky.model.id, sticky.key.id);
+      const justUsed = stickyHealth.last_used && Date.now() - stickyHealth.last_used < 1800;
+      const underParallelLoad = (activeByProvider.get(sticky.provider.slug) || 0) > 0;
+      // Preserve conversational stickiness except when it would pile onto a
+      // provider/model that is already active or was just served moments ago.
+      if (!justUsed && !underParallelLoad) ordered.unshift(...ordered.splice(i, 1));
+    }
   }
   const sizeNote = () => `This request is about ${Math.max(1, Math.round(req._promptTokens / 1000))}k tokens: more than the models that are free right now accept (some free tiers cap one request well below the model's context window). Larger-window models come back when their limits reset; a new or compacted conversation also helps.`;
   // Mostly skipped for their size rather than for limits that reset soon? Then say so.
@@ -525,8 +568,10 @@ export async function* runChat(cfg, req, ctx = {}) {
     let shrunk = false;
     let streamUp = !st.modelFacts(slug, t.model.id).no_stream;
     let maxTok = maxTokensFor(req, t);
-    for (let sub = 0; sub < 4; sub++) {
-      const t0 = Date.now();
+    const releaseLoad = beginTargetLoad(t);
+    try {
+      for (let sub = 0; sub < 4; sub++) {
+        const t0 = Date.now();
       try {
         const body = buildBody(req, t, { strict, stream: streamUp, dropImages, maxTokens: maxTok });
         const { events, headers } = await callChat(t, body, {
@@ -637,6 +682,9 @@ export async function* runChat(cfg, req, ctx = {}) {
         if (kind === 'context' && ++contextFails <= 12) tries--;
         break;
       }
+      }
+    } finally {
+      releaseLoad();
     }
     // Three different providers rejecting the same request → it's the request.
     if (badProviders.size >= 3) break;

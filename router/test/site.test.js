@@ -582,6 +582,31 @@ test('browser providers treat exhausted daily quotas as provider-wide cooldowns'
   assert.equal(calls.length, 0, 'a daily quota pauses sibling models on that provider');
 });
 
+
+test('browser auto routing lightly balances recent provider use and observed latency', async () => {
+  const calls = [];
+  const { providers } = loadProviders(async (url, init) => {
+    calls.push([url, JSON.parse(init.body).model]);
+    return new Response('{}');
+  });
+  providers.setKey('a', 'key-a');
+  providers.setKey('b', 'key-b');
+  const history = Array.from({ length: 14 }, (_, index) => ({
+    at: new Date(Date.now() - index * 1000).toISOString(),
+    model: 'a/m1', ok: true, duration: 30000,
+  }));
+  history.push({ at: new Date().toISOString(), model: 'b/m1', ok: true, duration: 500 });
+  providers.setUsageHistory(history);
+  assert.deepEqual(JSON.parse(JSON.stringify(providers.candidateDiagnostics().slice(0, 2))), [
+    { route: 'b/m1', providerRequests: 1, modelRequests: 1, p50: 500 },
+    { route: 'a/m2', providerRequests: 14, modelRequests: 0, p50: null },
+  ]);
+  assert.equal(providers.candidateOrder()[0], 'b/m1', 'candidate scoring reflects recent activity and p50 latency');
+  const response = await providers.request({ model: 'auto' });
+  assert.equal(response.served, 'b/m1', 'a measured slow and heavily used route yields to a faster alternative');
+  assert.deepEqual(calls, [['https://b.test/v1/chat/completions', 'm1']], 'balancing does not probe several models before choosing');
+});
+
 test('key sync: tells new keys from removed ones and never loses a key it does not know', () => {
   const win = {}; vm.runInNewContext(read('providers.js'), { window: win, Map, Set, Object });
   const run = (o) => JSON.parse(JSON.stringify(win.MonsterProviders.reconcile({ hash: (k) => '#' + k, has: (s) => s !== 'unknown', ...o })));
@@ -723,6 +748,35 @@ test('Swarm builds a provider-balanced fallback pool from enabled free browser m
   const pinned = Array.from(swarm.failoverRoutesFor(config, 'beta/b1'), route => route.model);
   assert.equal(pinned[0], 'beta/b1', 'the selected model remains the first choice');
   assert.ok(!routes.some(model => model.startsWith('paid/')), 'paid-only models are never automatic fallbacks');
+});
+
+
+test('Providers, Models, Activity and Swarm use compact, functional layouts', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const providers = read('providers.js');
+  const swarm = read('swarm.js');
+  const css = read('styles.css');
+  const providerPage = html.slice(html.indexOf('<section class="page" id="page-providers">'), html.indexOf('<section class="page" id="page-connections">'));
+  assert.match(providerPage, /data-view-button="mine">Providers/);
+  assert.match(providerPage, /data-view-button="catalog">Catalog/);
+  assert.match(providerPage, /id="providerSource"/);
+  assert.match(providerPage, /id="importKeys"/);
+  assert.match(providerPage, /id="addProviderKey"/);
+  assert.doesNotMatch(providerPage, /Where answers come from|id="sourceCards"|value="multi"><b/);
+  assert.match(providers, /bar\.append\(seg, count, allFree, allOff, wrap\)/);
+  assert.match(app, /activityStatusFilter/);
+  assert.match(app, /activityDurationFilter/);
+  assert.match(html, /id="activityMostUsed"/);
+  assert.doesNotMatch(html, /id="customModelName"/);
+  assert.match(html, /id="customChainModels" rows="2"/);
+  assert.doesNotMatch(html, /Save named fallback chains directly to the running Router config|The model ID exposed to clients will be/);
+  assert.match(swarm, /swarm-agent-avatar/);
+  assert.match(swarm, /swarm-agent-progress/);
+  assert.match(html, /swarm-stage-icon/);
+  assert.match(css, /\.provider-actions-row/);
+  assert.match(css, /\.activity-toolbar/);
+  assert.match(css, /\.swarm-agent-avatar/);
 });
 
 test('Swarm supports one to ten specialists and bounded concurrency', async () => {

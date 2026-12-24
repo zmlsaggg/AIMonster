@@ -100,6 +100,21 @@ test('GitHub Pages origin can call the authenticated Router API through standard
   assert.equal(r.headers.get('access-control-allow-origin'), '*');
 });
 
+test('automatic ranking gently discounts a provider and model with active requests', async () => {
+  const { beginTargetLoad, targetLoadPenalty } = await import('../src/router.js');
+  const first = { provider: { slug: 'alpha' }, model: { id: 'm1' } };
+  const sibling = { provider: { slug: 'alpha' }, model: { id: 'm2' } };
+  const other = { provider: { slug: 'beta' }, model: { id: 'm1' } };
+  assert.equal(targetLoadPenalty(first), 1);
+  const release = beginTargetLoad(first);
+  assert.ok(targetLoadPenalty(first) < 1, 'active model receives a small routing penalty');
+  assert.ok(targetLoadPenalty(sibling) < 1, 'same provider load is shared across sibling models');
+  assert.equal(targetLoadPenalty(other), 1, 'unrelated providers are unaffected');
+  release();
+  release();
+  assert.equal(targetLoadPenalty(first), 1, 'load is released once when the attempt finishes');
+});
+
 test('fails over from a rate-limited model to a working one', async () => {
   await settings({ chain: ['alpha/rl-model', 'alpha/err-model', 'beta/ok-model'], strategy: 'order' });
   const r = await post('/v1/chat/completions', { model: 'auto', messages: [{ role: 'user', content: 'hi' }] });
