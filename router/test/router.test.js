@@ -325,6 +325,25 @@ test('full provider keys are given only to the dashboard page itself', async () 
   assert.deepEqual(Object.keys(r.json.keys), ['alpha']);
 });
 
+test('key sync: only for a website the user allowed, without the providers left out, both ways', async () => {
+  const site = 'https://site.example';
+  const sync = (body, headers = { origin: site }) => post('/admin/api/keys/sync', body, headers);
+  const allow = (body, headers = { 'sec-fetch-site': 'same-origin' }) => post('/admin/api/keys/sites', body, headers);
+  assert.equal((await sync({})).status, 403);
+  assert.equal((await allow({ origin: site, allow: true }, { origin: site, 'sec-fetch-site': 'cross-site' })).status, 403, 'a website cannot allow itself');
+  assert.equal((await allow({ origin: site, allow: true, skip: ['beta'] })).status, 200);
+  assert.equal((await sync({}, { origin: 'https://other.example' })).status, 403);
+  assert.equal((await sync({}, {})).status, 403);
+  const first = await sync({});
+  assert.ok(first.json.skip.includes('beta') && !('beta' in first.json.keys));
+  const before = first.json.keys.alpha;
+  const added = await sync({ add: { alpha: 'key-from-site', beta: 'not-allowed', nope: 'unknown-provider', gamma: 42 } });
+  assert.deepEqual(added.json.keys.alpha, [...before, 'key-from-site']);
+  assert.deepEqual((await sync({ remove: { alpha: 'key-from-site' } })).json.keys.alpha, before);
+  await sync({ stop: true });
+  assert.equal((await sync({})).status, 403);
+});
+
 test('Free Monster brand assets are served only from the fixed allowlist', async () => {
   const logo = await fetch(base + '/brand/free-monster.png');
   assert.equal(logo.status, 200);

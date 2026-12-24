@@ -68,13 +68,14 @@
     function detail(c) {
       const out = [];
       if (c.id === "claude") { const p = node("p", "muted small", "Anthropic has an official sign-in for other apps, but it only tells an app who you are: it gives no access to the models. Billing them to your account needs an app with its own server, and a Claude subscription may not be used by other apps at all. The other way round works: run Claude Code with the models of AI Monster. "); const a = node("a", "", "How to set it up"); a.href = toolsPage; p.append(a); return [p]; }
-      if (c.error) out.push(node("div", "result bad", c.error));
+      if (c.error) { out.push(node("div", "result bad", c.error)); if (c.id === "github" && c.registered !== undefined) { const p = node("p", "muted small", "Try Connect again. If GitHub keeps failing: "); p.append(button("Sign in with a code", "btn s ghost", () => act(c.id, "start", { code: true }))); out.push(p); } }
       if (c.expired) out.push(node("p", "small warn-text", "The sign-in has expired. Sign in again."));
       if (c.warning && c.state === "on") out.push(node("p", "small warn-text", c.warning));
       if (c.id === "chatgpt" && c.state === "on") {
         const p = node("p", "muted small", c.plan ? "You're using your ChatGPT plan. Pick a model that starts with “chatgpt/”; “auto” never uses the plan. " : "Signed in, but the use of your plan was not allowed. ");
         p.append(c.plan ? link("Manage usage ↗", "https://chatgpt.com/settings/usage") : button("Allow", "btn s", () => act(c.id, "start"))); out.push(p);
       }
+      if (c.id === "github" && c.registered === undefined && c.state !== "on") out.push(node("p", "small warn-text", "The AI Monster on this computer is an older version and can only sign in with a code. For the sign-in without a code, run in a terminal: aimonster upgrade"));
       if (c.repositories && c.state === "on") { const p = node("p", "muted small"); p.append(link("Choose the repositories it may use ↗", c.repositories)); out.push(p); }
       if (c.state === "pending" || c.state === "on" && c.url) {
         const steps = node("div", "conn-steps");
@@ -88,7 +89,7 @@
         if (c.id === "github" && !c.code && !c.note) {
           steps.append(node("p", "muted xs", c.registered ? "Does GitHub show an error page? Then its private app was deleted:" : "The first time, GitHub creates a private app in your account and asks which repositories it may use. After that it is one click."));
           const row = node("div", "row"); if (c.registered) row.append(button("Create the app again", "btn s ghost", () => act(c.id, "start", { fresh: true })));
-          row.append(button("Use a code instead", "btn s ghost", () => act(c.id, "start", { code: true }))); steps.append(row);
+          if (c.registered) steps.append(row);
         }
         out.push(steps);
       }

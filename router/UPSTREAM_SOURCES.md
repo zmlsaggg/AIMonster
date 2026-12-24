@@ -44,3 +44,5 @@ A small provider-specific sampling-parameter compatibility rule is implemented i
 - FeirRouter (MIT): https://github.com/Golopmoui3/FeirRouter. Used only as a feature-discovery reference. Its README describes a combination of other projects, including Free Claude Code, so its implementation was not copied.
 - OmniRoute: used only as a feature-discovery reference for quota-aware scheduling. No source code, assets or UI were copied.
 - Free Claude Code: https://github.com/Alishahryar1/free-claude-code is marked `AGPL-3.0-only`. No source code, assets or derived implementation files from that repository are included here. General interoperability concepts are implemented independently.
+
+- **AnyModel** (anymodel.org): endpoint and model IDs from its public model page, read 2026-12-24. Paid per token; marked `explicit_only`, so `auto` never picks it.

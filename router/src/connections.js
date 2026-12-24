@@ -491,6 +491,7 @@ const APP_HELP = {
 };
 const LEAVE = { chatgpt: 'https://chatgpt.com/', openrouter: 'https://openrouter.ai/settings/keys', huggingface: 'https://huggingface.co/settings/connected-applications', github: 'https://github.com/settings/apps/authorizations', vercel: 'https://vercel.com/account/tokens', gdrive: 'https://myaccount.google.com/connections', yandex: 'https://id.yandex.com/personal/data-access' };
 
+export const signingIn = () => Object.values(pending).some((p) => !p.error);
 export function connectionsView() {
   return Object.keys(NAMES).map((id) => {
     const rec = account(id), p = pending[id];

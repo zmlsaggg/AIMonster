@@ -361,6 +361,34 @@ test('browser providers: several at once, each key only to its own provider, nex
   await assert.rejects(providers.request({ model: 'b/m1' }), /off/);
 });
 
+test('key sync: tells new keys from removed ones and never loses a key it does not know', () => {
+  const win = {}; vm.runInNewContext(read('providers.js'), { window: win, Map, Set, Object });
+  const run = (o) => JSON.parse(JSON.stringify(win.MonsterProviders.reconcile({ hash: (k) => '#' + k, has: (s) => s !== 'unknown', ...o })));
+  const plan = (o) => ({ add: {}, remove: {}, set: {}, drop: [], ...o });
+  assert.deepEqual(run({ mine: { a: '1' }, theirs: { b: ['2'], unknown: ['3'] } }), plan({ add: { a: '1' }, set: { b: '2' } }));
+  assert.deepEqual(run({ mine: { a: '1' }, theirs: { a: ['0', '1'] } }), plan({}));
+  assert.deepEqual(run({ mine: {}, theirs: { a: ['1'] }, seen: { a: ['#1'] } }), plan({ set: { a: '1' } }), 'a closed tab forgot its keys: nothing is removed');
+  assert.deepEqual(run({ mine: {}, theirs: { a: ['1'] }, gone: { a: '#1' } }), plan({ remove: { a: '1' } }), 'removed here');
+  assert.deepEqual(run({ mine: { a: '1' }, theirs: {}, seen: { a: ['#1'] } }), plan({ drop: ['a'] }), 'removed there');
+  assert.deepEqual(run({ mine: { a: '2' }, theirs: { a: ['1'] }, seen: { a: ['#1'] }, gone: { a: '#1' } }), plan({ add: { a: '2' }, remove: { a: '1' } }), 'replaced here');
+  assert.deepEqual(run({ mine: { a: '1' }, theirs: { a: ['2'] }, seen: { a: ['#1'] } }), plan({ set: { a: '2' } }), 'replaced there');
+  assert.deepEqual(run({ mine: { a: '1' }, theirs: { a: ['2'] }, seen: { a: ['#1', '#2'] } }), plan({ set: { a: '2' } }), 'replaced in another tab');
+  assert.deepEqual(run({ mine: { a: '1' }, theirs: { a: ['2'] } }), plan({ add: { a: '1' } }), 'both keys are kept');
+  assert.deepEqual(run({ mine: { a: '1' }, theirs: {}, skip: ['a'], seen: { a: ['#1'] } }), plan({}));
+});
+
+test('AnyModel costs money: auto never uses it, its models answer when named', async () => {
+  const paid = JSON.parse(read('data/providers.json')).providers.find((p) => p.slug === 'anymodel');
+  assert.equal(paid.explicit_only, true);
+  const { providers } = loadProviders(async () => new Response('{}'));
+  providers.setCatalog([paid]); providers.setKey('anymodel', 'k');
+  await assert.rejects(providers.request({ model: 'auto' }), /free providers/);
+  const id = 'anymodel/' + paid.models[0].id;
+  assert.equal((await providers.request({ model: id })).served, id);
+  const { buildIndex } = await import('../src/catalog.js');
+  if (buildIndex) assert.equal(buildIndex({ providers: [paid] }).providers.get('anymodel').explicitOnly, true);
+});
+
 test('browser providers: keys reach localStorage only when they are to be remembered', () => {
   const { providers, local, session } = loadProviders(async () => new Response('{}'));
   providers.setRemember(false); providers.setKey('a', 'key-a');

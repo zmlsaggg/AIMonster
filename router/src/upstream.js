@@ -246,7 +246,7 @@ const renew = async (target) => { if (target.provider.slug === 'huggingface-rout
  */
 export async function callChat(target, body, { signal, timeoutMs = 300000, connectTimeoutMs = 60000, hasTools, hasImages } = {}) {
   await renew(target);
-  if (target.byName) return (await import('./connections.js')).callChatgpt(target, body, { signal, timeoutMs });
+  if (target.provider.slug === 'chatgpt') return (await import('./connections.js')).callChatgpt(target, body, { signal, timeoutMs });
   const ctrl = new AbortController();
   const onAbort = () => ctrl.abort(signal.reason);
   signal?.addEventListener('abort', onAbort, { once: true });

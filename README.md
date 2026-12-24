@@ -2,7 +2,7 @@
 
 <p align="center"><img src="assets/free-monster-banner.svg" alt="AI Monster — AI Router" width="100%"></p>
 <!--STATS:START-->
-  <p align="center"><strong>700+ free LLM models from 128 free API providers</strong> — find, compare &amp; configure free models in seconds, plus 9 local/self-hosted tools for unlimited private use.</p>
+  <p align="center"><strong>700+ free LLM models from 129 free API providers</strong> — find, compare &amp; configure free models in seconds, plus 9 local/self-hosted tools for unlimited private use.</p>
 <!--STATS:END-->
 
 <p align="center">
