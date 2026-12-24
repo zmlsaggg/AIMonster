@@ -139,7 +139,7 @@
       "common.newChat":"Cuộc trò chuyện mới","common.search":"Tìm kiếm","common.refresh":"Làm mới","common.clearChats":"Xóa trò chuyện"
     }
   };
-  const extraTranslations = {
+  const extraModelTranslations = {
     en: {
       "providers.search":"Search providers","providers.keyRejected":"Key rejected","providers.checkingKey":"Checking the key…","providers.waitingSignIn":"Waiting for the sign-in…","providers.remove":"Remove","providers.signInWith":"Sign in with {name}","providers.orPasteKey":"or paste a key:","providers.pasteAnotherKey":"Paste another key","providers.optionalKey":"Optional: your own key","providers.pasteProviderKey":"Paste your {name} key","providers.addAndOn":"Add and turn on","providers.addKey":"Add key","providers.website":"Website","providers.getKey":"Get a key","providers.test":"Test","providers.testing":"Testing…","providers.showAll":"Show all {total}",
       "plugins.shortDescription":"Extend chats and Agent with real service integrations.",
@@ -271,7 +271,7 @@
   en["providers.customEndpointHelp"] = "After connecting, this endpoint appears in the same provider list above.";
   en["picker.manageProviders"] = "Manage providers";
   translations.ru = { ...(translations.ru || {}), "providers.addCustomEndpoint": "Добавить свой API endpoint", "providers.customEndpointHelp": "После подключения endpoint появится в общем списке провайдеров выше.", "picker.manageProviders": "Управление провайдерами" };
-  const extraTranslations = {
+  const extraModelTranslations = {
   "en": {
     "models.tabModels": "Models",
     "models.tabPresets": "Presets",
@@ -953,7 +953,7 @@
     "history.modeChat": "Trò chuyện"
   }
 };
-  for (const [code, entries] of Object.entries(extraTranslations)) {
+  for (const [code, entries] of Object.entries(extraModelTranslations)) {
     translations[code] = { ...(translations[code] || {}), ...entries };
   }
   const extraUiTranslations = {
