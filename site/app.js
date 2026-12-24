@@ -962,7 +962,30 @@
       tr.append(time,model,status,duration);body.append(tr);
     });
   }
+  async function pingWebsiteHosting() {
+    const value = $("sitePingValue"), detail = $("sitePingDetail"), card = $("sitePingCard");
+    if (!value || !detail || !card) return;
+    value.textContent = "Checking…";
+    card.classList.remove("is-online", "is-offline");
+    const started = performance.now();
+    try {
+      const url = new URL("version.json", location.href);
+      url.searchParams.set("ping", String(Date.now()));
+      const response = await fetch(url.href, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const version = await response.json();
+      const elapsed = Math.max(0, Math.round(performance.now() - started));
+      value.textContent = "Online · " + elapsed + " ms";
+      detail.textContent = "GitHub Pages responded · " + (version.build || "version checked");
+      card.classList.add("is-online");
+    } catch (error) {
+      value.textContent = "Unreachable";
+      detail.textContent = "Could not reach this website (" + String(error.message || "network error").slice(0, 70) + ")";
+      card.classList.add("is-offline");
+    }
+  }
   async function loadRouterStatus(){
+    pingWebsiteHosting();
     $("routerStats").innerHTML='<div class="card cb router-placeholder"><p class="muted">Checking Router status…</p></div>';
     try{
       if(!state.keys.router)throw new Error("Connect the local server first: Settings → Local server.");
@@ -1304,6 +1327,7 @@
   }
   const isDark=()=>(document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))==="dark";
   function showThemeLabel(){$("themeLabel").textContent=window.MonsterI18n?.t(isDark()?"menu.themeLight":"menu.themeDark")||(isDark()?"Light theme":"Dark theme");}
+  window.addEventListener("aimonster:language-change",showThemeLabel);
   function initAppearance(){
     try{
       const saved=localStorage.getItem("fllm_theme");
