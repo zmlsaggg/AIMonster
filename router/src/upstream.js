@@ -156,7 +156,7 @@ export function baseUrl(target) {
 
 // ---------- error classification ----------
 
-const QUOTA_RE = /per[ -]day|daily|weekly|monthly|quota|exceeded your|\bRPD\b|\bTPD\b|for today|insufficient_quota|free tier|credits? (?:exhausted|used up|depleted)|limit reached|free resources|prevent abuse.{0,120}(?:free|quota|request|account)|accounts? .{0,120}(?:not been recharged|not recharged|need(?:s)? to be recharged)|not been recharged|recharge.{0,100}(?:free|quota|limit|account)|(?:free|quota|limit).{0,100}(?:top[ -]?up|recharg)|only (?:try|make|send)\s+\d+\s+(?:more\s+)?(?:requests?|times?)/i;
+  const QUOTA_RE = /(?:daily|weekly|monthly|per[ -](?:day|month)|\bRPD\b|\bTPD\b).{0,120}(?:limit|quota|request|token|credit)|(?:quota|credits?|allowance).{0,90}(?:exceed|exhaust|reached|used up|deplet|limit)|out of (?:free )?credits|insufficient credits|free quota|free resources|prevent abuse.{0,100}(?:free|quota|request|account)|accounts? .{0,100}(?:not been recharged|not recharged|need(?:s)? to be recharged)|not been recharged|recharge.{0,80}(?:free|quota|limit|account)|(?:free|quota|limit).{0,80}(?:top[ -]?up|recharg)|only (?:try|make|send)\s+\d+\s+(?:more\s+)?(?:requests?|times?)/i;
 
 function retryAfterFrom(headers, text) {
   const h = headers?.get?.('retry-after') ?? headers?.get?.('x-ratelimit-reset-requests') ?? headers?.get?.('x-ratelimit-reset');
