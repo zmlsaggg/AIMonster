@@ -102,7 +102,7 @@
         const ms = Number.isFinite(seconds) ? (seconds > 1e9 ? seconds * 1000 - now() : seconds * 1000) : Date.parse(value) - now();
         return Number.isFinite(ms) && ms > 0 ? Math.min(24 * 3600e3, Math.max(1000, ms)) : null;
       };
-      const isQuota = (message) => /(?:daily|monthly|weekly|per[- ]day|per[- ]month).{0,90}(?:limit|quota|request|token|credit)|(?:quota|credits?).{0,70}(?:exceed|exhaust|reached|used up)|(?:limit|allowance).{0,70}(?:exceed|exhaust|reached|used up)|out of (?:free )?credits|insufficient credits/i.test(message);
+      const isQuota = (message) => /(?:daily|monthly|weekly|per[- ]day|per[- ]month).{0,120}(?:limit|quota|request|token|credit)|(?:quota|credits?|allowance).{0,90}(?:exceed|exhaust|reached|used up|deplet|limit)|(?:limit|allowance).{0,90}(?:exceed|exhaust|reached|used up|deplet)|out of (?:free )?credits|insufficient credits|free quota|free resources|prevent abuse.{0,100}(?:free|quota|request|account)|accounts? .{0,100}(?:not been recharged|not recharged|need(?:s)? to be recharged)|not been recharged|recharge.{0,80}(?:free|quota|limit|account)|(?:free|quota|limit).{0,80}(?:top[ -]?up|recharg)|only (?:try|make|send)\\s+\\d+\\s+(?:more\\s+)?(?:requests?|times?)/i.test(String(message || ""));
       const notifyFallback = (index, served, failure) => {
         const next = tries.slice(index + 1).find((candidate) => pausedUntil(candidate) <= now());
         if (next && typeof options.onFallback === "function") {
@@ -278,9 +278,18 @@
       const origin=new URL(website).origin;
       if(origin.startsWith("https://")){
         const img=node("img");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
-        img.src="https://www.google.com/s2/favicons?domain_url="+encodeURIComponent(origin)+"&sz=64";
-        img.addEventListener("error",()=>img.remove(),{once:true});
+        const sources=[
+          "https://www.google.com/s2/favicons?domain_url="+encodeURIComponent(origin)+"&sz=64",
+          origin+"/favicon.ico"
+        ];
+        let sourceIndex=0;
+        img.addEventListener("error",()=>{
+          sourceIndex++;
+          if(sourceIndex<sources.length)img.src=sources[sourceIndex];
+          else img.remove();
+        });
         img.addEventListener("load",()=>{fallback.hidden=true;},{once:true});
+        img.src=sources[sourceIndex];
         wrap.append(img);
       }
     }catch{}
