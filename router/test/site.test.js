@@ -597,6 +597,7 @@ test('browser auto routing lightly balances recent provider use and observed lat
   }));
   history.push({ at: new Date().toISOString(), model: 'b/m1', ok: true, duration: 500 });
   providers.setUsageHistory(history);
+  assert.equal(providers.candidateOrder()[0], 'b/m1', 'candidate scoring reflects recent activity and p50 latency');
   const response = await providers.request({ model: 'auto' });
   assert.equal(response.served, 'b/m1', 'a measured slow and heavily used route yields to a faster alternative');
   assert.deepEqual(calls, [['https://b.test/v1/chat/completions', 'm1']], 'balancing does not probe several models before choosing');
