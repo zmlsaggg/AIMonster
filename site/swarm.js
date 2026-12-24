@@ -86,7 +86,7 @@
       else if (status === 408 || status === 413 || status === 425 || context) cooldownMs = 300000;
       else cooldownMs = 90000;
     }
-    const providerWide = quota || status === 429 || status === 401 || status === 402 || status === 403 ||
+    const providerWide = quota || status === 401 || status === 402 || status === 403 ||
       status === 500 || status === 502 || status === 503 || status === 504 ||
       (!status && /network|fetch failed|timed? ?out|timeout/i.test(message));
     return {
