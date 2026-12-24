@@ -154,6 +154,7 @@
     $("navstatusText").textContent=label;$("navaddr").textContent=where;
     $("planText").textContent=state.connected?sourceName():label;
     $("planLink").textContent=state.connected?"Settings":source()==="multi"?"Turn on":"Connect";
+    $("agentPlanText").textContent=$("planText").textContent;$("agentPlanLink").textContent=$("planLink").textContent;
     $("navpulse").style.background=state.connected?"var(--ok)":"var(--muted)";
     $("overviewBase").textContent=where;
     $("overviewModel").textContent=currentModel()||"Not selected";
@@ -801,9 +802,9 @@
     $("openSidebar").addEventListener("click",()=>$("sidebar").classList.add("open"));
     $("scrim").addEventListener("click",()=>$("sidebar").classList.remove("open"));
     $("accountButton").addEventListener("click",()=>toggleMenus("accountButton"));
-    $("plusButton").addEventListener("click",()=>toggleMenus("plusButton"));
+    ["plusButton","agentPlus"].forEach(id=>$(id).addEventListener("click",()=>toggleMenus(id)));
     // Capture phase on the chat page too: it can live in the floating window's document.
-    [document,$("page-playground")].forEach(target=>target.addEventListener("click",event=>{if(!event.target.closest?.(".menu,#accountButton,#plusButton"))toggleMenus();}));
+    [document,$("page-playground")].forEach(target=>target.addEventListener("click",event=>{if(!event.target.closest?.(".menu,#accountButton,#plusButton,#agentPlus"))toggleMenus();}));
     $("page-playground").addEventListener("click",event=>{
       const target=event.target.closest?.("[data-goto]");
       if(target&&chatPipWindow){navigate(target.dataset.goto);window.focus();}
@@ -865,7 +866,7 @@
     });
   }
   function toggleMenus(openId){
-    [["accountButton","accountMenu"],["plusButton","plusMenu"]].forEach(([button,menu])=>{
+    [["accountButton","accountMenu"],["plusButton","plusMenu"],["agentPlus","agentMenu"]].forEach(([button,menu])=>{
       const open=button===openId&&$(menu).hidden;$(menu).hidden=!open;$(button).setAttribute("aria-expanded",String(open));
     });
   }
@@ -881,7 +882,7 @@
   }
   // What agent.js and fresh.js need from this page.
   window.MonsterApi={
-    toast,navigate,explain:friendlyError,
+    toast,navigate,openSettings,explain:friendlyError,closeMenus:()=>toggleMenus(),
     busy:()=>state.loading||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.()),
     config:()=>({preset:source(),model:source()==="multi"&&!state.connected?"":currentModel(),models:state.models}),
     async complete(body,signal){

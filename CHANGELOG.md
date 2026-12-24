@@ -19,6 +19,7 @@ and the monthly [`data-YYYY.MM` releases](https://github.com/nejib1/Free-LLM/rel
 - An installation guide for Windows, macOS and Linux in the settings of the website and of the dashboard.
 
 ### Changed
+- Website: the Agent page looks and works like the chat page. A task sent before a folder is open starts once you pick one.
 - Settings are split into sections. A connection saved by an older version of the website is kept.
 
 ### Fixed
