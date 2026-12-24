@@ -158,19 +158,16 @@
   </section>
 
   <section class="page" id="page-providers">
-    <header class="ph"><h1 data-i18n="page.providers">Providers</h1><div class="seg" role="group" aria-label="View"><button type="button" data-view-button="mine">Providers and keys</button><button type="button" data-view-button="catalog">Catalog</button></div></header>
+    <header class="ph"><h1 data-i18n="page.providers">Providers</h1><div class="seg" role="group" aria-label="View"><button type="button" data-view-button="mine">Providers</button><button type="button" data-view-button="catalog">Catalog</button></div></header>
     <div class="setpane" data-view="mine">
-      <h2 data-i18n="providers.whereAnswers">Where answers come from</h2>
-      <div class="opts three" id="sourceCards" role="radiogroup" aria-label="Where answers come from">
-        <label class="opt"><input type="radio" name="source" value="multi"><b data-i18n="providers.thisBrowser">This browser</b><p data-i18n="providers.browserDesc">Turn on several providers. Nothing to install.</p></label>
-        <label class="opt"><input type="radio" name="source" value="router"><b data-i18n="providers.localServer">Local server</b><p data-i18n="providers.localDesc">The router on your computer picks the provider.</p></label>
-        <label class="opt"><input type="radio" name="source" value="custom"><b data-i18n="providers.customApi">One custom API</b><p data-i18n="providers.customDesc">Any OpenAI-compatible address.</p></label>
+      <div class="provider-actions-row">
+        <label class="provider-source-select"><span class="sr">Connection source</span><select id="providerSource" aria-label="Connection source"><option value="multi">This browser</option><option value="router">Local server</option><option value="custom">Custom API</option></select></label>
+        <div class="row provider-key-actions" data-source="multi">
+          <button class="btn" type="button" id="importKeys"><svg class="i" aria-hidden="true"><use href="#i-router"/></svg><span data-i18n="providers.syncKeys">Sync keys with the local server</span></button>
+          <button class="btn p" type="button" id="addProviderKey"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span>Add your key</span></button>
+        </div>
       </div>
-      <div data-source="multi">
-        <p class="muted small" data-i18n="providers.autoNote">With auto selected, the next provider answers when one is busy. Keys go straight from this browser to their own provider.</p>
-        <div class="row mb"><button class="btn s" type="button" id="importKeys"><svg class="i" aria-hidden="true"><use href="#i-router"/></svg><span data-i18n="providers.syncKeys">Sync keys with the local server</span></button></div>
-        <div class="card" id="browserProviders"></div>
-      </div>
+      <div data-source="multi"><div class="card provider-list-shell" id="browserProviders"></div></div>
       <div data-source="router">
         <div class="card cb" id="routerOffline"><h2>The local server is not connected</h2><p class="muted small" id="routerOfflineText">Install it or start it, then press Connect in Settings.</p><button class="btn p" type="button" data-section="local">Set up the local server</button></div>
         <div class="hide" id="routerOnline"><p class="muted small">These switches and keys are saved on your computer, in the router. Every app that uses the router follows them.</p><div class="card" id="routerProviders"></div></div>
@@ -186,18 +183,18 @@
       <div class="card cb remember"><label class="switch"><input type="checkbox" id="rememberKey" role="switch"><span><b data-i18n="providers.rememberKeys">Remember API keys on this device</b><span data-i18n="providers.rememberDesc">Off: keys are forgotten when you close the tab. Leave it off on a shared computer.</span></span></label></div>
     </div>
     <div class="setpane hide" data-view="catalog">
-    <div class="row mb"><span class="chip" id="providerCatalogSummary">Loading catalog…</span></div>
-    <div class="card mb">
-      <div class="cb directory-toolbar">
-        <label class="search grow"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="providerCatalogSearch" type="search" placeholder="Search providers, models or model IDs…" aria-label="Search providers and models"></label>
-        <select id="providerCategoryFilter" aria-label="Filter by category"><option value="">All categories</option><option value="permanent">Permanent free</option><option value="renewable">Renewable quota</option><option value="trial_credit">Trial credits</option></select>
-        <select id="providerTierFilter" aria-label="Filter by access type"><option value="">All access types</option><option value="truly_free">Truly free</option><option value="rate_limited_free">Rate-limited free</option><option value="trial_credits">Trial credits</option><option value="preview">Preview</option></select>
+      <div class="provider-catalog-topline"><span class="chip" id="providerCatalogSummary">Loading catalog…</span></div>
+      <div class="card mb">
+        <div class="cb directory-toolbar">
+          <label class="search grow"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="providerCatalogSearch" type="search" placeholder="Search providers, models or model IDs…" aria-label="Search providers and models"></label>
+          <select id="providerCategoryFilter" aria-label="Filter by category"><option value="">All categories</option><option value="permanent">Permanent free</option><option value="renewable">Renewable quota</option><option value="trial_credit">Trial credits</option></select>
+          <select id="providerTierFilter" aria-label="Filter by access type"><option value="">All access types</option><option value="truly_free">Truly free</option><option value="rate_limited_free">Rate-limited free</option><option value="trial_credits">Trial credits</option><option value="preview">Preview</option></select>
+        </div>
       </div>
-    </div>
-    <div id="providerCatalogList" class="grid g2 provider-directory">
-      <div class="card cb"><div class="skel"></div><p class="muted small mt">Loading provider directory…</p></div>
-    </div>
-    <p class="muted xs mt">Metadata snapshot: <span id="providerCatalogUpdated">—</span>. Data is MIT-licensed and based on an <a href="https://github.com/nejib1/Free-LLM" target="_blank" rel="noopener noreferrer">open catalog</a>; limits and free tiers can change. Always verify current terms with the provider.</p>
+      <div id="providerCatalogList" class="grid g2 provider-directory">
+        <div class="card cb"><div class="skel"></div><p class="muted small mt">Loading provider directory…</p></div>
+      </div>
+      <p class="muted xs mt">Metadata snapshot: <span id="providerCatalogUpdated">—</span>. Data is MIT-licensed and based on an <a href="https://github.com/nejib1/Free-LLM" target="_blank" rel="noopener noreferrer">open catalog</a>; limits and free tiers can change. Always verify current terms with the provider.</p>
     </div>
   </section>
 
@@ -283,15 +280,14 @@
   </section>
 
   <section class="page" id="page-models">
-    <header class="ph"><div><h1 data-i18n="page.models">Models</h1><p>Explore connected models and create your own model IDs in the local Router config.</p></div><div class="row"><button class="btn" id="refreshCustomChains">Refresh custom models</button><button class="btn" id="refreshModels">Refresh models</button></div></header>
+    <header class="ph"><h1 data-i18n="page.models">Models</h1><div class="row"><button class="btn" id="refreshCustomChains">Refresh presets</button><button class="btn" id="refreshModels">Refresh models</button></div></header>
     <div class="card mb custom-model-editor">
-      <div class="ch"><div><h2>Your model presets</h2><p>Save named fallback chains directly to the running Router config. No editor or terminal needed.</p></div><span class="chip ac">Local config</span></div>
+      <div class="ch"><h2>Model presets</h2><span class="chip ac">Local config</span></div>
       <div class="cb">
         <form id="customChainForm" class="custom-model-form">
-          <label class="field-stack"><span class="label">Model preset name</span><input id="customChainName" type="text" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,47}" placeholder="my-coding-model" required><small class="muted">The model ID exposed to clients will be <code>chain:my-coding-model</code>.</small></label>
-          <label class="field-stack"><span class="label">Models to use (one per line)</span><textarea id="customChainModels" rows="4" placeholder="groq-cloud/openai/gpt-oss-120b&#10;openrouter/qwen/qwen3-coder:free" required></textarea><small class="muted">Use provider/model IDs from the directory or the Router's Models list. Order matters: the Router tries them in this order.</small></label>
-          <label class="switch custom-fallback"><input id="customChainFallback" type="checkbox" checked><span><b>Fallback to automatic routing</b><small>Continue with the Router's normal strategy if every model in this chain fails.</small></span></label>
-          <button class="btn p" id="saveCustomChain" type="submit">Save model to config</button>
+          <label class="field-stack"><span class="label">Preset name</span><input id="customChainName" type="text" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,47}" placeholder="my-coding-model" required></label>
+          <label class="field-stack"><span class="label">Models · one per line</span><textarea id="customChainModels" rows="2" placeholder="groq-cloud/openai/gpt-oss-120b&#10;openrouter/qwen/qwen3-coder:free" required></textarea></label>
+          <div class="custom-model-actions"><label class="switch custom-fallback"><input id="customChainFallback" type="checkbox" checked><span><b>Automatic fallback</b></span></label><button class="btn p" id="saveCustomChain" type="submit">Save preset</button></div>
         </form>
         <div id="customChainFeedback" class="result hide" role="status" aria-live="polite"></div>
         <div id="customChainsList" class="custom-chains-list"><div class="empty">Connect to the local AI Monster to load your saved models.</div></div>
@@ -302,14 +298,30 @@
   </section>
 
   <section class="page" id="page-activity">
-    <header class="ph"><div><h1 data-i18n="page.activity">Activity</h1><p>Requests made from this browser session. This history is not uploaded to AI Monster.</p></div><button class="btn d" id="clearActivity">Clear activity</button></header>
-    <div class="grid g4 mb">
+    <header class="ph"><h1 data-i18n="page.activity">Activity</h1><button class="btn d" id="clearActivity">Clear activity</button></header>
+    <div class="grid g4 mb activity-stats">
       <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></span><div><b id="activityTotal">0</b><span>requests</span></div></div>
       <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><div><b id="activityOk">0</b><span>successful</span></div></div>
       <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></span><div><b id="activityFailed">0</b><span>failed</span></div></div>
       <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/></svg></span><div><b id="activityModels">0</b><span>models used</span></div></div>
     </div>
-    <div class="card"><div class="ch"><div><h2>Recent requests</h2><p>Most recent activity first.</p></div></div><div class="tw"><table><thead><tr><th>Time</th><th>Model</th><th>Result</th><th>Duration</th></tr></thead><tbody id="activityList"><tr><td colspan="4"><div class="empty">No requests in this session yet.</div></td></tr></tbody></table></div></div>
+    <div class="card activity-log-card">
+      <div class="activity-toolbar">
+        <div class="seg" id="activityStatusFilters" role="group" aria-label="Request result">
+          <button type="button" data-activity-status="all" class="on" aria-pressed="true">All</button>
+          <button type="button" data-activity-status="success" aria-pressed="false">Successful</button>
+          <button type="button" data-activity-status="failed" aria-pressed="false">Failed</button>
+        </div>
+        <select id="activityDurationFilter" aria-label="Filter by duration">
+          <option value="all">Any duration</option><option value="under1">Under 1 s</option><option value="1to5">1–5 s</option><option value="5to15">5–15 s</option><option value="over15">Over 15 s</option>
+        </select>
+        <span class="grow"></span>
+        <button class="btn" id="activityMostUsed" type="button" aria-pressed="false">Most used model</button>
+        <span class="muted small activity-most-used-value" id="activityMostUsedValue"></span>
+      </div>
+      <div class="ch"><h2>Recent requests</h2><span class="muted small" id="activityVisibleCount">0 shown</span></div>
+      <div class="tw"><table><thead><tr><th>Time</th><th>Model</th><th>Result</th><th>Duration</th></tr></thead><tbody id="activityList"><tr><td colspan="4"><div class="empty">No requests in this session yet.</div></td></tr></tbody></table></div>
+    </div>
   </section>
 
   <section class="page" id="page-agent">
@@ -385,11 +397,11 @@
         </div>
       </div>
       <div class="swarm-pipeline" aria-label="Swarm workflow">
-        <div class="swarm-stage" data-swarm-stage="planning"><span>01</span><b>Plan</b><small>Chief architect</small></div>
-        <div class="swarm-stage" data-swarm-stage="workers"><span>02</span><b>Parallel work</b><small>Isolated branches</small></div>
-        <div class="swarm-stage" data-swarm-stage="integration"><span>03</span><b>Integrate</b><small>Resolve conflicts</small></div>
-        <div class="swarm-stage" data-swarm-stage="review"><span>04</span><b>Audit</b><small>Independent critics</small></div>
-        <div class="swarm-stage" data-swarm-stage="final"><span>05</span><b>Deliver</b><small>Your approval</small></div>
+        <div class="swarm-stage" data-swarm-stage="planning"><span class="swarm-stage-icon" aria-hidden="true">🧭</span><div><b>Plan</b><small>Architect</small></div><span class="swarm-stage-num">01</span></div>
+        <div class="swarm-stage" data-swarm-stage="workers"><span class="swarm-stage-icon" aria-hidden="true">⚙️</span><div><b>Build</b><small>Workers</small></div><span class="swarm-stage-num">02</span></div>
+        <div class="swarm-stage" data-swarm-stage="integration"><span class="swarm-stage-icon" aria-hidden="true">🔀</span><div><b>Merge</b><small>Integration</small></div><span class="swarm-stage-num">03</span></div>
+        <div class="swarm-stage" data-swarm-stage="review"><span class="swarm-stage-icon" aria-hidden="true">🛡️</span><div><b>Review</b><small>Audit</small></div><span class="swarm-stage-num">04</span></div>
+        <div class="swarm-stage" data-swarm-stage="final"><span class="swarm-stage-icon" aria-hidden="true">📦</span><div><b>Deliver</b><small>Approve</small></div><span class="swarm-stage-num">05</span></div>
       </div>
       <div class="swarm-task card">
         <div class="ch"><div><h2 data-i18n="swarm.taskTitle">What should the team accomplish?</h2><p>One task for the coordinator. It will split the goal into independent workstreams.</p></div><span class="chip">1–10 workers</span></div>
