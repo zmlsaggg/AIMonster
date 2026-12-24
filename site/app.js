@@ -314,8 +314,9 @@
       state.keys.router=el.key.router.value=data.key;state.routerProviders=null;window.MonsterConnections.forget();saveSettings();
       state.config.syncKeys=data.sync===true;resetSync();saveSettings();
       const all=Object.entries(data.keys||{}).filter(([slug,key])=>typeof key==="string"&&key),usable=all.filter(([slug])=>providers.has(slug));
-      usable.forEach(([slug,key])=>providers.setKey(slug,key));
-      if(all.length)toast(plural(usable.length,"key")+" copied to this browser"+(usable.length<all.length?". "+(all.length-usable.length)+" cannot be used from a website":"")+(state.config.rememberKey?"":". They are forgotten when you close the tab"));
+      const missing=usable.filter(([slug])=>!providers.keyOf(slug));
+      missing.forEach(([slug,key])=>providers.setKey(slug,key));
+      if(all.length)toast(plural(missing.length,"missing key")+" copied to this browser"+(usable.length<all.length?". "+(all.length-usable.length)+" cannot be used from a website":"")+(state.config.rememberKey?"":". They are forgotten when you close the tab"));
       if(copyKeys){if(source()!=="multi")setSource("multi");afterProviderChange();showProviders();connect("router",true).then(()=>syncKeys(true));}
       else connect("router",state.page!=="settings").then(()=>{if(state.page==="connections")openConnections();syncKeys(true);});
     };
