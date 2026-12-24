@@ -673,15 +673,15 @@
   }
   function persistChats(){
     state.chats=state.chats.filter(c=>!c.temp).slice(0,50);
-    const chats=state.chats.map(c=>({...c,messages:(c.messages||[]).slice(-60)}));
-    const serialized=JSON.stringify(chats);
-    if(!safeStore(localStorage,CHATS_STORAGE,serialized)){
-      // Preserve the newest work first when browser storage is close to its quota.
-      while(chats.length>1&&!safeStore(localStorage,CHATS_STORAGE,JSON.stringify(chats.slice(0,-1))))chats.pop();
-      if(chats.length<=1)safeStore(localStorage,CHATS_STORAGE,JSON.stringify(chats));
-      state.chats=state.chats.filter(c=>chats.some(saved=>saved.id===c.id));
-      toast("Local storage is nearly full. Older chats were removed to keep the newest ones.");
+    let toSave=state.chats.map(c=>({...c,messages:(c.messages||[]).slice(-60)}));
+    let saved=false;
+    while(!saved){
+      saved=safeStore(localStorage,CHATS_STORAGE,JSON.stringify(toSave));
+      if(saved||toSave.length<=1)break;
+      toSave=toSave.slice(0,-1);
     }
+    if(!saved)toast("The newest chat is too large for this browser's local storage. Export or shorten it before leaving.");
+    if(toSave.length!==state.chats.length)state.chats=state.chats.filter(chat=>toSave.some(savedChat=>savedChat.id===chat.id));
     safeStore(localStorage,CHAT_DELETED_STORAGE,JSON.stringify(state.deletedChats||{}));
     scheduleChatSync();
   }
