@@ -828,6 +828,7 @@ test('Providers, Models, Activity and Swarm use compact, functional layouts', ()
   assert.match(providers, /!i\.manualOnly && !i\.on/);
   assert.match(providers, /item\.optionalKey/);
   assert.match(html, /data-i18n="providers\.addCustomEndpoint"/);
+  assert.match(app, /const message=friendlyError\(error,from\);[\s\S]{0,180}if\(from==="router"\)\$\("routerOfflineText"\)\.textContent=message;[\s\S]{0,100}showSection\(state\.section\);[\s\S]{0,80}return \{ok:false,text:message\};/);
 });
 
 test('Swarm supports one to ten specialists and bounded concurrency', async () => {

@@ -291,9 +291,12 @@
       if(from==="router")state.routerProviders=null;
       if(source()===from){state.connected=false;updateConnection();}
       setBadge(error instanceof TypeError?"Not running":"Not connected","warn");
-      const message=friendlyError(error,from);say(message,"error");browserList?.draw();return {ok:false,text:message};
-      if(from==="router")$("routerOfflineText").textContent=friendlyError(error,"router");
+      const message=friendlyError(error,from);
+      say(message,"error");
+      if(from==="router")$("routerOfflineText").textContent=message;
       showSection(state.section);
+      browserList?.draw();
+      return {ok:false,text:message};
     }
   }
   /**
