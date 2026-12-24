@@ -599,7 +599,7 @@ test('browser auto routing lightly balances recent provider use and observed lat
   providers.setUsageHistory(history);
   assert.deepEqual(providers.candidateDiagnostics().slice(0, 2), [
     { route: 'b/m1', providerRequests: 1, modelRequests: 1, p50: 500 },
-    { route: 'a/m1', providerRequests: 14, modelRequests: 14, p50: 30000 },
+    { route: 'a/m2', providerRequests: 14, modelRequests: 0, p50: null },
   ]);
   assert.equal(providers.candidateOrder()[0], 'b/m1', 'candidate scoring reflects recent activity and p50 latency');
   const response = await providers.request({ model: 'auto' });
