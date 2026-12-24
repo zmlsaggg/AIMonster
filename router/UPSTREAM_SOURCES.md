@@ -29,7 +29,7 @@ FreeAIMonster keeps its own router behaviour, configuration model and UI. These 
 
 ### freellms/awesome-freellm-apis
 - Repository: https://github.com/freellms/awesome-freellm-apis (MIT). Machine-readable provider and model lists under `data/providers.json` and `data/models.json`.
-- Imported on 2026-12-25: OpenCode Zen (`https://opencode.ai/zen/v1`), Chutes.ai (`https://llm.chutes.ai/v1`), and Glhf.chat (`https://glhf.chat/api/openai/v1`). Only rows marked `free_tier_listing=true` and with text modality are eligible.
+- Imported on 2026-12-25: OpenCode Zen (`https://opencode.ai/zen/v1`), Chutes.ai (`https://llm.chutes.ai/v1`), and Glhf.chat (`https://glhf.chat/api/openai/v1`). Only records marked `free_tier_listing=true` are eligible; model modality details and upstream verification flags are retained, and the OpenCode Zen Chat Completions test model is included.
 - Model-level upstream verification is preserved. Chutes.ai remains marked unverified/preview; OpenCode and Glhf use the upstream's published endpoint checks. OVHcloud free model rows are merged into the existing `ovh-ai` endpoint rather than creating a duplicate provider.
 - The upstream feed is a discovery source, not a guarantee of uptime or permanently unchanged limits. Recheck its daily-updated catalog before relying on an entry.
 
