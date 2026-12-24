@@ -683,7 +683,7 @@ test('Library starts the public prompt catalog on a direct initial route and res
   const features = read('features.js');
   assert.match(features, /if \(\$\("page-library"\)\?\.classList\.contains\("active"\)\) renderPublicPrompts\(\)/);
   assert.match(features, /new URL\("\.\/data\/prompts\.json", document\.baseURI\)/);
-  assert.match(features, /new URL\(String\(file\)\.replace/);
+  assert.match(features, /new URL\(filePath, new URL\("\.\/", document\.baseURI\)\)/);
   assert.match(features, /loadedFiles[\s\S]{0,80}totalFiles/);
 });
 
@@ -706,7 +706,7 @@ test('Swarm exposes ten workers, parallelism, selectable board layouts and optio
 
 
 test('CLōD free text models are included as a verified shared-quota provider', () => {
-  const local = JSON.parse(read('router/catalog.local.json'));
+  const local = JSON.parse(fs.readFileSync(path.resolve('router/catalog.local.json'), 'utf8'));
   const directory = JSON.parse(read('data/providers.json'));
   for (const catalog of [local, directory]) {
     const provider = catalog.providers.find(item => item.slug === 'clod-ai');
