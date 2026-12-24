@@ -95,7 +95,7 @@
 
   <section class="page" id="page-overview">
     <header class="ph">
-      <div><h1>Overview</h1><p>Your AI workspace. One interface for models, providers and smart routing.</p></div>
+      <div><h1 data-i18n="page.overview">Overview</h1><p>Your AI workspace. One interface for models, providers and smart routing.</p></div>
       <div class="row"><button class="btn" data-section="providers">Connect a provider</button><button class="btn p" data-goto="playground">New chat</button></div>
     </header>
 
@@ -156,7 +156,7 @@
   </section>
 
   <section class="page" id="page-providers">
-    <header class="ph"><h1>Providers</h1><div class="seg" role="group" aria-label="View"><button type="button" data-view-button="mine">Providers and keys</button><button type="button" data-view-button="catalog">Catalog</button></div></header>
+    <header class="ph"><h1 data-i18n="page.providers">Providers</h1><div class="seg" role="group" aria-label="View"><button type="button" data-view-button="mine">Providers and keys</button><button type="button" data-view-button="catalog">Catalog</button></div></header>
     <div class="setpane" data-view="mine">
       <h2>Where answers come from</h2>
       <div class="opts three" id="sourceCards" role="radiogroup" aria-label="Where answers come from">
@@ -200,7 +200,7 @@
   </section>
 
   <section class="page" id="page-connections">
-    <header class="ph"><div><h1>Plugins</h1><p>Extend chats and Agent with real service integrations.</p></div><button class="btn" type="button" id="refreshConnections">Refresh</button></header>
+    <header class="ph"><div><h1 data-i18n="page.plugins">Plugins</h1><p>Extend chats and Agent with real service integrations.</p></div><button class="btn" type="button" id="refreshConnections">Refresh</button></header>
     <p class="muted small mb">Connect real services to give chats and Agent access to the tools they provide. Account sign-ins stay encrypted in your local AI Monster Router; no plugin credentials are stored on this website.</p>
     <label class="search big mb"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="pluginSearch" type="search" placeholder="Search integrations…" aria-label="Search plugins"></label>
     <div class="card cb hide" id="connectionsOffline"><h2>Connect the local server first</h2><p class="muted small" id="connectionsOfflineText">Accounts can only be connected through AI Monster running on your computer.</p><div class="row mt"><button class="btn p" type="button" data-link-router>Connect the local server</button><button class="btn" type="button" data-section="local">How to install it</button></div></div>
@@ -208,7 +208,7 @@
   </section>
 
   <section class="page" id="page-connect">
-    <header class="ph"><div><h1>Connect your tools</h1><p>Use AI Monster as the single model endpoint for coding tools and other OpenAI-compatible apps.</p></div><span class="chip ac">Router integration</span></header>
+    <header class="ph"><div><h1 data-i18n="nav.connectTools">Connect your tools</h1><p>Use AI Monster as the single model endpoint for coding tools and other OpenAI-compatible apps.</p></div><span class="chip ac">Router integration</span></header>
     <div class="hero mb"><div class="in">
       <div><span class="live"><span class="pulse"></span> One endpoint</span><h2>One address for all your models.</h2><p>Run AI Monster on a computer or server, then point compatible tools at it. The browser site itself does not run background processes.</p><div class="row mt"><a class="btn p" href="https://github.com/zmlsaggg/AIMonster" target="_blank" rel="noopener noreferrer">Router source ↗</a><button class="btn" data-section="local">Connect the local server</button></div></div>
       <div class="conn"><div><span class="label">OpenAI-compatible base URL</span><div class="field"><code id="connectBase">http://127.0.0.1:4000/v1</code><button class="btn s ghost copy-value" data-copy="connectBase">Copy</button></div></div><div><span class="label">Model profiles</span><div class="field"><code>auto · auto:coding · auto:fast · auto:smart</code><button class="btn s ghost copy-literal" data-copy-text="auto:coding">Copy</button></div></div></div>
@@ -266,14 +266,14 @@
   </section>
 
   <section class="page" id="page-chats">
-    <header class="ph"><h1>Chats</h1><button class="btn p" type="button" id="newChat2" data-goto="playground"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New chat</button></header>
+    <header class="ph"><h1 data-i18n="nav.chats">Chats</h1><button class="btn p" type="button" id="newChat2" data-goto="playground"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New chat</button></header>
     <label class="search big"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="chatSearch" type="search" placeholder="Search your chats..." aria-label="Search your chats"></label>
     <p class="chatcount" id="chatCount"></p>
     <div id="chatList" class="chatlist"></div>
   </section>
 
   <section class="page" id="page-models">
-    <header class="ph"><div><h1>Models</h1><p>Explore connected models and create your own model IDs in the local Router config.</p></div><div class="row"><button class="btn" id="refreshCustomChains">Refresh custom models</button><button class="btn" id="refreshModels">Refresh models</button></div></header>
+    <header class="ph"><div><h1 data-i18n="page.models">Models</h1><p>Explore connected models and create your own model IDs in the local Router config.</p></div><div class="row"><button class="btn" id="refreshCustomChains">Refresh custom models</button><button class="btn" id="refreshModels">Refresh models</button></div></header>
     <div class="card mb custom-model-editor">
       <div class="ch"><div><h2>Your model presets</h2><p>Save named fallback chains directly to the running Router config. No editor or terminal needed.</p></div><span class="chip ac">Local config</span></div>
       <div class="cb">
@@ -292,7 +292,7 @@
   </section>
 
   <section class="page" id="page-activity">
-    <header class="ph"><div><h1>Activity</h1><p>Requests made from this browser session. This history is not uploaded to AI Monster.</p></div><button class="btn d" id="clearActivity">Clear activity</button></header>
+    <header class="ph"><div><h1 data-i18n="page.activity">Activity</h1><p>Requests made from this browser session. This history is not uploaded to AI Monster.</p></div><button class="btn d" id="clearActivity">Clear activity</button></header>
     <div class="grid g4 mb">
       <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></span><div><b id="activityTotal">0</b><span>requests</span></div></div>
       <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><div><b id="activityOk">0</b><span>successful</span></div></div>
@@ -303,7 +303,7 @@
   </section>
 
   <section class="page" id="page-agent">
-    <h1 class="sr">Agent</h1>
+    <h1 class="sr" data-i18n="page.agent">Agent</h1>
     <div class="chatwrap agentwrap is-empty" id="agentWrap">
       <div class="chatbar"><b id="agentTitle"></b><span class="muted small grow" id="agentInfo"></span><button class="iconbtn" id="agentNew" type="button" aria-label="New task" title="New task"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
       <div class="planpill"><span id="agentPlanText">Not connected</span><span class="sep">·</span><a href="#providers" data-goto="providers" id="agentPlanLink">Connect</a></div>
@@ -348,7 +348,7 @@
 
   <section class="page" id="page-projects">
     <header class="ph">
-      <div><h1>Projects</h1><p>Persistent workspaces for Agent. Folder access and project notes stay on this browser.</p></div>
+      <div><h1 data-i18n="page.projects">Projects</h1><p>Persistent workspaces for Agent. Folder access and project notes stay on this browser.</p></div>
       <button class="btn p" id="projectsOpenAgent" type="button">Open a folder in Agent</button>
     </header>
     <div class="grid g2" id="projectGrid"><div class="empty">Loading saved projects…</div></div>
@@ -356,7 +356,7 @@
   </section>
 
   <section class="page" id="page-library">
-    <header class="ph"><div><h1>Library</h1><p>Your personal collection of prompts and reusable instructions. Stored in this browser.</p></div></header>
+    <header class="ph"><div><h1 data-i18n="page.library">Library</h1><p>Your personal collection of prompts and reusable instructions. Stored in this browser.</p></div></header>
     <div class="card mb">
       <div class="ch"><div><h2>Save a prompt</h2><p>Keep useful instructions close at hand.</p></div></div>
       <form class="cb library-form" id="libraryForm">
@@ -370,7 +370,7 @@
   </section>
 
   <section class="page" id="page-router">
-    <header class="ph"><div><h1>Router status</h1><p>Live status from the AI Monster endpoint connected in Settings.</p></div><button class="btn" id="refreshStatus">Check status</button></header>
+    <header class="ph"><div><h1 data-i18n="page.routerStatus">Router status</h1><p>Live status from the AI Monster endpoint connected in Settings.</p></div><button class="btn" id="refreshStatus">Check status</button></header>
     <div class="grid g4 mb" id="routerStats">
       <div class="card cb router-placeholder"><span class="muted small">Router status</span><h2>Not checked</h2><p class="muted small">Connect to a running Router to display live statistics.</p></div>
     </div>
@@ -382,7 +382,7 @@
   </section>
 
   <section class="page" id="page-settings">
-    <header class="ph"><div><h1>Settings</h1></div></header>
+    <header class="ph"><div><h1 data-i18n="page.settings">Settings</h1></div></header>
     <div class="setlayout">
       <div class="setnav" role="group" aria-label="Settings sections">
         <button type="button" data-section="local"><svg class="i" aria-hidden="true"><use href="#i-router"/></svg>Local server</button>
