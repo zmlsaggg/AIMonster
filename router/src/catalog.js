@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PATHS } from './config.js';
 import { catalogUserAgent, modelKey } from './util.js';
-import { installMethod, updateInfo } from './update.js';
+import { installMethod } from './update.js';
 import { fetchVia, proxyFor } from './proxy.js';
 import * as st from './state.js';
 import { FREELLMAPI_CATALOG_URL, FREELLMPool_CATALOG_URL, mergeCatalogSources, parseFreellmpoolToml, verifyFreeLlmApiCatalog } from './catalog-sources.js';
@@ -368,11 +368,6 @@ export function catalogStatus() {
     last_error: lastError,
     supplemental: supplementalStatus,
   };
-}
-
-/** Is a newer router release out? (read from the catalog already loaded) */
-export function routerUpdate() {
-  return updateInfo(current?.router);
 }
 
 /** Background refresh loop. */

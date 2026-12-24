@@ -15,7 +15,7 @@ if (major < 18) {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const { loadConfig, saveConfig, configExists, addKey, removeKey, providerKeys, providerCfg, providerAccountId, hostOf, PATHS, STRATEGIES, CHAIN_NAME_RE, chainDef } = await import('../src/config.js');
-const { loadCatalog, catalog, catalogStatus, refreshCatalog, refreshHours, recommendScore, routerUpdate } = await import('../src/catalog.js');
+const { loadCatalog, catalog, catalogStatus, refreshCatalog, refreshHours, recommendScore } = await import('../src/catalog.js');
 const { upgradeInstall, installMethod, upgradeHint, latestRelease } = await import('../src/update.js');
 const st = await import('../src/state.js');
 const { runChat, allTargets, listModels, PROFILES, describeChain } = await import('../src/router.js');
@@ -416,7 +416,8 @@ async function cmdStatus() {
   out(`${bold('Today')}       ${r.today.requests} requests · ${r.today.ok} ok · ${r.today.fail} retried · ${r.today.tokens.toLocaleString()} tokens`);
   out(`${bold('Catalog')}     ${r.catalog.providers} providers, ${r.catalog.models} models — ${r.catalog.source}`);
   out(`${bold('Strategy')}    ${r.strategy}`);
-  if (r.update?.available) out(`${bold('Update')}      ${yellow(`version ${r.update.latest} is out`)} (you have ${r.version})  ${dim(r.update.command)}`);
+  if (r.update?.installed) out(`${bold('Update')}      ${yellow(`version ${r.update.installed} is installed`)}  ${dim('start AI Monster again to use it: aimonster')}`);
+  else if (r.update?.available) out(`${bold('Update')}      ${yellow(`version ${r.update.latest} is out`)} (you have ${r.version})  ${dim(r.update.command)}`);
   const tunnel = sshTunnelHint(cfg);
   if (tunnel) out(`${bold('SSH tunnel')}  ${tunnel.command}  ${dim(`→ ${tunnel.url}`)}`);
 }
@@ -626,7 +627,8 @@ async function cmdDoctor() {
   if (keys > 0) line(true, `${keys} API key${keys === 1 ? '' : 's'} saved`);
   else if (guest) out(`  ${dim('·')} No API key yet: guest mode answers without one, slowly  ${dim('add free keys for speed — aimonster providers')}`);
   else line(false, 'No API key saved', 'the router needs at least one free key — run: aimonster providers');
-  const upd = routerUpdate();
+  const release = await latestRelease();
+  const upd = { current: VERSION, latest: release?.version, available: Boolean(release) && compareVersions(release.version, VERSION) > 0, command: upgradeHint() };
   if (upd.available) out(`  ${yellow('↑')} Version ${upd.latest} is out (you have ${VERSION})  ${dim(upd.command)}`);
   if (cat) {
     for (const [slug, v] of Object.entries(cfg.providers)) {
@@ -750,13 +752,13 @@ async function cmdUpgrade() {
     return;
   }
   const latest = await latestRelease();
-  if (latest && compareVersions(latest, VERSION) <= 0 && !flags.force) {
+  if (latest && compareVersions(latest.version, VERSION) <= 0 && !flags.force) {
     out(green(`You already have the newest version (${VERSION}).`) + dim('  Reinstall anyway: aimonster upgrade --force'));
     return;
   }
   const wasRunning = await routerRunning(cfg);
   if (wasRunning) { out(dim('Stopping the running router…')); await cmdStop(); await sleep(800); }
-  const r = await upgradeInstall({ log: (m) => out(dim(m)) });
+  const r = await upgradeInstall({ sha256: latest?.sha256, log: (m) => out(dim(m)) });
   if (!r.ok) {
     out(red(`Upgrade failed: ${r.error}`));
     out(dim(`Nothing was changed. You can also run the installer again: ${upgradeHint('other')}`));

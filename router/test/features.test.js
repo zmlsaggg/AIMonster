@@ -338,15 +338,42 @@ test('the catalog User-Agent says version, system, Node major and install method
   assert.equal(catalogUserAgent('npm', { FREE_LLM_UA: 'minimal' }), `aimonster/${VERSION} (+https://github.com/zmlsaggg/AIMonster)`);
 });
 
-test('updateInfo: a newer release in the catalog is announced, junk is ignored', async () => {
-  const { updateInfo } = await import('../src/update.js');
+test('a new release on GitHub is verified, installed once and waits for the next start', async (t) => {
+  const { updateInfo, checkForUpdate } = await import('../src/update.js');
   const { VERSION } = await import('../src/util.js');
-  assert.equal(updateInfo({ latest: '99.0.0' }).available, true);
-  assert.equal(updateInfo({ latest: VERSION }).available, false);
-  assert.equal(updateInfo({ latest: '0.0.1' }).available, false);
-  assert.equal(updateInfo(null).available, false);
-  assert.equal(updateInfo({ latest: '99.0.0; rm -rf' }).latest, null);
-  assert.match(updateInfo({ latest: '99.0.0', notes_url: 'https://evil.example/x' }).notes_url, /^https:\/\/github\.com\/nejib1\/Free-LLM\//);
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), crypto = await import('node:crypto');
+  const { spawnSync } = await import('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-auto-')), app = path.join(dir, 'home', 'app');
+  const mk = (root, version) => { fs.mkdirSync(path.join(root, 'router', 'bin'), { recursive: true }); fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'aimonster', version })); fs.writeFileSync(path.join(root, 'router', 'bin', 'aimonster.js'), ''); };
+  const version = () => JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8')).version;
+  mk(app, VERSION); fs.writeFileSync(path.join(app, '.install-method'), 'installer\n');
+  mk(path.join(dir, 'src', 'package'), '98.0.0');
+  assert.equal(spawnSync('tar', ['-czf', path.join(dir, 'r.tgz'), '-C', path.join(dir, 'src'), 'package']).status, 0);
+  const tgz = fs.readFileSync(path.join(dir, 'r.tgz'));
+  let release, downloads = 0;
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (String(url).startsWith('https://api.github.com/repos/zmlsaggg/AIMonster/')) return Response.json(release);
+    assert.equal(url, 'https://github.com/zmlsaggg/AIMonster/releases/latest/download/aimonster.tgz');
+    downloads++; return new Response(tgz);
+  });
+  const rel = (v, sha) => ({ tag_name: `router-v${v}`, assets: [{ name: 'aimonster.tgz', digest: `sha256:${sha}` }] });
+  const good = crypto.createHash('sha256').update(tgz).digest('hex');
+  for (const v of [VERSION + '-9', '0.0.1-1', '99.0.0; rm -rf']) { release = rel(v, good); assert.equal((await checkForUpdate({ install: true, root: app })).available, false, v); }
+  release = rel('98.0.0-12', 'a'.repeat(64));
+  let u = await checkForUpdate({ install: true, root: app });
+  assert.match(u.error, /checksum/);
+  assert.equal(u.available, true);
+  assert.equal(version(), VERSION, 'a file with another checksum is not installed');
+  release = rel('98.0.0-12', good);
+  await checkForUpdate({ root: app });
+  assert.equal(version(), VERSION, 'only asked: nothing is installed');
+  await Promise.all([checkForUpdate({ install: true, root: app }), checkForUpdate({ install: true, root: app })]);
+  await checkForUpdate({ install: true, root: app });
+  u = updateInfo();
+  assert.equal(downloads, 2);
+  assert.equal(version(), '98.0.0');
+  assert.deepEqual([u.current, u.installed, u.available, u.error, u.command], [VERSION, '98.0.0', false, null, 'aimonster']);
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('aimonster upgrade swaps the installed files and refuses other kinds of install', async () => {

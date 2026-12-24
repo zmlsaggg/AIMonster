@@ -11,6 +11,18 @@ and the monthly [`data-YYYY.MM` releases](https://github.com/nejib1/Free-LLM/rel
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-24
+
+### Added
+- **Automatic updates.** A router installed with the installer checks our GitHub releases at the start and every half hour, verifies the checksum of a new version, installs it, and asks you in the dashboard to close and open AI Monster again. Other installs show the command to run. Settings → *Update automatically* turns the check off (or `AIMONSTER_NO_UPDATE_CHECK=1`).
+- Website: a page that stays open notices a new version within a few minutes and offers to reload. Every deployment gets its own build number.
+
+### Changed
+- The menu icons are the same on the website and in the dashboard.
+
+### Fixed
+- The dashboard announced versions of the upstream project instead of ours.
+
 ## [1.9.0] - 2026-12-24
 
 ### Added

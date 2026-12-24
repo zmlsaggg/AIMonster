@@ -1,6 +1,7 @@
-// Which way the router was installed, whether a newer release exists, and
-// `aimonster upgrade`. The "newer release" information comes with the catalog the
-// router already downloads: no extra request is made to find out.
+// Which way the router was installed, whether a newer release is on GitHub, and
+// installing it: `aimonster upgrade`, or by itself while the router runs. The new
+// files are used from the next start.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -10,11 +11,17 @@ import { VERSION, compareVersions } from './util.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const TARBALL = 'https://github.com/zmlsaggg/AIMonster/releases/latest/download/aimonster.tgz';
 
-/** Version of our newest release (tag router-v1.9.0-8), or null when GitHub cannot be asked. */
+const RELEASE = 'https://api.github.com/repos/zmlsaggg/AIMonster/releases/latest';
+export const NOTES = 'https://github.com/zmlsaggg/AIMonster/blob/main/CHANGELOG.md';
+
+/** Our newest release (tag router-v1.9.0-8) as { version, sha256 }, or null when GitHub cannot be asked. */
 export async function latestRelease() {
   try {
-    const r = await fetch('https://api.github.com/repos/zmlsaggg/AIMonster/releases/latest', { signal: AbortSignal.timeout(8000), headers: { 'user-agent': `aimonster/${VERSION}` } });
-    return String((await r.json()).tag_name || '').match(/(\d+\.\d+\.\d+)/)?.[1] || null;
+    const r = await fetch(RELEASE, { signal: AbortSignal.timeout(8000), headers: { 'user-agent': `aimonster/${VERSION}` } });
+    const j = await r.json();
+    const version = String(j.tag_name || '').match(/^router-v(\d+\.\d+\.\d+)(?:-\d+)?$/)?.[1];
+    const sha256 = String((j.assets || []).find((a) => a.name === 'aimonster.tgz')?.digest || '').match(/^sha256:([0-9a-f]{64})$/)?.[1] || null;
+    return version ? { version, sha256 } : null;
   } catch { return null; }
 }
 
@@ -48,18 +55,50 @@ export function upgradeHint(method = installMethod()) {
   }
 }
 
-/** { current, latest, available, notes_url, command } from what the catalog says. */
-export function updateInfo(catalogRouter) {
-  const latest = /^\d+\.\d+\.\d+$/.test(String(catalogRouter?.latest || '')) ? catalogRouter.latest : null;
+const found = { latest: null, installed: null, error: null };
+let running = null;
+
+/** What the dashboard and `aimonster status` show. installed: the new files are in place and wait for the next start. */
+export function updateInfo() {
   const method = installMethod();
+  const { latest, installed, error } = found;
   return {
-    current: VERSION,
-    latest,
-    available: Boolean(latest) && compareVersions(latest, VERSION) > 0,
-    notes_url: typeof catalogRouter?.notes_url === 'string' && /^https:\/\/(github\.com\/nejib1\/Free-LLM|free-llm\.com)\//.test(catalogRouter.notes_url) ? catalogRouter.notes_url : 'https://github.com/nejib1/Free-LLM/blob/main/CHANGELOG.md',
-    method,
-    command: upgradeHint(method),
+    current: VERSION, latest, installed, error, method, notes_url: NOTES,
+    available: Boolean(latest) && compareVersions(latest, installed || VERSION) > 0,
+    installing: Boolean(running), can_install: method === 'installer',
+    command: installed ? 'aimonster' : upgradeHint(method),
   };
+}
+
+/** Ask GitHub for a newer release and, when wanted and possible, install it. Only one run at a time. */
+export async function checkForUpdate({ install = false, root = ROOT } = {}) {
+  if (running) return running;
+  const release = await latestRelease();
+  if (release) found.latest = release.version;
+  const wanted = release && compareVersions(release.version, found.installed || VERSION) > 0;
+  if (!wanted || !install || installMethod(root) !== 'installer') return updateInfo();
+  running ||= (async () => {
+    const r = await upgradeInstall({ root, sha256: release.sha256 });
+    if (r.ok) found.installed = r.version;
+    found.error = r.ok ? null : r.error;
+  })().finally(() => { running = null; });
+  await running;
+  return updateInfo();
+}
+
+/** While the router runs: look for a new release at the start and every half hour. */
+export function startUpdateChecks(cfg, say = () => {}) {
+  if (process.env.FREE_LLM_NO_UPDATE_CHECK === '1') return;
+  let told = null;
+  const look = async () => {
+    if (cfg.auto_update === false) return;
+    const u = await checkForUpdate({ install: true });
+    const news = u?.installed ? `  Version ${u.installed} is installed. Close AI Monster and open it again: aimonster`
+      : u?.available ? `  Version ${u.latest} is out (you have ${u.current}): ${u.command}` : null;
+    if (news && news !== told) say(told = news);
+  };
+  look().catch(() => {});
+  setInterval(() => look().catch(() => {}), 30 * 60000).unref();
 }
 
 /**
@@ -67,7 +106,7 @@ export function updateInfo(catalogRouter) {
  * install.sh / install.ps1 (the app lives in <home>/app); other installs are
  * upgraded with their own tool. Returns { ok, version?, error? }.
  */
-export async function upgradeInstall({ url = process.env.FREE_LLM_TARBALL || TARBALL, root = ROOT, log = () => {} } = {}) {
+export async function upgradeInstall({ url = process.env.FREE_LLM_TARBALL || TARBALL, root = ROOT, sha256 = null, log = () => {} } = {}) {
   if (installMethod(root) !== 'installer') return { ok: false, error: `this copy was not installed by the installer; upgrade it with: ${upgradeHint(installMethod(root))}` };
   const parent = path.dirname(root);
   const tmp = fs.mkdtempSync(path.join(parent, '.upgrade-'));
@@ -82,6 +121,7 @@ export async function upgradeInstall({ url = process.env.FREE_LLM_TARBALL || TAR
     } else {
       fs.copyFileSync(url.replace(/^file:\/\//, ''), tgz);
     }
+    if (sha256 && !process.env.FREE_LLM_TARBALL && crypto.createHash('sha256').update(fs.readFileSync(tgz)).digest('hex') !== sha256) throw new Error('the download does not match the checksum on GitHub');
     const x = spawnSync('tar', ['-xzf', tgz, '-C', tmp], { encoding: 'utf8' });
     if (x.status !== 0) throw new Error(`could not unpack the download${x.stderr ? `: ${x.stderr.trim().split('\n')[0]}` : x.error ? `: ${x.error.message}` : ''}`);
     const fresh = path.join(tmp, 'package');
