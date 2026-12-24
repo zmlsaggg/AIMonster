@@ -259,7 +259,8 @@
   const api = window.MonsterApi;
   const canWrite = typeof window.showDirectoryPicker === "function";
   let ws = null, root = null, name = "", messages = [], abort = null, waiting = false; // waiting: a task was sent before a folder was open
-  let projectId = null, projectInstructions = "";
+  let projectId = null, projectInstructions = "", conversationId = "";
+  const newConversationId = () => "agent:" + (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
   const PROJECT_DB = "ai-monster-project-workspaces-v1";
   function openProjectDb() {
     return new Promise((resolve, reject) => {
@@ -282,10 +283,20 @@
     });
   }
   async function persistProject() {
-    if (!root || !projectId || !ws) return;
+    if (!ws) return;
+    const historyMessages = messages.filter(item => (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.trim())
+      .map(item => ({ role: item.role, content: item.content })).slice(-60);
+    if (historyMessages.length) api.saveHistoryChat?.({
+      id: conversationId || (conversationId = newConversationId()),
+      mode: "agent",
+      title: historyMessages.find(item => item.role === "user")?.content || name || "Agent session",
+      messages: historyMessages,
+      updated: Date.now()
+    });
+    if (!root || !projectId) return;
     try {
       await projectStore("readwrite", store => store.put({
-        id: projectId, name, handle: root, updatedAt: Date.now(),
+        id: projectId, name, handle: root, conversationId, updatedAt: Date.now(),
         instructions: projectInstructions, messages: messages.slice(-120),
         changes: [...ws.changes.entries()]
       }));
@@ -342,10 +353,11 @@
   function openProject(files, projectName, handle, saved = {}) {
     ws = new Workspace(files); root = handle; name = projectName;
     projectId = handle ? (saved.id || (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now().toString(36))) : null;
+    conversationId = saved.conversationId || (projectId ? "agent:" + projectId : newConversationId());
     projectInstructions = saved.instructions || "";
     messages = Array.isArray(saved.messages) ? saved.messages : [];
     ws.changes = new Map(Array.isArray(saved.changes) ? saved.changes : []);
-    $("agentLog").replaceChildren(); $("agentApplyResult").classList.add("hide");
+    $("agentLog").replaceChildren(); $("agentApplyResult").classList.add("hide"); clearRouteStatus();
     messages.filter(item => (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content)
       .slice(-30).forEach(item => message(item.role === "user", item.content));
     render();
@@ -356,8 +368,9 @@
   }
   function newTask() {
     if (busy() || !discardOk()) return;
+    conversationId = newConversationId();
     messages = []; ws?.changes.clear();
-    $("agentLog").replaceChildren(); $("agentApplyResult").classList.add("hide");
+    $("agentLog").replaceChildren(); $("agentApplyResult").classList.add("hide"); clearRouteStatus();
     render(); $("agentTask").focus();
   }
   function startEmpty() { if (!busy() && discardOk()) openProject(new Map(), "new-project", null); }
@@ -406,6 +419,12 @@
     if (!user) window.MonsterMarkdown.render(bubble, text);
     row.append(bubble); log(row);
   }
+  function setRouteStatus(text) {
+    const status = $("agentRouteStatus");
+    if (!status) return;
+    status.textContent = text; status.hidden = !text;
+  }
+  function clearRouteStatus() { setRouteStatus(""); }
   const VERBS = { list_files: "Listed files", read_file: "Read", search: "Searched", edit_file: "Edited", write_file: "Wrote" };
   function onEvent(event) {
     if (event.type === "thinking") { log(node("div", "agent-wait muted small", "Working…")); return; }
@@ -413,7 +432,7 @@
     if (event.type === "route-fallback") {
       const text = window.MonsterI18n?.t("agent.routeFallback", { from: event.from, to: event.to })
         || "Rate limited or unavailable · switched " + event.from + " → " + event.to;
-      log(node("p", "agent-route-fallback", text));
+      setRouteStatus(text);
       return;
     }
     if (event.type === "text") { message(false, event.text); return; }
@@ -460,7 +479,7 @@
       }
     }
     $("agentLog").querySelector(".agent-wait")?.remove();
-    abort = null; render(); persistProject();
+    abort = null; render(); await persistProject();
   }
 
   async function save(path) {
