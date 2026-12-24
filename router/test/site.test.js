@@ -813,6 +813,15 @@ test('Providers, Models, Activity and Swarm use compact, functional layouts', ()
   assert.match(css, /\.provider-actions-row/);
   assert.match(css, /\.activity-toolbar/);
   assert.match(css, /\.swarm-agent-avatar/);
+  const i18n = read('i18n.js');
+  const picker = read('model-picker.js');
+  assert.match(i18n, /function syncLocale\(reason\)/);
+  assert.match(i18n, /free-monster:navigate", \(\) => syncLocale\("navigation"\)/);
+  assert.match(i18n, /syncLocale\("visibility"\)/);
+  assert.match(picker, /data-model-picker-manage/);
+  assert.match(providerPage, /id="combinedProviders"/);
+  assert.match(html, /data-i18n="picker\.manageProviders"/);
+  assert.match(css, /\.swarm-model-control \.model-picker-menu\{right:auto;left:0;top:calc\(100% \+ 8px\);bottom:auto;z-index:80\}/);
 });
 
 test('Swarm supports one to ten specialists and bounded concurrency', async () => {

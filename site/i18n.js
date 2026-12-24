@@ -259,6 +259,8 @@
   });
   Object.assign(translations.fr,{"picker.chooseModel":"Choisir un modèle","picker.search":"Rechercher des modèles…","picker.agentModel":"Modèle de l’agent","picker.coordinatorModel":"Modèle coordinateur","picker.automatic":"Routage automatique","picker.presets":"Vos préréglages","picker.available":"Modèles disponibles","picker.noMatches":"Aucun modèle correspondant","picker.noModels":"Aucun modèle disponible","picker.trySearch":"Essayez un autre nom de modèle ou fournisseur.","providers.customApi":"Connecter une API OpenAI personnalisée","activity.clear":"Effacer l’activité","activity.successful":"Réussies","activity.failed":"Échouées","activity.modelsUsed":"modèles utilisés","activity.all":"Toutes","activity.anyDuration":"Toutes durées","activity.under1":"Moins de 1 s","activity.1to5":"1–5 s","activity.5to15":"5–15 s","activity.over15":"Plus de 15 s","activity.recent":"Requêtes récentes","activity.result":"Résultat"});
   Object.assign(translations.de,{"picker.chooseModel":"Modell auswählen","picker.search":"Modelle suchen…","picker.agentModel":"Agentenmodell","picker.coordinatorModel":"Koordinatormodell","picker.automatic":"Automatisches Routing","picker.presets":"Eigene Presets","picker.available":"Verfügbare Modelle","picker.noMatches":"Keine passenden Modelle","picker.noModels":"Noch keine Modelle verfügbar","picker.trySearch":"Anderen Modellnamen oder Anbieter versuchen.","providers.customApi":"Eigene OpenAI-kompatible API verbinden","activity.clear":"Aktivität löschen","activity.successful":"Erfolgreich","activity.failed":"Fehlgeschlagen","activity.modelsUsed":"verwendete Modelle","activity.all":"Alle","activity.anyDuration":"Beliebige Dauer","activity.under1":"Unter 1 s","activity.1to5":"1–5 s","activity.5to15":"5–15 s","activity.over15":"Über 15 s","activity.recent":"Letzte Anfragen","activity.result":"Ergebnis"});
+  en["picker.manageProviders"] = "Manage providers";
+  translations.ru = { ...(translations.ru || {}), "picker.manageProviders": "Управление провайдерами" };
   const t = (key, values = {}) => {
     let value = (translations[locale] && translations[locale][key]) || en[key] || key;
     for (const [name, replacement] of Object.entries(values || {})) value = value.replaceAll("{" + name + "}", String(replacement));
@@ -297,17 +299,33 @@
     try { locale = normalize(localStorage.getItem(STORAGE) || navigator.language); }
     catch { locale = normalize(navigator.language); }
     apply();
-    window.addEventListener("free-monster:navigate",()=>apply());
-    window.addEventListener("storage",event=>{
-      if(event.key!==STORAGE||!event.newValue)return;
-      const next=normalize(event.newValue);if(next!==locale){locale=next;apply();window.dispatchEvent(new CustomEvent("aimonster:language-change",{detail:{language:locale,external:true}}));}
+    function syncLocale(reason) {
+      let next = locale;
+      try {
+        const saved = localStorage.getItem(STORAGE);
+        if (saved) next = normalize(saved);
+      } catch { /* keep the in-memory locale when storage is unavailable */ }
+      const changed = next !== locale;
+      locale = next;
+      apply();
+      // Dynamic views (Activity, provider rows and model menus) must be rebuilt too.
+      window.dispatchEvent(new CustomEvent("aimonster:language-change", {
+        detail: { language: locale, external: changed, reason }
+      }));
+    }
+    window.addEventListener("free-monster:navigate", () => syncLocale("navigation"));
+    window.addEventListener("storage", event => {
+      if (event.key !== STORAGE) return;
+      const next = normalize(event.newValue || navigator.language);
+      const changed = next !== locale;
+      locale = next;
+      apply();
+      if (changed) window.dispatchEvent(new CustomEvent("aimonster:language-change", {
+        detail: { language: locale, external: true, reason: "storage" }
+      }));
     });
-    document.addEventListener("visibilitychange",()=>{
-      if(document.hidden)return;
-      let saved="";try{saved=localStorage.getItem(STORAGE)||"";}catch{}
-      const next=saved?normalize(saved):locale;
-      if(next!==locale){locale=next;apply();window.dispatchEvent(new CustomEvent("aimonster:language-change",{detail:{language:locale,external:true}}));}
-      else apply();
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) syncLocale("visibility");
     });
     if(window.MutationObserver){
       const observer=new MutationObserver(records=>{
