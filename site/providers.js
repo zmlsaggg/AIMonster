@@ -127,6 +127,7 @@
   // ---------- the list ----------
   const node = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; };
   const button = (text, className, onClick) => { const b = node("button", className, text); b.type = "button"; b.addEventListener("click", onClick); return b; };
+  const tr = (key, fallback, values) => window.MonsterI18n?.t(key, values) || fallback;
 
   /**
    * box: element to fill. source: { items() -> [{ slug, name, meta, on, noKey, keys: [{ id, text, bad }], keyUrl, signIn }],
@@ -137,22 +138,22 @@
     let query = "", filter = "all", all = false, order = [];
     const open = new Set(), results = new Map();
     const needsKey = (i) => !i.noKey && !i.keys.length;
-    const search = node("input"); search.type = "search"; search.placeholder = "Search providers"; search.setAttribute("aria-label", "Search providers");
+    const search = node("input"); search.type = "search"; search.placeholder = tr("providers.search", "Search providers"); search.setAttribute("aria-label", tr("providers.search", "Search providers"));
     const wrap = node("label", "search grow"); wrap.append(search);
     const seg = node("div", "seg"), bar = node("div", "plist-bar"), foot = node("div", "plist-foot"), rows = node("div", "plist"), count = node("span", "muted small grow");
-    [["all", "All"], ["on", "On"], ["free", "No key needed"]].forEach(([id, label]) => {
-      const b = button(label, "", () => { filter = id; draw(); }); b.dataset.filter = id; seg.append(b);
+    [["all", "providers.filterAll", "All"], ["on", "providers.filterOn", "On"], ["free", "providers.noKey", "No key needed"]].forEach(([id, key, fallback]) => {
+      const b = button(fallback, "", () => { filter = id; draw(); }); b.dataset.filter = id; b.dataset.labelKey = key; b.dataset.labelFallback = fallback; seg.append(b);
     });
     const guard = async (work) => { try { await work(); } catch (error) { onError(error); } draw(); };
     const many = async (items, value) => { for (const i of items) await source.toggle(i.slug, value); };
-    const allFree = button("Turn on all without a key", "btn s", () => guard(() => many(source.items().filter((i) => i.noKey && !i.on), true)));
-    const allOff = button("Turn off all", "btn s", () => guard(() => many(source.items().filter((i) => i.on), false)));
+    const allFree = button(tr("providers.turnOnAll", "Turn on all without a key"), "btn s", () => guard(() => many(source.items().filter((i) => i.noKey && !i.on), true)));
+    const allOff = button(tr("providers.turnOffAll", "Turn off all"), "btn s", () => guard(() => many(source.items().filter((i) => i.on), false)));
     bar.append(wrap, seg); foot.append(count, allFree, allOff); box.replaceChildren(bar, foot, rows);
     search.addEventListener("input", () => { query = search.value.trim().toLowerCase(); draw(); });
 
     async function saveKey(item, input) {
       const key = input.value.trim(); if (!key) { input.focus(); return; }
-      results.set(item.slug, { text: "Checking the key…" }); draw();
+      results.set(item.slug, { text: tr("providers.checkingKey", "Checking the key…") }); draw();
       await guard(async () => { results.delete(item.slug); const r = await source.addKey(item.slug, key); if (r) results.set(item.slug, r); });
     }
     function row(item) {
@@ -162,8 +163,8 @@
       const text = node("span", "ptext"); text.append(node("b", "", item.name), node("small", "", item.meta));
       const mark = node("span", "provider-monogram", item.name.trim().charAt(0).toUpperCase()); mark.setAttribute("aria-hidden", "true");
       main.append(mark, text);
-      if (item.keys.some((k) => k.bad)) main.append(node("span", "chip bad", "Key rejected"));
-      else if (item.noKey && !item.keys.length) main.append(node("span", "chip", "No key needed"));
+      if (item.keys.some((k) => k.bad)) main.append(node("span", "chip bad", tr("providers.keyRejected", "Key rejected")));
+      else if (item.noKey && !item.keys.length) main.append(node("span", "chip", tr("providers.noKey", "No key needed")));
       const label = node("label", "switch bare"), box = node("input"); box.type = "checkbox"; box.checked = item.on; box.setAttribute("role", "switch"); box.setAttribute("aria-label", item.name); box.dataset.focus = "switch:" + item.slug;
       box.addEventListener("change", () => {
         if (box.checked && needsKey(item)) { open.add(item.slug); draw(); rows.querySelector('[data-key="' + CSS.escape(item.slug) + '"]')?.focus(); return; }
@@ -175,36 +176,38 @@
       item.keys.forEach((k) => {
         const line = node("div", "pkey"); line.append(node("code", "grow", k.text));
         if (k.bad) line.append(node("span", "small muted", k.bad));
-        line.append(button("Remove", "btn s ghost d", () => guard(() => { results.delete(item.slug); return source.removeKey(item.slug, k.id); }))); body.append(line);
+        line.append(button(tr("providers.remove", "Remove"), "btn s ghost d", () => guard(() => { results.delete(item.slug); return source.removeKey(item.slug, k.id); }))); body.append(line);
       });
       if (item.signIn && needsKey(item)) {
-        const line = node("div", "row"); line.append(button("Sign in with " + item.name.replace(/ Inference.*/, ""), "btn p", () => guard(async () => { results.delete(item.slug); results.set(item.slug, { text: "Waiting for the sign-in…" }); const wait = item.signIn(); draw(); try { results.set(item.slug, await wait); } catch (error) { results.delete(item.slug); throw error; } })), node("span", "muted small", "or paste a key:")); body.append(line);
+        const line = node("div", "row"); line.append(button(tr("providers.signInWith", "Sign in with {name}", { name: item.name.replace(/ Inference.*/, "") }), "btn p", () => guard(async () => { results.delete(item.slug); results.set(item.slug, { text: tr("providers.waitingSignIn", "Waiting for the sign-in…") }); const wait = item.signIn(); draw(); try { results.set(item.slug, await wait); } catch (error) { results.delete(item.slug); throw error; } })), node("span", "muted small", tr("providers.orPasteKey", "or paste a key:"))); body.append(line);
       }
       const form = node("form", "secret-field"), input = node("input"); input.type = "password"; input.autocomplete = "off"; input.spellcheck = false; input.dataset.key = item.slug;
-      input.placeholder = item.keys.length ? "Paste another key" : item.noKey ? "Optional: your own key" : "Paste your " + item.name + " key"; input.setAttribute("aria-label", item.name + " API key");
-      const add = node("button", "btn", needsKey(item) ? "Add and turn on" : "Add key"); add.type = "submit";
+      input.placeholder = item.keys.length ? tr("providers.pasteAnotherKey", "Paste another key") : item.noKey ? tr("providers.optionalKey", "Optional: your own key") : tr("providers.pasteProviderKey", "Paste your {name} key", { name: item.name }); input.setAttribute("aria-label", item.name + " API key");
+      const add = node("button", "btn", needsKey(item) ? tr("providers.addAndOn", "Add and turn on") : tr("providers.addKey", "Add key")); add.type = "submit";
       form.append(input, add); form.addEventListener("submit", (event) => { event.preventDefault(); saveKey(item, input); }); body.append(form);
       const acts = node("div", "row");
-      if (/^https:\/\//.test(item.keyUrl || "")) { const a = node("a", "btn s", item.noKey ? "Website" : "Get a key"); a.href = item.keyUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; acts.append(a); }
-      if (item.keys.length || (item.noKey && source.testsWithoutKey)) acts.append(button("Test", "btn s", () => { results.set(item.slug, { text: "Testing…" }); draw(); guard(async () => { results.delete(item.slug); results.set(item.slug, await source.test(item.slug)); }); }));
+      if (/^https:\/\//.test(item.keyUrl || "")) { const a = node("a", "btn s", item.noKey ? tr("providers.website", "Website") : tr("providers.getKey", "Get a key")); a.href = item.keyUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; acts.append(a); }
+      if (item.keys.length || (item.noKey && source.testsWithoutKey)) acts.append(button(tr("providers.test", "Test"), "btn s", () => { results.set(item.slug, { text: tr("providers.testing", "Testing…") }); draw(); guard(async () => { results.delete(item.slug); results.set(item.slug, await source.test(item.slug)); }); }));
       body.append(acts);
       const result = results.get(item.slug); if (result) { const r = node("div", "result" + (result.ok === undefined ? "" : result.ok ? " ok" : " bad"), result.text); r.setAttribute("role", "status"); body.append(r); }
       el.append(body); return el;
     }
     function draw() {
+      search.placeholder = tr("providers.search", "Search providers"); search.setAttribute("aria-label", search.placeholder);
       const focused = document.activeElement?.dataset?.focus, typed = document.activeElement?.dataset?.key, items = source.items(), value = typed && document.activeElement.value;
       // Keep every row where it is while the user is switching; what is on moves up the next time the list opens.
       const place = new Map(order.map((slug, i) => [slug, i]));
       items.sort((a, b) => (place.get(a.slug) ?? 1e6) - (place.get(b.slug) ?? 1e6));
       const found = items.filter((i) => (!query || (i.name + " " + i.slug).toLowerCase().includes(query)) && (filter === "all" || (filter === "on" ? i.on : i.noKey)));
       const shown = all || query || filter !== "all" ? found : found.slice(0, Math.max(16, items.filter((i) => i.on).length + 8));
-      seg.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.filter === filter); b.setAttribute("aria-pressed", String(b.dataset.filter === filter)); });
+      seg.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.filter === filter); b.setAttribute("aria-pressed", String(b.dataset.filter === filter)); b.textContent = tr(b.dataset.labelKey, b.dataset.labelFallback); });
+      allFree.textContent = tr("providers.turnOnAll", "Turn on all without a key"); allOff.textContent = tr("providers.turnOffAll", "Turn off all");
       const on = items.filter((i) => i.on);
-      count.textContent = on.length + " of " + items.length + " on";
+      count.textContent = tr("providers.enabledCount", "{on} of {total} on", { on: on.length, total: items.length });
       allFree.disabled = !items.some((i) => i.noKey && !i.on); allOff.disabled = !on.length;
       rows.replaceChildren(...shown.map(row));
-      if (!found.length) rows.append(node("div", "empty", filter === "on" && !query ? "Nothing is on yet." : "No providers match."));
-      if (shown.length < found.length) { const more = node("div", "pmore"); more.append(button("Show all " + found.length, "btn", () => { all = true; draw(); })); rows.append(more); }
+      if (!found.length) rows.append(node("div", "empty", filter === "on" && !query ? tr("providers.noneOn", "Nothing is on yet.") : tr("providers.noMatches", "No providers match.")));
+      if (shown.length < found.length) { const more = node("div", "pmore"); more.append(button(tr("providers.showAll", "Show all {total}", { total: found.length }), "btn", () => { all = true; draw(); })); rows.append(more); }
       const again = typed && rows.querySelector('[data-key="' + CSS.escape(typed) + '"]'); if (again && value && !results.get(typed)) { again.value = value; again.focus(); }
       if (focused) rows.querySelector('[data-focus="' + CSS.escape(focused) + '"]')?.focus();
     }

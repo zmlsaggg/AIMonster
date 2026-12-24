@@ -50,11 +50,19 @@
     return h;
   }
   /** One chat request to the chosen source. served: the model that answered. */
+  function qualifyServedModel(route, actual, providerKnown){
+    const resolved=String(actual||"").trim();
+    if(!resolved)return route;
+    if(!providerKnown)return resolved;
+    const current=String(route||""),slash=current.indexOf("/"),provider=slash>0?current.slice(0,slash):"";
+    return provider&&!resolved.startsWith(provider+"/")?provider+"/"+resolved:resolved;
+  }
   async function requestChat(body,signal){
-    if(source()==="multi"){await catalogReady;return providers.request(body,signal);}
+    if(source()==="multi"){await catalogReady;const result=await providers.request(body,signal);return {...result,providerKnown:true};}
     const response=await fetch(secureBase()+"/chat/completions",{method:"POST",headers:headers(true),signal,body:JSON.stringify(body)});
     if(!response.ok)throw new Error(await responseError(response));
-    return {response,served:body.model};
+    const provider=response.headers.get("x-aimonster-provider"), actualModel=response.headers.get("x-aimonster-model");
+    return {response,served:provider&&actualModel?provider+"/"+actualModel:body.model,providerKnown:Boolean(provider&&actualModel)};
   }
   async function routerAdmin(path,method="GET",body){
     const response=await fetch(secureBase("router").replace(/\/v1\/?$/,"")+"/admin/api/"+path,{method,headers:headers(Boolean(body),"router"),...(body?{body:JSON.stringify(body)}:{})});
@@ -488,12 +496,14 @@
   function renderModels(){
     const body=$("modelList");if(!body)return;
     const query=($("modelSearch")?.value||"").trim().toLowerCase();
-    const visible=state.models.filter(m=>(String(m.id||"")+" "+String(m.owned_by||"")).toLowerCase().includes(query));
+    const visible=state.models.filter(m=>(String(m.id||"")+" "+String(m.owned_by||"")+" "+(Array.isArray(m.providers)?m.providers.join(" "):"")).toLowerCase().includes(query));
     body.replaceChildren();
     $("modelCount").textContent=visible.length+" / "+state.models.length+" models";
     if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.innerHTML='<div class="empty">No models. Turn on some in Providers.</div>';tr.append(td);body.append(tr);return;}
     visible.forEach(model=>{
       const tr=document.createElement("tr");
+      tr.dataset.modelId=String(model.id||"");
+      tr.dataset.providers=(Array.isArray(model.providers)?model.providers:String(model.owned_by||"")).toString();
       const name=document.createElement("td");name.className="table-model";name.textContent=model.name||model.id;
       const owner=document.createElement("td");owner.textContent=model.owned_by||"Provider model";
       const id=document.createElement("td");id.innerHTML="<code></code>";id.firstChild.textContent=model.id;
@@ -804,7 +814,26 @@
     const acts=document.createElement("div");acts.className="acts";
     if(!message.failed)acts.append(iconButton("copy","Copy",()=>copyText(message.content)));
     acts.append(iconButton("retry","Retry",()=>retry(message)));
-    if(message.meta)acts.append(providerText("span",message.meta+(message.stopped?" · stopped":"")));
+    if(message.meta){
+      const meta=String(message.meta),slash=meta.indexOf("/");
+      const hasProvider=message.metaHasProvider===true || (message.metaHasProvider===undefined && source()!=="custom" && slash>0);
+      if(hasProvider&&slash>0){
+        const provider=meta.slice(0,slash),model=meta.slice(slash+1),group=providerText("span","");
+        group.className="message-provenance";
+        const providerLink=document.createElement("button");providerLink.type="button";providerLink.textContent="provider: "+provider;
+        providerLink.title="Find "+provider+" in Models";providerLink.addEventListener("click",()=>window.MonsterApi?.openModelProvider(provider));
+        const divider=providerText("span","·");divider.className="provenance-divider";
+        const modelLink=document.createElement("button");modelLink.type="button";modelLink.textContent="model: "+model;
+        modelLink.title="Find this model in Models";modelLink.addEventListener("click",()=>window.MonsterApi?.openModelEntry(meta));
+        group.append(providerLink,divider,modelLink);
+        if(message.stopped)group.append(providerText("span","· stopped"));
+        acts.append(group);
+      }else{
+        const label=providerText("span","model: "+meta+(message.stopped?" · stopped":""));
+        label.className="message-provenance-static";
+        acts.append(label);
+      }
+    }
     return acts;
   }
   function retry(message){
@@ -818,29 +847,31 @@
     safeStore(sessionStorage,ACTIVITY_STORAGE,JSON.stringify(state.activity));
     renderActivity();updateOverview();
   }
-  async function readStream(response,onText){
+  async function readStream(response,onText,onModel=()=>{}){
     if(!/event-stream/i.test(response.headers.get("content-type")||"")||!response.body?.getReader){
       const body=await response.text();let data;
       try{data=JSON.parse(body);}catch{data=null;}
       if(data){
         if(data.error)throw new Error(data.error.message||String(data.error));
+        if(typeof data.model==="string"&&data.model)onModel(data.model);
         const content=data.choices?.[0]?.message?.content??"";
         onText(typeof content==="string"?content:JSON.stringify(content));return;
       }
-      body.split(/\r?\n/).forEach(line=>streamLine(line,onText));return;
+      body.split(/\r?\n/).forEach(line=>streamLine(line,onText,onModel));return;
     }
     const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",done=false;
     while(!done){
       const part=await reader.read();done=part.done;buffer+=decoder.decode(part.value||new Uint8Array(),{stream:!done});
       const lines=buffer.split(/\r?\n/);buffer=done?"":lines.pop()||"";
-      lines.forEach(line=>streamLine(line,onText));
+      lines.forEach(line=>streamLine(line,onText,onModel));
     }
   }
-  function streamLine(line,onText){
+  function streamLine(line,onText,onModel=()=>{}){
     if(!line.startsWith("data:"))return;
     const payload=line.slice(5).trim();if(!payload||payload==="[DONE]")return;
     let event;try{event=JSON.parse(payload);}catch{return;}
     if(event.error)throw new Error(event.error.message||"Streaming response failed.");
+    if(typeof event.model==="string"&&event.model)onModel(event.model);
     const delta=event.choices?.[0]?.delta?.content;
     if(typeof delta==="string")onText(delta);
     else if(Array.isArray(delta))onText(delta.filter(x=>x.type==="text").map(x=>x.text||"").join(""));
@@ -892,7 +923,7 @@
     if(state.loading||!ready())return;
     const chat=state.chat,model=currentModel(),controller=new AbortController();
     state.loading=true;state.abort={chat,controller};updateSendButton();renderChat();
-    const started=performance.now();let text="",frame=0,failure=null,served=model;
+    const started=performance.now();let text="",frame=0,failure=null,served=model,providerKnown=false;
     // Look the bubble up each time: the user may open another chat and come back mid-answer.
     const paint=()=>{
       frame=0;if(state.chat!==chat)return;
@@ -905,18 +936,22 @@
       if(tools.length){
         const answer=await window.MonsterConnections.converse({request:routerAdmin,list:tools,messages,signal:controller.signal,
           onStep:name=>{const bubble=state.chat===chat&&el.stream.querySelector(".msg.busy .bub");if(bubble)bubble.textContent="Using "+name.replace(/_/g," ")+"…";},
-          call:async(body,signal)=>{const effort=window.MonsterFeatures?.reasoningEffort(model);const r=await requestChat({model,...body,...(effort?{reasoning_effort:effort}:{})},signal);served=r.served;const data=await r.response.json();if(data.error)throw new Error(data.error.message||String(data.error));return data;}});
+          call:async(body,signal)=>{const effort=window.MonsterFeatures?.reasoningEffort(model);const r=await requestChat({model,...body,...(effort?{reasoning_effort:effort}:{})},signal);served=r.served;providerKnown=Boolean(r.providerKnown);const data=await r.response.json();if(data.error)throw new Error(data.error.message||String(data.error));served=qualifyServedModel(served,data.model,providerKnown);return data;}});
         text=answer.text;
       }else{
         const effort=window.MonsterFeatures?.reasoningEffort(model);const answer=await requestChat({model,messages,stream:true,...(effort?{reasoning_effort:effort}:{})},controller.signal);
-        served=answer.served;
-        await readStream(answer.response,part=>{text+=part;if(!frame)frame=requestAnimationFrame(paint);});
+        served=answer.served;providerKnown=Boolean(answer.providerKnown);
+        await readStream(answer.response,part=>{text+=part;if(!frame)frame=requestAnimationFrame(paint);},actual=>{
+          const resolved=String(actual||"").trim();if(!resolved)return;
+          if(source()==="router"&&resolved.includes("/"))providerKnown=true;
+          served=qualifyServedModel(served,resolved,providerKnown);
+        });
       }
     }catch(error){failure=error;}
     cancelAnimationFrame(frame);
     const stopped=controller.signal.aborted,ok=!failure||stopped,duration=Math.round(performance.now()-started);
     state.loading=false;state.abort=null;updateSendButton();
-    if(text||ok&&!stopped)chat.messages.push({role:"assistant",content:text||"(The model returned an empty response.)",meta:served,...(stopped||failure?{stopped:true}:{})});
+    if(text||ok&&!stopped)chat.messages.push({role:"assistant",content:text||"(The model returned an empty response.)",meta:served,metaHasProvider:providerKnown,...(stopped||failure?{stopped:true}:{})});
     if(chat.temp||state.chats.includes(chat))touchChat(chat);
     if(state.chat===chat)renderChat();
     if(ok){if(!stopped){state.connected=true;recordActivity({at:new Date().toISOString(),model:served,ok:true,duration});}}
@@ -1250,7 +1285,6 @@
       if(e.key==="Escape"){toggleMenus();$("sidebar").classList.remove("open");}
     });
   }
-  const RANDOM_PROMPT_CSV="https://raw.githubusercontent.com/f/prompts.chat/main/prompts.csv";
   let randomPromptCache=null,randomPromptRequest=null,lastRandomPrompt=-1;
   const fallbackRandomPrompts=[
     {act:"Writing coach",prompt:"Act as a clear, thoughtful writing coach. Help me improve the text I provide while preserving my voice. Explain the most important edits and offer a polished version."},
@@ -1259,37 +1293,16 @@
     {act:"Code reviewer",prompt:"Act as a senior software engineer. Review the code I provide for correctness, security, and maintainability. Prioritize concrete bugs and suggest the smallest safe changes."},
     {act:"Research analyst",prompt:"Act as a skeptical research analyst. Break my question into sub-questions, separate verified facts from assumptions, and explain what evidence would change the conclusion."}
   ];
-  function parsePromptCsv(csv){
-    const rows=[];let row=[],field="",quoted=false;
-    for(let i=0;i<csv.length;i++){
-      const ch=csv[i];
-      if(quoted){
-        if(ch==='"'&&csv[i+1]==='"'){field+='"';i++;}
-        else if(ch==='"')quoted=false;
-        else field+=ch;
-      }else if(ch==='"'&&field.length===0)quoted=true;
-      else if(ch===","){row.push(field);field="";}
-      else if(ch==="\n"){row.push(field);rows.push(row);row=[];field="";}
-      else if(ch!=="\r")field+=ch;
-    }
-    if(field.length||row.length){row.push(field);rows.push(row);}
-    if(!rows.length)return [];
-    const headers=rows.shift().map(value=>value.trim().toLowerCase());
-    const actIndex=headers.indexOf("act"),promptIndex=headers.indexOf("prompt");
-    if(promptIndex<0)return [];
-    return rows.map(values=>({act:(values[actIndex]||"Random prompt").trim(),prompt:(values[promptIndex]||"").trim()}))
-      .filter(item=>item.prompt.length>30);
-  }
   async function loadRandomPromptData(){
     if(randomPromptCache)return randomPromptCache;
     if(!randomPromptRequest){
       randomPromptRequest=(async()=>{
-        const response=await fetch(RANDOM_PROMPT_CSV,{cache:"force-cache",signal:AbortSignal.timeout(18000)});
-        if(!response.ok)throw new Error("Prompt library returned HTTP "+response.status);
-        const csv=await response.text();
-        if(csv.length>25000000)throw new Error("Prompt library response is unexpectedly large");
-        const parsed=parsePromptCsv(csv);
-        if(!parsed.length)throw new Error("No prompts found in the public collection");
+        const response=await fetch("data/prompts.json",{cache:"force-cache",signal:AbortSignal.timeout(12000)});
+        if(!response.ok)throw new Error("Local prompt library returned HTTP "+response.status);
+        const data=await response.json();
+        const parsed=(Array.isArray(data.prompts)?data.prompts:[]).filter(item=>item&&typeof item.prompt==="string"&&item.prompt.length>30)
+          .map(item=>({act:String(item.title||item.category||"Prompt"),prompt:item.prompt}));
+        if(!parsed.length)throw new Error("The bundled prompt collection is empty");
         randomPromptCache=parsed;return parsed;
       })().catch(error=>{randomPromptRequest=null;throw error;});
     }
@@ -1328,6 +1341,7 @@
   const isDark=()=>(document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))==="dark";
   function showThemeLabel(){$("themeLabel").textContent=window.MonsterI18n?.t(isDark()?"menu.themeLight":"menu.themeDark")||(isDark()?"Light theme":"Dark theme");}
   window.addEventListener("aimonster:language-change",showThemeLabel);
+  window.addEventListener("aimonster:language-change",()=>{browserList?.draw();routerList?.draw();});
   function initAppearance(){
     try{
       const saved=localStorage.getItem("fllm_theme");
@@ -1345,6 +1359,18 @@
     searchCatalog(query){const q=String(query||"").toLowerCase();if(!q)return {providers:[],models:[]};const providers=state.providerCatalog.filter(p=>(p.name+" "+p.slug+" "+(p.type||"")).toLowerCase().includes(q)).slice(0,6).map(p=>({slug:p.slug,name:p.name||p.slug,desc:(p.type||"Provider")+" · "+(p.models?.length||0)+" models"}));const models=state.providerCatalog.flatMap(p=>(p.models||[]).map(m=>({provider:p,model:m}))).filter(({provider,model})=>(provider.slug+"/"+model.id+" "+(model.name||"")+" "+provider.name).toLowerCase().includes(q)).slice(0,10).map(({provider,model})=>({id:provider.slug+"/"+model.id,name:model.name||model.id,desc:provider.name+" · "+model.id}));return {providers,models};},
     openProviderCatalog(query){navigate("providers");showView("catalog");const input=$("providerCatalogSearch");if(input){input.value=query||"";renderProviderDirectory();}},
     openModelCatalog(query){navigate("models");const input=$("modelSearch");if(input){input.value=query||"";renderModels();}},
+    openModelProvider(provider){
+      const slug=String(provider||"").trim();navigate("models");
+      const input=$("modelSearch");if(input){input.value=slug;renderModels();}
+      requestAnimationFrame(()=>{const row=[...$("modelList").querySelectorAll("tr[data-model-id]")].find((item)=>item.dataset.providers.split(",").includes(slug)||item.dataset.modelId.startsWith(slug+"/"));if(row){row.scrollIntoView({behavior:"smooth",block:"center"});row.classList.add("model-target-flash");setTimeout(()=>row.classList.remove("model-target-flash"),1600);}});
+    },
+    openModelEntry(fullId){
+      const raw=String(fullId||"").trim(),slash=raw.indexOf("/"),provider=slash>0?raw.slice(0,slash):"",modelId=slash>0?raw.slice(slash+1):raw;
+      const available=state.models.find((item)=>String(item.id)===raw || String(item.id)===modelId && (Array.isArray(item.providers)?item.providers:String(item.owned_by||"").split(",")).includes(provider));
+      const target=String(available?.id||(provider?modelId:raw));
+      navigate("models");const input=$("modelSearch");if(input){input.value=target;renderModels();}
+      requestAnimationFrame(()=>{const row=[...$("modelList").querySelectorAll("tr[data-model-id]")].find((item)=>item.dataset.modelId===target);if(row){row.scrollIntoView({behavior:"smooth",block:"center"});row.classList.add("model-target-flash");setTimeout(()=>row.classList.remove("model-target-flash"),1600);}});
+    },
     openPluginsSearch(query){navigate("connections");const input=$("pluginSearch");if(input){input.value=query||"";input.dispatchEvent(new Event("input",{bubbles:true}));}},
     toast,navigate,openSettings,explain:friendlyError,closeMenus:()=>toggleMenus(),
     busy:()=>state.loading||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.()),
@@ -1352,8 +1378,9 @@
     async complete(body,signal){
       const started=performance.now();let ok=false,error,model=body.model;
       try{
-        const {response,served}=await requestChat(body,signal);model=served;
+        const {response,served,providerKnown}=await requestChat(body,signal);model=served;
         const data=await response.json();if(data.error)throw new Error(data.error.message||String(data.error));
+        model=qualifyServedModel(served,data.model,Boolean(providerKnown));
         ok=true;return data;
       }catch(e){error=e;throw e;}
       finally{if(ok||!signal?.aborted)recordActivity({at:new Date().toISOString(),model,ok,error:error&&friendlyError(error),duration:Math.round(performance.now()-started)});}

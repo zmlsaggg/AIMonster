@@ -30,6 +30,7 @@ test('Pages app has every section and only bundled assets', () => {
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'app.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'features.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'i18n.js')]));
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'agent.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.resolve('router/src/server.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.resolve('router/src/config.js')]));
   assert.doesNotThrow(() => JSON.parse(read('manifest.webmanifest')));
@@ -45,7 +46,7 @@ test('browser app does not contain baked-in provider credentials', () => {
 });
 
 const loadAgent = () => {
-  const context = { window: {}, document: { getElementById: () => null }, TextEncoder, TextDecoder, Blob, DataView, Uint8Array, Uint32Array };
+  const context = { window: {}, document: { getElementById: () => null }, TextEncoder, TextDecoder, Blob, DataView, Uint8Array, Uint32Array, setTimeout, clearTimeout };
   runInNewContext(read('agent.js'), context);
   return context.window.MonsterAgent;
 };
@@ -80,6 +81,78 @@ test('agent runs tools in a loop and only stages its edits', async () => {
   assert.equal(workspace.output('src/a.js'), 'let a = 1;\r\nlet b = 3;\r\n');
   assert.equal(await workspace.files.get('src/a.js')(), 'let a = 1;\r\nlet b = 2;\r\n');
   assert.equal(messages.at(-1).content, 'Done');
+});
+
+test('agent retries transient model failures and honours abort-aware backoff', async () => {
+  const agent = loadAgent();
+  const workspace = new agent.Workspace(project({ 'README.md': 'hello' }));
+  const messages = [{ role: 'user', content: 'Explain this project.' }];
+  let attempts = 0;
+  const result = await agent.run({
+    workspace, messages,
+    call: async () => {
+      attempts++;
+      if (attempts === 1) throw new Error('fetch failed');
+      return { choices: [{ message: { content: 'The project is small.' } }] };
+    },
+  });
+  assert.equal(result.done, true);
+  assert.equal(attempts, 2);
+  assert.equal(messages.at(-1).content, 'The project is small.');
+});
+
+test('swarm reviewer tools are read-only even when a model asks to write', async () => {
+  const agent = loadAgent();
+  const workspace = new agent.Workspace(project({ 'README.md': 'original' }));
+  const messages = [{ role: 'user', content: 'Review the project.' }];
+  const readOnlyTools = ['list_files', 'read_file', 'search'].map((name) => ({ type: 'function', function: { name } }));
+  let calls = 0;
+  assert.deepEqual(readOnlyTools.map((item) => item.function.name), ['list_files', 'read_file', 'search']);
+  const result = await agent.run({
+    workspace, messages, allowedTools: readOnlyTools,
+    call: async () => {
+      calls++;
+      if (calls === 1) return { choices: [{ message: { content: null, tool_calls: [{
+        id: 'write-attempt', type: 'function',
+        function: { name: 'write_file', arguments: JSON.stringify({ path: 'README.md', content: 'changed' }) },
+      }] } }] };
+      return { choices: [{ message: { content: 'Review complete.' } }] };
+    },
+  });
+  assert.equal(result.done, true);
+  assert.equal(workspace.changes.size, 0);
+  assert.match(messages.find((item) => item.role === 'tool').content, /does not have permission/);
+  assert.match(read('agent.js'), /Promise\.allSettled/);
+  assert.match(read('agent.js'), /runSwarm/);
+});
+
+test('bundled prompt catalog, clickable model provenance, and Flovvy removal stay local', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const prompts = JSON.parse(read('data/prompts.json'));
+  assert.equal(prompts.license, 'CC0-1.0');
+  assert.ok(prompts.prompts.length >= 200);
+  assert.match(html, /id="publicPromptList"/);
+  assert.match(html, /id="publicPromptSearch"/);
+  assert.match(html, /href="#library" data-p="library"/);
+  assert.doesNotMatch(html, /widget\.flovvy\.com|purchaseAlertWidget|purchaseAlertFrame/);
+  assert.doesNotMatch(html, /frame-src https:\/\/widget\.flovvy\.com/);
+  assert.doesNotMatch(read('styles.css'), /purchase-alert|flovvy/i);
+  assert.doesNotMatch(read('features.js'), /purchaseAlert|flovvy|setupSupportWidget/);
+  assert.match(app, /provider: /);
+  assert.match(app, /model: /);
+  assert.match(app, /openModelProvider/);
+  assert.match(app, /openModelEntry/);
+  assert.match(app, /x-aimonster-provider/);
+  assert.doesNotMatch(app, /raw\.githubusercontent\.com\/f\/prompts\.chat/);
+});
+
+test('router exposes provider and model provenance headers to browser clients', () => {
+  const server = fs.readFileSync(path.resolve('router/src/server.js'), 'utf8');
+  assert.match(server, /access-control-expose-headers/);
+  assert.match(server, /x-aimonster-provider, x-aimonster-model/);
+  const adapter = fs.readFileSync(path.resolve('router/src/adapters/openai.js'), 'utf8');
+  assert.match(adapter, /routerHeaders\(r\.meta\)/);
 });
 
 test('agent stays inside the project and away from secrets', async () => {
@@ -451,7 +524,7 @@ test('static site keeps chat history locally and only offers opt-in local-router
   assert.match(html, /data-language="fr"/);
   assert.match(html, /data-language="zh-CN"/);
   assert.match(html, /id="sitePingValue"/);
-  assert.match(html, /id="purchaseAlertActivation"/);
+  assert.doesNotMatch(html, /purchaseAlertActivation|purchaseAlertWidget|widget\.flovvy\.com/);
 });
 
 test('the language bundle contains a broad native-name locale selector', () => {
