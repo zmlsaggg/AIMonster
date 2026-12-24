@@ -598,7 +598,7 @@
     $("publicPromptCategory")?.addEventListener("change", () => { publicPromptLimit = 40; renderPublicPrompts(); });
     $("publicPromptSource")?.addEventListener("change", () => { publicPromptLimit = 40; renderPublicPrompts(); });
     $("publicPromptMore")?.addEventListener("click", () => { publicPromptLimit += 40; renderPublicPrompts(); });
-    renderLibrary(); renderPublicPrompts();
+    renderLibrary();
     $("libraryForm")?.addEventListener("submit", (event) => {
       event.preventDefault();
       const title = esc($("libraryTitle")?.value), prompt = esc($("libraryPrompt")?.value);
@@ -618,7 +618,10 @@
       if (page === "library") { renderLibrary(); renderPublicPrompts(); }
       if (page === "settings") syncReasoningUI();
     });
-    window.addEventListener("aimonster:language-change", () => { renderLibrary(); renderPublicPrompts(); });
+    window.addEventListener("aimonster:language-change", () => {
+      renderLibrary();
+      if ($("page-library")?.classList.contains("active")) renderPublicPrompts();
+    });
 
     $("globalSearchInput")?.addEventListener("input", (event) => renderSearch(event.target.value));
     $("searchChats")?.addEventListener("click", (event) => { event.preventDefault(); showSearch(); });
