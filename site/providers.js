@@ -31,20 +31,39 @@
         const slug = model.split("/")[0], p = bySlug.get(slug);
         return p && ready(p) ? [{ p, model: model.slice(slug.length + 1) }] : [];
       }
-      const providers = active().filter((p) => !p.explicit_only).sort((a, b) => Boolean(keys[b.slug]) - Boolean(keys[a.slug])), all = [], depth = Math.max(0, ...providers.map((p) => chatModels(p).length));
-      for (let i = 0; i < depth; i++) for (const p of providers) { const m = chatModels(p)[i]; if (m) all.push({ p, model: m.id }); }
-      const rests = (c) => (Math.max(resting.get(c.p.slug) || 0, resting.get(c.p.slug + "/" + c.model) || 0) > now() ? 1 : 0);
-      const preference = (c, index) => {
-        const modelStats = usageByModel.get(c.p.slug + "/" + c.model);
-        const providerUses = usageByProvider.get(c.p.slug) || 0;
-        const providerPenalty = 1 - Math.min(0.18, providerUses * 0.012);
-        const modelPenalty = 1 - Math.min(0.08, (modelStats?.requests || 0) * 0.01);
-        const latencyPenalty = modelStats?.p50 == null ? 1 : 1 - Math.min(0.32, Math.max(0, modelStats.p50 - 1500) / 45000);
-        const baseOrder = 1 / (1 + index * 0.015);
-        return baseOrder * providerPenalty * modelPenalty * latencyPenalty;
+      const enabled = active().filter((p) => !p.explicit_only)
+        .sort((a, b) => Boolean(keys[b.slug]) - Boolean(keys[a.slug]));
+      const providerLoadScore = (provider) => {
+        const requests = usageByProvider.get(provider.slug)?.requests || 0;
+        const latencies = [...usageByModel.entries()]
+          .filter(([id, stat]) => id.startsWith(provider.slug + "/") && Number.isFinite(stat.p50))
+          .map(([, stat]) => stat.p50);
+        const p50 = latencies.length ? latencies.reduce((sum, value) => sum + value, 0) / latencies.length : null;
+        const usePenalty = Math.min(0.18, requests * 0.012);
+        const latencyPenalty = p50 == null ? 0 : Math.min(0.24, Math.max(0, p50 - 1500) / 90000);
+        return usePenalty + latencyPenalty;
       };
-      return all.map((c, i) => ({ c, i, rest: rests(c), preference: preference(c, i) }))
-        .sort((a, b) => a.rest - b.rest || b.preference - a.preference || a.i - b.i)
+      const providers = enabled.map((provider, index) => ({ provider, index, load: providerLoadScore(provider) }))
+        .sort((a, b) => a.load - b.load || a.index - b.index).map((entry) => entry.provider);
+      const modelLoadScore = (provider, model) => {
+        const stats = usageByModel.get(provider.slug + "/" + model.id);
+        const uses = Math.min(0.08, (stats?.requests || 0) * 0.01);
+        const latency = stats?.p50 == null ? 0 : Math.min(0.28, Math.max(0, stats.p50 - 1500) / 60000);
+        return uses + latency;
+      };
+      const modelLists = providers.map((provider) => ({
+        provider,
+        models: chatModels(provider).map((model, index) => ({ model, index, load: modelLoadScore(provider, model) }))
+          .sort((a, b) => a.load - b.load || a.index - b.index).map((entry) => entry.model)
+      }));
+      const depth = Math.max(0, ...modelLists.map((entry) => entry.models.length)), all = [];
+      for (let i = 0; i < depth; i++) for (const entry of modelLists) {
+        const model = entry.models[i];
+        if (model) all.push({ p: entry.provider, model: model.id });
+      }
+      const rests = (c) => (Math.max(resting.get(c.p.slug) || 0, resting.get(c.p.slug + "/" + c.model) || 0) > now() ? 1 : 0);
+      return all.map((c, i) => ({ c, i, rest: rests(c) }))
+        .sort((a, b) => a.rest - b.rest || a.i - b.i)
         .slice(0, MAX_TRIES).map((x) => x.c);
     }
 
