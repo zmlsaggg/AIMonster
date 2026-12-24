@@ -1241,6 +1241,7 @@
     accountTools,runAccountTool:(tools,name,args)=>window.MonsterConnections.runTool(routerAdmin,tools,name,args),
     searchChats(query){const q=String(query||"").toLowerCase();return state.chats.filter(chat=>!q||(chat.title+" "+chat.messages.map(m=>m.display??m.content??"").join(" ")).toLowerCase().includes(q)).slice(0,8).map(chat=>({id:chat.id,title:chat.title||"Untitled chat",excerpt:String(chat.messages[0]?.display??chat.messages[0]?.content??"").slice(0,140)}));},
     openChatById(id){const chat=state.chats.find(item=>item.id===id);if(chat)openChat(chat);},
+    createChat(){newChat();},
     toast,navigate,openSettings,explain:friendlyError,closeMenus:()=>toggleMenus(),
     busy:()=>state.loading||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.()),
     config:()=>({preset:source(),model:source()==="multi"&&!state.connected?"":currentModel(),models:state.models}),
