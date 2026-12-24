@@ -151,7 +151,8 @@
   const t = (key) => (translations[locale] && translations[locale][key]) || en[key] || key;
   function apply(root = document) {
     root.querySelectorAll?.("[data-i18n]").forEach((node) => {
-      const value = t(node.dataset.i18n);
+      const isDark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      const value = node.id === "themeLabel" ? t(isDark ? "menu.themeLight" : "menu.themeDark") : t(node.dataset.i18n);
       if (node.dataset.i18nAttr) node.setAttribute(node.dataset.i18nAttr, value);
       else node.textContent = value;
     });
@@ -181,6 +182,7 @@
     try { locale = normalize(localStorage.getItem(STORAGE) || navigator.language); }
     catch { locale = normalize(navigator.language); }
     apply();
+    window.addEventListener("free-monster:navigate", () => apply());
     const toggle = document.getElementById("languageButton");
     const menu = document.getElementById("languageMenu");
     toggle?.addEventListener("click", (event) => {
