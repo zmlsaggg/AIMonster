@@ -239,7 +239,11 @@
     const byMask = new Map();
     const add = (key, source) => {
       const original = String(key?.text || "");
-      const mask = original.replace(/^(?:Browser|Local|Browser \\+ Local)\\s*·\\s*/i, "").trim();
+      const separator = original.indexOf("·");
+      const sourceLabel = separator >= 0 ? original.slice(0, separator).trim().toLowerCase() : "";
+      const mask = ["browser", "local", "browser + local"].includes(sourceLabel)
+        ? original.slice(separator + 1).trim()
+        : original.trim();
       const identity = mask || String(key?.id || "");
       const current = byMask.get(identity);
       if (current) {
