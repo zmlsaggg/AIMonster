@@ -146,6 +146,7 @@
       setKey(slug, key) { if (key) { keys[slug] = key; resting.delete(slug); on.add(slug); } else { delete keys[slug]; } persist(); },
       clear() { on = new Set(); keys = {}; remember = false; persist(); },
       models: () => active().flatMap((p) => chatModels(p).map((m) => ({ id: idOf(p, m), name: m.name || m.id, owned_by: p.name, explicit_only: Boolean(p.explicit_only) }))),
+      candidateOrder(model = "auto") { return candidates(model).map((candidate) => candidate.p.slug + "/" + candidate.model); },
       setUsageHistory(history) {
         const providers = new Map(), models = new Map();
         for (const item of Array.isArray(history) ? history : []) {
