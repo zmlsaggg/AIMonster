@@ -598,6 +598,36 @@ test('Agent can skip an explicitly selected model on HTTP 429 and continue with 
   assert.equal(calls.length, before + 1, 'normal Chat remains pinned unless fallback is explicitly enabled');
 });
 
+test('AIHubMix recharge quota errors cool the whole provider and fail over once', async () => {
+  const calls = [], fallbacks = [];
+  const { providers } = loadProviders(async (url, init) => {
+    const model = JSON.parse(init.body).model;
+    calls.push([url, model]);
+    if (url.startsWith('https://a.')) return new Response(JSON.stringify({
+      error: { message: 'Sorry, to prevent abuse of free resources, accounts that have not been recharged can only try 10 times. You can increase the free quota after recharging; https://console.aihubmix.com/topup' }
+    }), { status: 403 });
+    return new Response('{"choices":[{"message":{"content":"ok"}}]}');
+  });
+  providers.setKey('a', 'key-a');
+  providers.setKey('b', 'key-b');
+  const result = await providers.request({ model: 'a/m1' }, undefined, {
+    allowFallback: true,
+    onFallback: event => fallbacks.push(event),
+  });
+  assert.equal(result.served, 'b/m1');
+  assert.deepEqual(calls, [
+    ['https://a.test/v1/chat/completions', 'm1'],
+    ['https://b.test/v1/chat/completions', 'm1'],
+  ], 'the second model on the exhausted provider must never be attempted');
+  assert.equal(fallbacks.length, 1);
+  assert.equal(fallbacks[0].from, 'a/m1');
+  assert.equal(fallbacks[0].to, 'b/m1');
+  const before = calls.length;
+  await assert.rejects(providers.request({ model: 'a/m2' }), /cooling down/i);
+  assert.equal(calls.length, before, 'all models under the exhausted key remain paused');
+});
+
+
 test('browser providers treat exhausted daily quotas as provider-wide cooldowns', async () => {
   const calls = [];
   const { providers } = loadProviders(async (url, init) => {
