@@ -805,7 +805,7 @@
     found.forEach(chat=>{
       const row=document.createElement("div");row.className="chatitem";
       const open=document.createElement("button");open.type="button";open.className="open";
-      const modeLabel=chat.mode==="agent"?"Agent":chat.mode==="swarm"?"Swarm":"Chat";
+      const modeLabel=window.MonsterI18n?.t(chat.mode==="agent"?"history.modeAgent":chat.mode==="swarm"?"history.modeSwarm":"history.modeChat")||(chat.mode==="agent"?"Agent":chat.mode==="swarm"?"Swarm":"Chat");
        open.append(providerText("b",chat.title),providerText("small",modeLabel+" · Last message "+ago(chat.updated)));
       open.addEventListener("click",()=>openChat(chat));
       row.append(open,iconButton("trash","Delete chat",()=>deleteChat(chat)));list.append(row);
