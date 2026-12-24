@@ -635,6 +635,25 @@ test('AnyModel costs money: auto never uses it, its models answer when named', a
   if (buildIndex) assert.equal(buildIndex({ providers: [paid] }).providers.get('anymodel').explicitOnly, true);
 });
 
+test('provider list merges identical browser and local keys without duplicates', () => {
+  const { providers, local } = loadProviders(async () => new Response('{}'));
+  const win = {};
+  vm.runInNewContext(read('providers.js'), { window: win, AbortController, setTimeout, clearTimeout, Map, Set, TypeError });
+  const merge = win.MonsterProviders.mergeProviderKeys;
+  const combined = merge(
+    [{ id: 'key', text: 'Browser · abcd…wxyz' }],
+    [{ id: 'router:1', text: 'Local · abcd…wxyz' }]
+  );
+  assert.equal(combined.length, 1);
+  assert.equal(combined[0].id, 'key', 'the browser-side remove action remains stable');
+  assert.equal(combined[0].text, 'Browser + Local · abcd…wxyz');
+  const distinct = merge(
+    [{ id: 'key', text: 'Browser · abcd…wxyz' }],
+    [{ id: 'router:2', text: 'Local · 1234…9876' }]
+  );
+  assert.equal(distinct.length, 2, 'different keys remain separately removable');
+});
+
 test('browser providers: keys reach localStorage only when they are to be remembered', () => {
   const { providers, local, session } = loadProviders(async () => new Response('{}'));
   providers.setRemember(false); providers.setKey('a', 'key-a');
@@ -775,6 +794,10 @@ test('Providers, Models, Activity and Swarm use compact, functional layouts', ()
   const catalog=JSON.parse(read('data/providers.json'));
   assert.ok(catalog.providers.length >= 90);
   assert.ok(catalog.providers.every(provider => provider.website && provider.url === provider.website && provider.key_help_url === provider.website));
+  assert.ok(catalog.providers.every(provider => {
+    const host = String(provider.website).match(/^https?:\\/\\/([^/]+)/i)?.[1]?.toLowerCase() || '';
+    return host && !/(^|\\.)free-llm(?:\\.|$)|(^|\\.)freellm(?:\\.|$)/i.test(host);
+  }), 'provider links must open the provider itself, not Free-LLM');
   assert.doesNotMatch(providerPage, /Where answers come from|id="sourceCards"|value="multi"><b/);
   assert.match(providers, /bar\.append\(seg, count, allFree, allOff, wrap\)/);
   assert.match(app, /activityStatusFilter/);
