@@ -234,7 +234,9 @@
     return languages.some(([key]) => key === short) ? short : "en";
   };
   Object.assign(en,{
-    "picker.chooseModel":"Choose a model","picker.search":"Search models…","picker.agentModel":"Agent model","picker.coordinatorModel":"Coordinator model",
+    "picker.chooseModel":"Choose a model","picker.search":"Search models…","picker.agentModel":"Agent model","picker.agentFailover":"Agent · auto fallback","picker.coordinatorModel":"Coordinator model",
+    "agent.routeFallback":"Rate limit or provider error · switched {from} → {to}","agent.stepLimit":"The Agent reached its step limit.","agent.continue":"Continue",
+    "agent.welcomeHelp":"Open a project folder so the Agent can inspect files and prepare changes for review.","agent.openProject":"Open project folder",
     "picker.automatic":"Automatic routing","picker.presets":"Your presets","picker.available":"Available models","picker.noMatches":"No matching models","picker.noModels":"No models available yet","picker.trySearch":"Try another model name or provider.",
     "providers.customApi":"Connect a custom OpenAI-compatible API",
     "activity.savedEmpty":"No requests recorded yet. Activity is saved on this device.",
@@ -246,7 +248,9 @@
 
   });
   Object.assign(translations.ru,{
-    "picker.chooseModel":"Выберите модель","picker.search":"Поиск моделей…","picker.agentModel":"Модель агента","picker.coordinatorModel":"Модель координатора",
+    "picker.chooseModel":"Выберите модель","picker.search":"Поиск моделей…","picker.agentModel":"Модель агента","picker.agentFailover":"Агент · автообход лимитов","picker.coordinatorModel":"Модель координатора",
+    "agent.routeFallback":"Лимит или ошибка провайдера · переключено: {from} → {to}","agent.stepLimit":"Агент достиг лимита шагов.","agent.continue":"Продолжить",
+    "agent.welcomeHelp":"Открой папку проекта: Агент изучит файлы и подготовит изменения для проверки.","agent.openProject":"Открыть папку проекта",
     "picker.automatic":"Автоматическая маршрутизация","picker.presets":"Ваши пресеты","picker.available":"Доступные модели","picker.noMatches":"Модели не найдены","picker.noModels":"Пока нет доступных моделей","picker.trySearch":"Попробуйте другое название модели или провайдера.",
     "providers.customApi":"Подключить собственный OpenAI-совместимый API",
     "activity.savedEmpty":"Запросов пока нет. История активности сохраняется на этом устройстве.",

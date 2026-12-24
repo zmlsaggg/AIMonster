@@ -557,12 +557,46 @@ test('browser providers: several at once, each key only to its own provider, nex
   assert.deepEqual(fallbackCalls, [['https://a.test/v1/chat/completions', 'Bearer key-a', 'm1'], ['https://b.test/v1/chat/completions', 'Bearer key-b', 'm1']]);
   calls.length = 0; await providers.request({ model: 'auto' });
   assert.equal(calls[0][1], 'Bearer key-b', 'a busy provider rests');
-  calls.length = 0; await assert.rejects(providers.request({ model: 'a/m2' }), /busy/);
-  assert.equal(calls.length, 1, 'a model-specific 429 does not block a sibling route');
+  calls.length = 0; await assert.rejects(providers.request({ model: 'a/m2' }), /cooling down/i);
+  assert.equal(calls.length, 0, 'HTTP 429 cools down the provider key, including sibling models');
   providers.toggle('b', false);
   await assert.rejects(providers.request({ model: 'b/m1' }), /off/);
 });
 
+
+test('Agent can skip an explicitly selected model on HTTP 429 and continue with another provider', async () => {
+  const calls = [], fallbacks = [];
+  const { providers } = loadProviders(async (url, init) => {
+    const model = JSON.parse(init.body).model;
+    calls.push([url, model]);
+    if (url.startsWith('https://a.')) return new Response('{"error":{"message":"Rate limit exceeded"}}', { status: 429 });
+    return new Response('{"choices":[{"message":{"content":"ok"}}]}');
+  });
+  providers.setKey('a', 'key-a');
+  providers.setKey('b', 'key-b');
+  const result = await providers.request({ model: 'a/m1' }, undefined, {
+    allowFallback: true,
+    onFallback: event => fallbacks.push(event),
+  });
+  assert.equal(result.served, 'b/m1');
+  assert.deepEqual(calls, [
+    ['https://a.test/v1/chat/completions', 'm1'],
+    ['https://b.test/v1/chat/completions', 'm1'],
+  ]);
+  assert.equal(fallbacks.length, 1);
+  assert.equal(fallbacks[0].from, 'a/m1');
+  assert.equal(fallbacks[0].to, 'b/m1');
+
+  const pinned = loadProviders(async (url, init) => {
+    calls.push([url, JSON.parse(init.body).model]);
+    return new Response('{"error":{"message":"Rate limit exceeded"}}', { status: 429 });
+  });
+  pinned.providers.setKey('a', 'key-a');
+  pinned.providers.setKey('b', 'key-b');
+  const before = calls.length;
+  await assert.rejects(pinned.providers.request({ model: 'a/m1' }), /Rate limit exceeded/);
+  assert.equal(calls.length, before + 1, 'normal Chat remains pinned unless fallback is explicitly enabled');
+});
 
 test('browser providers treat exhausted daily quotas as provider-wide cooldowns', async () => {
   const calls = [];

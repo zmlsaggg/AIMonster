@@ -26,10 +26,15 @@
     const idOf = (p, m) => p.slug + "/" + m.id;
 
     /** "auto": providers with your own key first (they are faster); the first model of every provider, then the second ones… Those that failed lately go last. */
-    function candidates(model) {
+    function candidates(model, options = {}) {
       if (model !== "auto") {
         const slug = model.split("/")[0], p = bySlug.get(slug);
-        return p && ready(p) ? [{ p, model: model.slice(slug.length + 1) }] : [];
+        const primary = p && ready(p) ? [{ p, model: model.slice(slug.length + 1) }] : [];
+        if (!options.allowFallback) return primary;
+        // Keep the requested model first, then offer other enabled free-provider routes.
+        // Never retry a sibling model on the same provider after its key was rate-limited.
+        const alternatives = candidates("auto").filter((candidate) => candidate.p.slug !== slug);
+        return [...primary, ...alternatives].slice(0, MAX_TRIES);
       }
       const enabled = active().filter((p) => !p.explicit_only)
         .sort((a, b) => Boolean(keys[b.slug]) - Boolean(keys[a.slug]));
@@ -87,7 +92,7 @@
     async function request(body, signal, options = {}) {
       const timeoutMs = Number.isFinite(options.timeoutMs) ? Math.max(1000, Math.min(HEADER_TIMEOUT, Math.trunc(options.timeoutMs))) : HEADER_TIMEOUT;
       const maxTries = Number.isFinite(options.maxTries) ? Math.max(1, Math.min(MAX_TRIES, Math.trunc(options.maxTries))) : MAX_TRIES;
-      const tries = candidates(body.model).slice(0, maxTries), failed = [];
+      const tries = candidates(body.model, options).slice(0, maxTries), failed = [];
       const pausedUntil = (candidate) => Math.max(resting.get(candidate.p.slug) || 0, resting.get(candidate.p.slug + "/" + candidate.model) || 0);
       if (!tries.length) throw new Error(active().length ? body.model === "auto" ? "auto only uses free providers, and none is on. Pick a model by name, or turn one on: Providers." : "This model's provider is off. Pick another model." : "Turn on a provider first: Providers.");
       const retryAfterMs = (headers) => {
@@ -132,7 +137,7 @@
             else cooldown = 5 * 60e3;
           }
           // Rate limits and exhausted quotas are usually scoped to the provider key, not one model.
-          const providerWide = quota || status === 401 || status === 402 || status === 403 || status >= 500;
+          const providerWide = quota || status === 401 || status === 402 || status === 403 || status === 429 || status >= 500;
           resting.set(providerWide ? p.slug : served, now() + cooldown);
           failed.push(p.name + ": " + failure);
           notifyFallback(index, served, failure);

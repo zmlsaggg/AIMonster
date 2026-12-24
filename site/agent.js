@@ -407,6 +407,12 @@
   function onEvent(event) {
     if (event.type === "thinking") { log(node("div", "agent-wait muted small", "Working…")); return; }
     if (event.type === "retry") { log(node("p", "muted small", "Temporary connection issue · retry " + event.attempt + "/2…")); return; }
+    if (event.type === "route-fallback") {
+      const text = window.MonsterI18n?.t("agent.routeFallback", { from: event.from, to: event.to })
+        || "Rate limited or unavailable · switched " + event.from + " → " + event.to;
+      log(node("p", "agent-route-fallback", text));
+      return;
+    }
     if (event.type === "text") { message(false, event.text); return; }
     const row = node("details", "agent-step" + (event.ok ? "" : " failed"));
     row.append(node("summary", "", (event.ok ? VERBS[event.name] || event.name : "Could not run " + event.name) + " " + (event.args?.path || event.args?.query || event.args?.repo || "")), node("pre", "", event.result.slice(0, 4000)));
@@ -424,11 +430,31 @@
     abort = new AbortController(); const { signal } = abort; render();
     try {
       const accounts = await api.accountTools();
-      const result = await run({ workspace: ws, messages, signal, onEvent, accounts, instructions: projectInstructions, runAccount: (tool, args) => api.runAccountTool(accounts, tool, args), call: (body, s) => api.complete({ model, ...body, ...(window.MonsterFeatures?.reasoningEffort(model) ? { reasoning_effort: window.MonsterFeatures.reasoningEffort(model) } : {}) }, s) });
-      if (!result.done) log(node("p", "muted small", "Paused after " + MAX_STEPS + " steps. Send “continue” to go on."));
+      const result = await run({
+        workspace: ws, messages, signal, onEvent, accounts, instructions: projectInstructions,
+        runAccount: (tool, args) => api.runAccountTool(accounts, tool, args),
+        call: (body, s) => api.complete(
+          { model, ...body, ...(window.MonsterFeatures?.reasoningEffort(model) ? { reasoning_effort: window.MonsterFeatures.reasoningEffort(model) } : {}) },
+          s,
+          { allowFallback: true, onFallback: (event) => onEvent({ type: "route-fallback", ...event }) }
+        )
+      });
+      if (!result.done) {
+        const paused = node("div", "agent-continue");
+        paused.append(node("span", "muted small", window.MonsterI18n?.t("agent.stepLimit") || "The Agent reached its step limit."));
+        const continueButton = node("button", "btn s p", window.MonsterI18n?.t("agent.continue") || "Continue");
+        continueButton.type = "button";
+        continueButton.addEventListener("click", () => { $("agentTask").value = "continue"; resize(); start(); });
+        paused.append(continueButton); log(paused);
+      }
     } catch (error) {
       if (signal.aborted) log(node("p", "muted small", "Stopped. Changes made so far are kept below."));
-      else log(node("div", "result bad", api.explain(error)));
+      else {
+        log(node("div", "result bad", api.explain(error)));
+        // Keep the failed task in the composer so the user can retry after changing providers.
+        if (!$("agentTask").value.trim()) $("agentTask").value = task;
+        resize();
+      }
     }
     $("agentLog").querySelector(".agent-wait")?.remove();
     abort = null; render(); persistProject();
@@ -483,9 +509,12 @@
   function render() {
     $("agentProject").textContent = $("agentTitle").textContent = ws ? name : "Open folder";
     $("agentFolder").title = ws ? "Change the project folder" : canWrite ? "The agent sees only the folder you pick" : "This browser cannot save into a folder: you download the changes as a zip";
-    $("agentInfo").textContent = ws ? ws.files.size + (ws.files.size === 1 ? " file" : " files") + (root ? "" : " · changes are downloaded as a zip") : "";
+    const fileCount = ws ? ws.paths().length : 0, pendingCount = ws?.changes.size || 0;
+    $("agentInfo").textContent = ws
+      ? fileCount + (fileCount === 1 ? " file" : " files") + (pendingCount ? " · " + pendingCount + " pending" : "") + (root ? "" : " · ZIP export")
+      : "";
     $("agentOpenLabel").textContent = ws ? "Change folder" : "Open folder";
-    ["agentOpen", "agentFolder", "agentEmpty", "agentTask", "agentApply", "agentDiscard", "agentNew"].forEach((id) => { $(id).disabled = busy(); });
+    ["agentOpen", "agentFolder", "agentWelcomeOpen", "agentEmpty", "agentTask", "agentApply", "agentDiscard", "agentNew"].forEach((id) => { $(id).disabled = busy(); });
     $("agentRun").classList.toggle("busy", busy()); $("agentRun").setAttribute("aria-label", busy() ? "Stop" : "Run task"); resize();
     $("agentApply").textContent = root ? "Apply changes" : "Download changes";
     $("agentWrap").classList.toggle("is-empty", !$("agentLog").childElementCount);
@@ -494,6 +523,7 @@
 
   const pick = () => { waiting = false; pickFolder(); };
   $("agentOpen").addEventListener("click", pick);
+  $("agentWelcomeOpen").addEventListener("click", pick);
   $("agentFolder").addEventListener("click", pick);
   $("agentNew").addEventListener("click", newTask);
   document.querySelectorAll("[data-task]").forEach((button) => button.addEventListener("click", () => {
