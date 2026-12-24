@@ -384,7 +384,7 @@
     trigger.title=selectedOption?selectedOption.textContent:"Choose a model";
     if(from==="multi"){
       detail.textContent=state.models.length+" models available";
-      summary.textContent=active+" providers";
+      summary.textContent=state.models.length+" models";
     }else if(from==="router"){
       detail.textContent="Local Router · smart routing";
       summary.textContent=state.models.length+" models";
