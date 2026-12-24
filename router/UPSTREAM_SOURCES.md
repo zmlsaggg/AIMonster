@@ -29,7 +29,7 @@ FreeAIMonster keeps its own router behaviour, configuration model and UI. These 
 
 ### open-free-llm-api/awesome-freellm-apis
 - Repository: https://github.com/open-free-llm-api/awesome-freellm-apis. Its daily status feed records provider availability, free model counts, verified API protocols and endpoint URLs.
-- Imported Kilo Code (`https://api.kilo.ai/api/gateway`) as a distinct OpenAI-compatible route with five explicitly listed free chat models. The source documents anonymous access for models tagged `:free`; model-specific rate limits are recorded as 200 requests/hour where published.
+- Imported Kilo Code (`https://api.kilo.ai/api/gateway`) as a distinct OpenAI-compatible route with five explicitly listed free chat models. The catalog lists no credit card requirement and 200 requests/hour on the visible free routes. The legacy `api.kilo.ai/api/gateway` route is kept key-authenticated rather than assuming that anonymous access on Kilo's newer gateway host also applies to it.
 - The other entries from this directory were checked against existing slugs and base URLs. Existing providers such as NVIDIA, ModelScope, OpenRouter, Cloudflare Workers AI, LLM7, Agnes AI, Gonka Broker, Chutes and Glhf were not duplicated; alternate slugs with the same endpoint were not added.
 
 ### freellms/awesome-freellm-apis
