@@ -301,15 +301,32 @@
   function setupSupportWidget() {
     const container = $("purchaseAlertWidget");
     const frame = $("purchaseAlertFrame");
+    const activation = $("purchaseAlertActivation");
+    const activate = $("purchaseAlertActivate");
     if (!container || !frame) return;
-    try { if (sessionStorage.getItem("aimonster-purchase-widget-dismissed") === "1") { container.hidden = true; return; } } catch {}
+    try {
+      if (sessionStorage.getItem("aimonster-purchase-widget-dismissed") === "1") {
+        container.hidden = true;
+        return;
+      }
+      if (sessionStorage.getItem("aimonster-purchase-widget-activated") === "1" && activation) activation.hidden = true;
+    } catch {}
     $("purchaseAlertClose")?.addEventListener("click", () => {
       container.hidden = true;
       try { sessionStorage.setItem("aimonster-purchase-widget-dismissed", "1"); } catch {}
     });
+    activate?.addEventListener("click", () => {
+      // This is a genuine user gesture in the top-level page. The cross-origin iframe
+      // cannot be clicked or inspected by its parent; focus it so its own controls receive
+      // the next real click if Flovvy still requests one.
+      try { sessionStorage.setItem("aimonster-purchase-widget-activated", "1"); } catch {}
+      if (activation) activation.hidden = true;
+      frame.focus();
+      frame.contentWindow?.focus();
+      container.classList.add("widget-activated");
+    });
     frame.addEventListener("load", () => container.classList.add("widget-ready"), { once: true });
-    // The Flovvy overlay controls the actual alert timing. This page only embeds it and lets
-    // each visitor dismiss it; the iframe stays connected so future alerts can still arrive.
+    // Flovvy controls its own two-minute sale-alert display. Keep the iframe alive between events.
   }
 
   function setupProjectInstructions() {
@@ -449,6 +466,7 @@
     addMicButton();
     setupProjectInstructions();
     setupSupportWidget();
+    window.MonsterI18n?.apply?.();
     syncReasoningUI();
   }
 
