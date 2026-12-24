@@ -557,10 +557,29 @@ test('browser providers: several at once, each key only to its own provider, nex
   assert.deepEqual(fallbackCalls, [['https://a.test/v1/chat/completions', 'Bearer key-a', 'm1'], ['https://b.test/v1/chat/completions', 'Bearer key-b', 'm1']]);
   calls.length = 0; await providers.request({ model: 'auto' });
   assert.equal(calls[0][1], 'Bearer key-b', 'a busy provider rests');
-  calls.length = 0; await assert.rejects(providers.request({ model: 'a/m2' }), /cooling down/i);
-  assert.equal(calls.length, 0, 'a provider-wide 429 cooldown skips sibling models without another request');
+  calls.length = 0; await assert.rejects(providers.request({ model: 'a/m2' }), /busy/);
+  assert.equal(calls.length, 1, 'a model-specific 429 does not block a sibling route');
   providers.toggle('b', false);
   await assert.rejects(providers.request({ model: 'b/m1' }), /off/);
+});
+
+
+test('browser providers treat exhausted daily quotas as provider-wide cooldowns', async () => {
+  const calls = [];
+  const { providers } = loadProviders(async (url, init) => {
+    const model = JSON.parse(init.body).model;
+    calls.push([url, model]);
+    if (url.startsWith('https://a.')) return new Response('{"error":{"message":"Daily request quota exceeded"}}', { status: 429 });
+    return new Response('{}');
+  });
+  providers.setKey('a', 'key-a');
+  providers.setKey('b', 'key-b');
+  const response = await providers.request({ model: 'auto' }, undefined, { maxTries: 8 });
+  assert.equal(response.served, 'b/m1');
+  assert.deepEqual(calls.map(item => item[1]), ['m1', 'm1']);
+  calls.length = 0;
+  await assert.rejects(providers.request({ model: 'a/m2' }), /cooling down/i);
+  assert.equal(calls.length, 0, 'a daily quota pauses sibling models on that provider');
 });
 
 test('key sync: tells new keys from removed ones and never loses a key it does not know', () => {
@@ -699,9 +718,9 @@ test('Swarm builds a provider-balanced fallback pool from enabled free browser m
     ],
     models: [{ id: 'ignored/old' }],
   };
-  const routes = swarm.failoverRoutesFor(config, 'auto').map(route => route.model);
+  const routes = Array.from(swarm.failoverRoutesFor(config, 'auto'), route => route.model);
   assert.deepEqual(routes, ['alpha/a1', 'beta/b1', 'alpha/a2']);
-  const pinned = swarm.failoverRoutesFor(config, 'beta/b1').map(route => route.model);
+  const pinned = Array.from(swarm.failoverRoutesFor(config, 'beta/b1'), route => route.model);
   assert.equal(pinned[0], 'beta/b1', 'the selected model remains the first choice');
   assert.ok(!routes.some(model => model.startsWith('paid/')), 'paid-only models are never automatic fallbacks');
 });
