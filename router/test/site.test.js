@@ -55,7 +55,8 @@ test('Pages app has every section and only bundled assets', () => {
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'app.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'features.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'i18n.js')]));
-  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'providers.js')]));\n  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'agent.js')]));
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'providers.js')]));
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'agent.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'swarm.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.resolve('router/src/server.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.resolve('router/src/config.js')]));
@@ -173,7 +174,8 @@ test('standalone Swarm has isolated workspaces, safe tools and read-only reviewe
   assert.equal(base.changes.size, 0);
   assert.match(result.messages.find((item) => item.role === 'tool').content, /does not have permission/);
   assert.match(read('swarm.js'), /Promise\.allSettled/);
-  assert.match(read('swarm.js'), /routePool\.complete/);\n  assert.match(read('swarm.js'), /maxTries, onFallback/);
+  assert.match(read('swarm.js'), /routePool\.complete/);
+  assert.match(read('swarm.js'), /maxTries, onFallback/);
   const routeEvents = [];
   await swarm.runAgent({
     workspace: base, model: 'auto', task: 'Check failover reporting', role: 'Worker',
