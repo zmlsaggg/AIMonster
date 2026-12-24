@@ -1024,3 +1024,43 @@ test('new open free-model catalog entries exist in both Browser and local Router
 });
 
 
+
+test('Agent and Swarm use shared chat history and one in-place fallback status', () => {
+  const app = read('app.js');
+  const agent = read('agent.js');
+  const swarm = read('swarm.js');
+  const html = read('index.html');
+  const css = read('styles.css');
+  assert.match(app, /function saveHistoryChat/);
+  assert.match(app, /saveHistoryChat,/);
+  assert.match(app, /chat\.mode/);
+  assert.match(agent, /mode: 'agent'/);
+  assert.match(agent, /setRouteStatus\(text\)/);
+  assert.match(agent, /id="agentRouteStatus"/);
+  assert.match(agent, /setRouteStatus\(text\)/);
+  assert.match(swarm, /mode: "swarm"/);
+  assert.match(swarm, /api\.saveHistoryChat/);
+  assert.match(swarm, /setRouteStatus\(worker, from, to\)/);
+  assert.match(html, /id="swarmRouteStatus"/);
+  assert.match(css, /\.agent-route-status\[hidden\]/);
+  assert.match(css, /position:sticky;bottom:6px/);
+});
+
+test('Models has separate inventory and preset tabs, and Swarm uses SVG icons in every pipeline stage', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const swarm = read('swarm.js');
+  assert.match(html, /data-models-tab="models"/);
+  assert.match(html, /data-models-tab="presets"/);
+  assert.match(html, /data-models-pane="models"/);
+  assert.match(html, /data-models-pane="presets"/);
+  assert.match(app, /function setModelsView/);
+  assert.match(swarm, /createElementNS\("http:\/\/www\.w3\.org\/2000\/svg"/);
+  const pipeline = html.slice(html.indexOf('class="swarm-pipeline"'), html.indexOf('class="swarm-task'));
+  assert.equal((pipeline.match(/<svg viewBox="0 0 24 24">/g) || []).length, 5);
+  assert.doesNotMatch(pipeline, /🧭|⚙️|🔀|🛡️|📦/);
+});
+
+test('browser and local Router provider list styles remain synchronized', () => {
+  assert.equal(read('styles.css'), fs.readFileSync(path.resolve('router/public/ui/styles.css'), 'utf8'));
+});
