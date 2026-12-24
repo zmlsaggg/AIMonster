@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
-<meta name="build" content="20261224-r18">
+<meta name="build" content="20261224-r19">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self';">
@@ -13,17 +13,18 @@
 <meta name="description" content="AI Monster — one workspace for free AI models and smart routing.">
 <link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=20261224-r18">
-<script defer src="fresh.js?v=20261224-r18"></script>
-<script defer src="navigation-runtime.js?v=20261224-r18"></script>
-<script defer src="markdown.js?v=20261224-r18"></script>
-<script defer src="providers.js?v=20261224-r18"></script>
-<script defer src="connections.js?v=20261224-r18"></script>
-<script defer src="i18n.js?v=20261224-r18"></script>
-<script defer src="app.js?v=20261224-r18"></script>
-<script defer src="agent.js?v=20261224-r18"></script>
-<script defer src="swarm.js?v=20261224-r18"></script>
-<script defer src="features.js?v=20261224-r18"></script>
+<link rel="stylesheet" href="styles.css?v=20261224-r19">
+<script defer src="fresh.js?v=20261224-r19"></script>
+<script defer src="navigation-runtime.js?v=20261224-r19"></script>
+<script defer src="markdown.js?v=20261224-r19"></script>
+<script defer src="providers.js?v=20261224-r19"></script>
+<script defer src="connections.js?v=20261224-r19"></script>
+<script defer src="i18n.js?v=20261224-r19"></script>
+<script defer src="model-picker.js?v=20261224-r19"></script>
+<script defer src="app.js?v=20261224-r19"></script>
+<script defer src="agent.js?v=20261224-r19"></script>
+<script defer src="swarm.js?v=20261224-r19"></script>
+<script defer src="features.js?v=20261224-r19"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" id="sprite" aria-hidden="true"><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d="M14.5 15.5A6.5 6.5 0 1 0 5 13l-1 3.5 3.7-.9a6.5 6.5 0 0 0 6.8-.1z"/><path d="M17.5 9.2a5.5 5.5 0 0 1 2.2 7.8l.8 3-3.2-.8a5.6 5.6 0 0 1-5.8-1"/></symbol><symbol id="i-models" viewBox="0 0 24 24"><path d="M6 4.5h12M5 8h14M4 11.5h16l-1.5 7a1.5 1.5 0 0 1-1.5 1.2H7a1.5 1.5 0 0 1-1.5-1.2z"/></symbol><symbol id="i-providers" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 6 3 3"/><path d="m13.5 8.5 2 2"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></symbol><symbol id="i-tools" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></symbol><symbol id="i-filter" viewBox="0 0 24 24"><path d="M8 4v3m0 5v8M16 4v8m0 5v3"/><circle cx="8" cy="9.5" r="2.5"/><circle cx="16" cy="14.5" r="2.5"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5 20v-9a7 7 0 0 1 14 0v9l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2z"/><path d="M9.5 11h.01M14.5 11h.01" stroke-width="2.2"/></symbol><symbol id="i-popout" viewBox="0 0 24 24"><path d="M13 4.5h6.5V11M19 5l-7.5 7.5"/><path d="M19.5 14.5v3a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h3"/></symbol><symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.7m0 11.6v2.7M3.5 12h2.7m11.6 0h2.7M6 6l1.9 1.9m8.2 8.2L18 18m0-12-1.9 1.9m-8.2 8.2L6 18"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m4 10.5 8-6.5 8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-router" viewBox="0 0 24 24"><path d="M21 12h-4l-2.5 7-5-14L7 12H3"/></symbol><symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1.2-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.6 1.3a12.3 12.3 0 0 0-6 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-retry" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 18V6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18Z"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M13.5 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5zM13.5 3.5v5h5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="m4.5 19.5 1-4L16 5l3 3L8.5 18.5zM14 7l3 3"/></symbol><symbol id="i-learn" viewBox="0 0 24 24"><path d="m12 5 9.5 4.5L12 14 2.5 9.5zM6.5 11.5V16c1.5 1.5 3.5 2 5.5 2s4-.5 5.5-2v-4.5"/></symbol><symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="2.4"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7a2 2 0 0 1-2-2z"/><path d="M5 16.5h14M8 8h7M8 11h7"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5s1.1-6.1 3.5-8.5Z"/></symbol></svg>
@@ -161,25 +162,28 @@
     <header class="ph"><h1 data-i18n="page.providers">Providers</h1><div class="seg" role="group" aria-label="View"><button type="button" data-view-button="mine">Providers</button><button type="button" data-view-button="catalog">Catalog</button></div></header>
     <div class="setpane" data-view="mine">
       <div class="provider-actions-row">
-        <label class="provider-source-select"><span class="sr">Connection source</span><select id="providerSource" aria-label="Connection source"><option value="multi">This browser</option><option value="router">Local server</option><option value="custom">Custom API</option></select></label>
-        <div class="row provider-key-actions" data-source="multi">
+        <div class="row provider-key-actions">
           <button class="btn" type="button" id="importKeys"><svg class="i" aria-hidden="true"><use href="#i-router"/></svg><span data-i18n="providers.syncKeys">Sync keys with the local server</span></button>
           <button class="btn p" type="button" id="addProviderKey"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span>Add your key</span></button>
         </div>
+        <span class="muted small" id="providerSyncStatus" role="status">One provider list · browser and local server keys stay together</span>
       </div>
-      <div data-source="multi"><div class="card provider-list-shell" id="browserProviders"></div></div>
-      <div data-source="router">
-        <div class="card cb" id="routerOffline"><h2>The local server is not connected</h2><p class="muted small" id="routerOfflineText">Install it or start it, then press Connect in Settings.</p><button class="btn p" type="button" data-section="local">Set up the local server</button></div>
-        <div class="hide" id="routerOnline"><p class="muted small">These switches and keys are saved on your computer, in the router. Every app that uses the router follows them.</p><div class="card" id="routerProviders"></div></div>
+      <div class="provider-local-status">
+        <div class="card cb hide" id="routerOffline"><b>The local server is not connected</b><p class="muted small" id="routerOfflineText">Connect AI Monster in Settings → Local server to sync keys to your computer.</p><button class="btn s" type="button" data-section="local">Connect local server</button></div>
+        <p class="muted small hide" id="routerOnline">Local server connected. Provider keys and switches are shown in the same list below.</p>
       </div>
-      <div data-source="custom"><div class="card cb">
-        <label class="label" for="apiBase">API base URL</label><input id="apiBase" type="text" spellcheck="false" placeholder="https://api.example.com/v1">
-        <label class="label mt" for="apiKey">API key</label>
-        <div class="secret-field"><input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Leave empty if the API needs none"><button class="btn" type="button" data-show="apiKey">Show</button></div>
-        <label class="label mt" for="customModel">Model</label><input id="customModel" type="text" spellcheck="false" placeholder="Model ID, or connect to load the list">
-        <div class="row mt"><button class="btn p" id="testConnection" type="button">Connect</button></div>
-        <div class="result hide" id="connectionResult" role="status" aria-live="polite"></div>
-      </div></div>
+      <div class="card provider-list-shell" id="combinedProviders"></div>
+      <details class="card cb custom-api-details">
+        <summary data-i18n="providers.customApi">Connect a custom OpenAI-compatible API</summary>
+        <div class="custom-api-fields">
+          <label class="label" for="apiBase">API base URL</label><input id="apiBase" type="text" spellcheck="false" placeholder="https://api.example.com/v1">
+          <label class="label mt" for="apiKey">API key</label>
+          <div class="secret-field"><input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Leave empty if the API needs none"><button class="btn" type="button" data-show="apiKey">Show</button></div>
+          <label class="label mt" for="customModel">Model</label><input id="customModel" type="text" spellcheck="false" placeholder="Model ID, or connect to load the list">
+          <div class="row mt"><button class="btn p" id="testConnection" type="button">Connect</button></div>
+          <div class="result hide" id="connectionResult" role="status" aria-live="polite"></div>
+        </div>
+      </details>
       <div class="card cb remember"><label class="switch"><input type="checkbox" id="rememberKey" role="switch"><span><b data-i18n="providers.rememberKeys">Remember API keys on this device</b><span data-i18n="providers.rememberDesc">Off: keys are forgotten when you close the tab. Leave it off on a shared computer.</span></span></label></div>
     </div>
     <div class="setpane hide" data-view="catalog">
@@ -256,7 +260,7 @@
           </div>
           <div class="seg"><span class="on">Chat</span><button type="button" data-goto="agent">Agent</button></div>
           <span class="grow"></span>
-          <div class="model-picker" id="modelPicker"><button class="model-picker-trigger" id="modelPickerToggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelPickerOptions" aria-label="Choose model"><span class="model-picker-mark"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="model-picker-copy"><b id="modelPickerLabel">auto</b><small id="modelPickerDetail">Loading available models…</small></span><svg class="i model-picker-chevron" aria-hidden="true"><use href="#i-down"/></svg></button><div class="model-picker-menu" id="modelPickerMenu" role="dialog" aria-label="Choose a model" hidden><div class="model-picker-head"><b>Choose a model</b><span id="modelPickerSummary"></span></div><div class="model-picker-list" id="modelPickerOptions" role="listbox" aria-label="Available models"></div><div class="model-picker-footer"><button class="model-picker-manage" id="modelPickerManage" type="button">Manage providers <span aria-hidden="true">↗</span></button></div></div><select id="chatModel" class="model-picker-native" aria-label="Model" tabindex="-1" aria-hidden="true" hidden><option value="auto">auto · your providers</option></select></div>
+          <div class="model-picker" id="modelPicker"><button class="model-picker-trigger" id="modelPickerToggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelPickerOptions" aria-label="Choose model"><span class="model-picker-mark"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="model-picker-copy"><b id="modelPickerLabel">auto</b><small id="modelPickerDetail">Loading available models…</small></span><svg class="i model-picker-chevron" aria-hidden="true"><use href="#i-down"/></svg></button><div class="model-picker-menu" id="modelPickerMenu" role="dialog" aria-label="Choose a model" hidden><div class="model-picker-head"><b data-i18n="picker.chooseModel">Choose a model</b><span id="modelPickerSummary"></span></div><label class="model-picker-search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="modelPickerSearch" type="search" placeholder="Search models…" aria-label="Search models" data-i18n-placeholder="picker.search"></label><div class="model-picker-list" id="modelPickerOptions" role="listbox" aria-label="Available models"></div><div class="model-picker-footer"><button class="model-picker-manage" id="modelPickerManage" type="button">Manage providers <span aria-hidden="true">↗</span></button></div></div><select id="chatModel" class="model-picker-native" aria-label="Model" tabindex="-1" aria-hidden="true" hidden><option value="auto">auto · your providers</option></select></div>
           <button class="send-btn" id="sendButton" type="button" aria-label="Send message" disabled><svg class="i go" aria-hidden="true"><use href="#i-up"/></svg><svg class="i halt" aria-hidden="true"><use href="#i-stop"/></svg></button>
         </div>
       </div>
@@ -320,7 +324,7 @@
         <span class="muted small activity-most-used-value" id="activityMostUsedValue"></span>
       </div>
       <div class="ch"><h2>Recent requests</h2><span class="muted small" id="activityVisibleCount">0 shown</span></div>
-      <div class="tw"><table><thead><tr><th>Time</th><th>Model</th><th>Result</th><th>Duration</th></tr></thead><tbody id="activityList"><tr><td colspan="4"><div class="empty">No requests in this session yet.</div></td></tr></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Time</th><th>Model</th><th>Result</th><th>Duration</th></tr></thead><tbody id="activityList"><tr><td colspan="4"><div class="empty">No requests recorded yet. Activity is saved on this device.</div></td></tr></tbody></table></div>
     </div>
   </section>
 
@@ -354,7 +358,17 @@
           <div class="seg"><button type="button" data-goto="playground">Chat</button><span class="on">Agent</span></div>
           <button class="folderbtn" type="button" id="agentFolder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span id="agentProject">Open folder</span></button>
           <span class="grow"></span>
-          <label class="modelsel"><select id="agentModel" aria-label="Agent model"></select><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></label>
+          <div class="model-picker mini-model-picker" id="agentModelPicker" data-mini-model-picker data-select="agentModel">
+            <button class="model-picker-trigger" id="agentModelToggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="agentModelOptions" aria-label="Choose Agent model">
+              <span class="model-picker-mark"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="model-picker-copy"><b id="agentModelLabel">auto</b><small data-i18n="picker.agentModel">Agent model</small></span><svg class="i model-picker-chevron" aria-hidden="true"><use href="#i-down"/></svg>
+            </button>
+            <div class="model-picker-menu" id="agentModelMenu" role="dialog" aria-label="Choose Agent model" hidden>
+              <div class="model-picker-head"><b data-i18n="picker.chooseModel">Choose a model</b><span id="agentModelSummary"></span></div>
+              <label class="model-picker-search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="agentModelSearch" type="search" placeholder="Search models…" aria-label="Search Agent models" data-i18n-placeholder="picker.search"></label>
+              <div class="model-picker-list" id="agentModelOptions" role="listbox" aria-label="Agent models"></div>
+            </div>
+            <select id="agentModel" class="model-picker-native" aria-label="Agent model" tabindex="-1" aria-hidden="true"></select>
+          </div>
           <button class="send-btn" id="agentRun" type="button" aria-label="Run task" disabled><svg class="i go" aria-hidden="true"><use href="#i-up"/></svg><svg class="i halt" aria-hidden="true"><use href="#i-stop"/></svg></button>
         </div>
       </div>
@@ -385,8 +399,20 @@
             <span class="swarm-project-name" id="swarmProject">No workspace selected</span>
           </div>
           <div class="swarm-config-grid" aria-label="Swarm configuration">
-            <label class="swarm-select"><span>Coordinator model</span><input id="swarmModel" type="text" list="swarmModelOptions" autocomplete="off" placeholder="Choose an enabled model" aria-label="Swarm coordinator model" aria-describedby="swarmRouteInfo"></label>
-            <datalist id="swarmModelOptions"></datalist>
+            <div class="swarm-select swarm-model-control">
+              <span data-i18n="picker.coordinatorModel">Coordinator model</span>
+              <div class="model-picker mini-model-picker" id="swarmModelPicker" data-mini-model-picker data-select="swarmModel">
+                <button class="model-picker-trigger" id="swarmModelToggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="swarmModelOptions" aria-label="Choose coordinator model">
+                  <span class="model-picker-mark"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="model-picker-copy"><b id="swarmModelLabel">auto</b><small data-i18n="picker.coordinatorModel">Coordinator model</small></span><svg class="i model-picker-chevron" aria-hidden="true"><use href="#i-down"/></svg>
+                </button>
+                <div class="model-picker-menu" id="swarmModelMenu" role="dialog" aria-label="Choose coordinator model" hidden>
+                  <div class="model-picker-head"><b data-i18n="picker.chooseModel">Choose a model</b><span id="swarmModelSummary"></span></div>
+                  <label class="model-picker-search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="swarmModelSearch" type="search" placeholder="Search models…" aria-label="Search coordinator models" data-i18n-placeholder="picker.search"></label>
+                  <div class="model-picker-list" id="swarmModelOptions" role="listbox" aria-label="Coordinator models"></div>
+                </div>
+                <select id="swarmModel" class="model-picker-native" aria-label="Swarm coordinator model" aria-describedby="swarmRouteInfo" tabindex="-1" aria-hidden="true"></select>
+              </div>
+            </div>
             <label class="swarm-select"><span>Team size</span><select id="swarmWorkers" aria-label="Number of specialists"><option value="1">1 worker</option><option value="2">2 workers</option><option value="3">3 workers</option><option value="4" selected>4 workers</option><option value="5">5 workers</option><option value="6">6 workers</option><option value="7">7 workers</option><option value="8">8 workers</option><option value="9">9 workers</option><option value="10">10 workers</option></select></label>
             <label class="swarm-select"><span>Parallel at once</span><select id="swarmParallel" aria-label="Maximum parallel workers"><option value="1">1 at a time</option><option value="2">2 at a time</option><option value="3">3 at a time</option><option value="4" selected>4 at a time</option><option value="5">5 at a time</option><option value="6">6 at a time</option><option value="7">7 at a time</option><option value="8">8 at a time</option><option value="9">9 at a time</option><option value="10">10 at a time</option></select></label>
             <label class="swarm-select"><span>Audit cycles</span><select id="swarmRounds" aria-label="Independent audit cycles"><option value="0">Off</option><option value="1">1 cycle</option><option value="2" selected>2 cycles</option><option value="3">3 cycles</option><option value="4">4 cycles</option><option value="5">5 cycles</option></select></label>
