@@ -2,6 +2,7 @@
   "use strict";
   const roots=new Map();
   const $=id=>document.getElementById(id);
+  const t=(key,fallback)=>window.MonsterI18n?.t(key)||fallback;
   function mount(root){
     if(!root||roots.has(root.id))return roots.get(root?.id);
     const select=$(root.dataset.select),trigger=root.querySelector(".model-picker-trigger");
@@ -43,14 +44,14 @@
         item.addEventListener("click",()=>{select.value=option.value;select.dispatchEvent(new Event("change",{bubbles:true}));close();});
         list.append(item);
       };
-      loose.filter(o=>o.value==="auto"||o.value.startsWith("auto:")||o.value.startsWith("chain:")).forEach(o=>add(o,"Automatic routing / saved preset"));
+      loose.filter(o=>o.value==="auto"||o.value.startsWith("auto:")||o.value.startsWith("chain:")).forEach(o=>add(o,t("picker.automatic","Automatic routing")+" / "+t("picker.presets","saved preset")));
       for(const [name,options] of groups){heading(name,options.length);options.forEach(option=>add(option,name));}
       const ungrouped=loose.filter(o=>o.value!=="auto"&&!o.value.startsWith("auto:")&&!o.value.startsWith("chain:"));
-      if(ungrouped.length){heading("Available models",ungrouped.length);ungrouped.forEach(option=>add(option,"Available model"));}
+      if(ungrouped.length){heading(t("picker.available","Available models"),ungrouped.length);ungrouped.forEach(option=>add(option,"Available model"));}
       if(!matches.length){
         const empty=document.createElement("div");empty.className="model-picker-empty";
-        const title=document.createElement("b");title.textContent=query?"No matching models":"No models available yet";
-        const copy=document.createElement("p");copy.textContent=query?"Try another model name or provider.":"Connect a provider to load available models.";
+        const title=document.createElement("b");title.textContent=query?t("picker.noMatches","No matching models"):t("picker.noModels","No models available yet");
+        const copy=document.createElement("p");copy.textContent=query?t("picker.trySearch","Try another model name or provider."):"Connect a provider to load available models.";
         empty.append(title,copy);list.append(empty);
       }
       if(summary)summary.textContent=query?matches.length+" / "+all.length+" models":all.length+" models";
