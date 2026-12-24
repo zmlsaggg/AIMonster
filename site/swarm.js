@@ -66,12 +66,31 @@
       ["Quality and regression coverage", "Quality engineer", "Inspect behavior and tests. Add focused regression coverage."],
       ["Security and reliability", "Reliability specialist", "Inspect permissions, trust boundaries, persistence and error handling."],
       ["Performance and usability", "Performance specialist", "Inspect performance, accessibility and responsive behavior."],
-      ["Documentation and delivery", "Documentation specialist", "Update user-facing docs made inaccurate by this task."]
+      ["Documentation and delivery", "Documentation specialist", "Update user-facing docs made inaccurate by this task."],
+      ["Accessibility and interaction", "Accessibility specialist", "Check keyboard use, screen readers, focus, responsive behavior and interaction states."],
+      ["API and compatibility", "Compatibility specialist", "Check API contracts, version compatibility, provider behavior and integration boundaries."],
+      ["Data and persistence", "Data specialist", "Inspect data schemas, migrations, storage, cache behavior and recovery paths."],
+      ["Release and regression", "Release engineer", "Inspect build scripts, packaging, deployment configuration and end-to-end regression coverage."]
     ];
     while (tasks.length < Math.min(2, requested)) { const row = fallback[tasks.length]; tasks.push({ title: row[0], role: row[1], focus: row[2] }); }
     if (!tasks.length) return { summary: "Using safe fallback workstreams.", tasks: fallback.slice(0, requested).map(([title, role, focus]) => ({ title, role, focus })) };
     while (tasks.length < requested) { const row = fallback[tasks.length]; tasks.push({ title: row[0], role: row[1], focus: row[2] }); }
     return { summary: String(parsed?.summary || "The coordinator split the goal into independent workstreams.").slice(0, 800), tasks };
+  }
+  async function mapConcurrent(items, concurrency, mapper) {
+    const source = Array.from(items || []);
+    const limit = Math.max(1, Math.min(source.length || 1, Math.trunc(Number(concurrency) || 1)));
+    const results = new Array(source.length);
+    let cursor = 0;
+    await Promise.all(Array.from({ length: Math.min(limit, source.length) }, async () => {
+      while (true) {
+        const index = cursor++;
+        if (index >= source.length) return;
+        try { results[index] = { status: "fulfilled", value: await mapper(source[index], index) }; }
+        catch (reason) { results[index] = { status: "rejected", reason }; }
+      }
+    }));
+    return results;
   }
   function mergeBranches(base, branches) {
     const merged = cloneWorkspace(base), paths = new Set(), conflicts = [];
@@ -91,13 +110,14 @@
     return { workspace: merged, conflicts };
   }
   const READ_ONLY_TOOLS = agent?.READ_ONLY_TOOLS || [];
-  window.MonsterSwarmCore = { Workspace: agent?.Workspace, cloneWorkspace, runAgent, routesFor, routeSummary, makePlan, mergeBranches, READ_ONLY_TOOLS };
+  window.MonsterSwarmCore = { Workspace: agent?.Workspace, cloneWorkspace, runAgent, routesFor, routeSummary, makePlan, mapConcurrent, mergeBranches, READ_ONLY_TOOLS };
   if (!$("page-swarm")) return;
   if (!agent) throw new Error("Swarm needs the shared project workspace runtime.");
 
   const api = window.MonsterApi;
   let workspace = null, folderHandle = null, projectName = "", controller = null, runNumber = 0;
   const cards = new Map();
+  let validModels = new Set();
   const node = (tag, cls, value) => { const item = document.createElement(tag); if (cls) item.className = cls; if (value !== undefined) item.textContent = value; return item; };
   const modelCall = (model, body, signal, onFallback) => api.complete({ model, ...body, ...(window.MonsterFeatures?.reasoningEffort(model) ? { reasoning_effort: window.MonsterFeatures.reasoningEffort(model) } : {}) }, signal, { timeoutMs: 15000, maxTries: 4, onFallback });
   function finalText(messages) {
@@ -148,22 +168,40 @@
     while (card._activity.children.length > 10) card._activity.firstElementChild.remove();
   }
   function addReview(review) {
-    const card = node("details", "swarm-review-card"), summary = node("summary", "", review.role + " · " + review.model), body = node("pre", "", review.text);
+    const prefix = review.cycle ? "Cycle " + review.cycle + " · " : "";
+    const card = node("details", "swarm-review-card"), summary = node("summary", "", prefix + review.role + " · " + review.model), body = node("pre", "", review.text);
     card.append(summary, body); $("swarmReviews").append(card);
   }
+  function updateModelInfo() {
+    const input = $("swarmModel"), config = api.config(), selected = input.value.trim();
+    const known = validModels.has(selected);
+    const routes = known ? routesFor(config, selected) : [];
+    $("swarmRouteInfo").textContent = known
+      ? routeSummary(config, selected) || (routes.length ? routes.length + " model route(s) available." : "Connect a provider to begin.")
+      : selected ? "Choose a coordinator model from the suggestions, or enable a provider in Providers." : "Connect a model provider to begin.";
+  }
   function fillModels() {
-    const select = $("swarmModel"), config = api.config(), previous = select.value;
+    const input = $("swarmModel"), suggestions = $("swarmModelOptions"), config = api.config(), previous = input.value;
     const available = config.preset === "multi" ? (config.activeModels || []) : (config.models || []);
     const ids = available.map((item) => item.id).filter(Boolean);
     const preferred = config.preset === "multi"
       ? config.model === "auto" || ids.includes(config.model) ? config.model : ""
       : config.model;
     const options = [...new Set([preferred, ...(config.preset === "multi" ? ["auto"] : []), ...(config.preset === "router" ? ["auto:smart", "auto:coding", "auto"] : []), ...ids].filter(Boolean))];
-    select.replaceChildren(...options.map((id) => new Option(id, id)));
-    if (!options.length) select.add(new Option("Connect a provider first", ""));
-    select.value = options.includes(previous) ? previous : options[0] || "";
-    const routes = routesFor(config, select.value);
-    $("swarmRouteInfo").textContent = routeSummary(config, select.value) || (routes.length ? routes.length + " model route(s) available." : "Connect a provider to begin.");
+    validModels = new Set(options);
+    suggestions.replaceChildren(...options.map((id) => new Option(id, id)));
+    input.value = options.includes(previous) ? previous : options[0] || "";
+    updateModelInfo();
+  }
+  function applyLayouts() {
+    const wide = window.matchMedia ? window.matchMedia("(min-width: 1400px)").matches : window.innerWidth >= 1400;
+    const compact = window.matchMedia ? window.matchMedia("(max-width: 700px)").matches : window.innerWidth <= 700;
+    const workerChoice = $("swarmAgentLayout").value;
+    const reviewChoice = $("swarmReviewLayout").value;
+    const workerColumns = workerChoice === "auto" ? (compact ? 1 : wide ? 3 : 2) : Number(workerChoice);
+    const reviewColumns = reviewChoice === "auto" ? (compact ? 1 : 2) : Number(reviewChoice);
+    $("swarmAgents").style.setProperty("--swarm-columns", String(workerColumns));
+    $("swarmReviews").style.setProperty("--swarm-columns", String(reviewColumns));
   }
   function renderWorkspace() {
     $("swarmProject").textContent = workspace ? projectName : "No workspace selected";
@@ -212,8 +250,8 @@
   }
   async function planTask(task, requested, routes, signal, base, onEvent = () => {}) {
     const known = base.paths().filter((path) => !SECRET.test(path) && !SKIP.test(path)).slice(0, 320);
-    const result = await runAgent({ workspace: cloneWorkspace(base), model: routes[0].model, tools: agent.READ_ONLY_TOOLS, maxSteps: 10, signal,
-      task, role: "You are the chief architect. Inspect files and return JSON only: {\"summary\":\"...\",\"tasks\":[{\"title\":\"...\",\"role\":\"...\",\"focus\":\"...\"}]}. Create " + requested + " complementary workstreams with clear boundaries. Avoid assigning the same files to every specialist.",
+    const result = await runAgent({ workspace: cloneWorkspace(base), model: routes[0].model, tools: agent.READ_ONLY_TOOLS, maxSteps: 16, signal,
+      task, role: "You are the chief architect. First inspect the relevant project files. Return JSON only: {\"summary\":\"...\",\"tasks\":[{\"title\":\"...\",\"role\":\"...\",\"focus\":\"...\"}]}. Create exactly " + requested + " complementary workstreams. " + (requested === 1 ? "For one worker, create a complete vertical workstream that covers the whole task." : "For multiple workers, assign distinct file/path boundaries where possible and avoid overlapping edits.") + " Each focus must name the concrete files or subsystems to inspect, the expected edits, and how the work will be verified. Do not return generic advice instead of an actionable plan.",
       instructions: "Known project files (partial list):\n" + known.join("\n"), onEvent });
     return makePlan(result.text, requested);
   }
@@ -239,7 +277,7 @@
           onEvent: (event) => { if (event.type === "route-fallback") log(role.title + " switched route · " + event.from + " → " + event.to); } });
         return { role: role.title, model, text: review.text };
       }));
-      last = results.map((item, index) => item.status === "fulfilled" ? item.value : ({ role: roles[index].title, model: routes[(index + 1) % routes.length].model, text: "Audit failed: " + String(item.reason?.message || item.reason) }));
+      last = results.map((item, index) => item.status === "fulfilled" ? { ...item.value, cycle } : ({ role: roles[index].title, model: routes[(index + 1) % routes.length].model, cycle, text: "Audit failed: " + String(item.reason?.message || item.reason) }));
       last.forEach(addReview);
       const combined = last.map((item) => "## " + item.role + " (" + item.model + ")\n" + item.text).join("\n\n");
       const clear = last.every((item) => /no material issues|no significant issues|no issues found|nothing to fix/i.test(item.text) && !/critical|high severity|major issue/i.test(item.text));
@@ -255,24 +293,28 @@
     $("swarmRun").classList.toggle("busy", value); $("swarmRun").disabled = value;
     $("swarmStop").hidden = !value; $("swarmStop").disabled = !value;
     $("swarmNew").disabled = value; $("swarmOpen").disabled = value;
-    $("swarmUpload").disabled = value; $("swarmApply").disabled = value || !workspace?.changes.size;
+    $("swarmUpload").disabled = value;
+    ["swarmModel", "swarmWorkers", "swarmParallel", "swarmRounds", "swarmAgentLayout", "swarmReviewLayout"].forEach((id) => { if ($(id)) $(id).disabled = value; });
+    $("swarmApply").disabled = value || !workspace?.changes.size;
   }
   async function runSwarm() {
     if (busy()) { controller.abort(); return; }
-    const task = $("swarmTask").value.trim(), model = $("swarmModel").value;
+    const task = $("swarmTask").value.trim(), model = $("swarmModel").value.trim();
     if (!task) return;
     if (!model) { api.toast("Turn on a model provider first."); api.openSettings("providers"); return; }
+    if (validModels.size && !validModels.has(model)) { api.toast("Choose a coordinator model from the suggestions."); $("swarmModel").focus(); return; }
     if (!workspace) { api.toast("Open a project folder or start an empty workspace first."); return; }
     if (!discardChanges()) return;
     workspace.changes.clear(); cards.clear(); $("swarmAgents").replaceChildren(); $("swarmReviews").replaceChildren(); $("swarmLog").replaceChildren();
     $("swarmApplyResult").classList.add("hide"); $("swarmTask").value = "";
     const runId = ++runNumber, base = cloneWorkspace(workspace), config = api.config(), routes = routesFor(config, model);
     if (!routes.length) routes.push({ provider: "selected model", model });
-    const requested = Math.max(2, Math.min(6, Number($("swarmWorkers").value) || 4));
-    const rounds = Math.max(1, Math.min(3, Number($("swarmRounds").value) || 2));
+    const requested = Math.max(1, Math.min(10, Number($("swarmWorkers").value) || 4));
+    const parallelism = Math.max(1, Math.min(10, Number($("swarmParallel").value) || 4));
+    const rounds = Math.max(0, Math.min(5, Number($("swarmRounds").value) || 0));
     controller = new AbortController(); const signal = controller.signal, current = () => runId === runNumber;
     busyControls(true);
-    log("Swarm started · " + requested + " specialists · " + (model === "auto" ? routeSummary(config, model) : routes.length + " selected model route(s)") + " · " + rounds + " review cycle(s).");
+    log("Swarm started · " + requested + " specialists · up to " + parallelism + " in parallel · " + (model === "auto" ? routeSummary(config, model) : routes.length + " selected model route(s)") + " · " + (rounds ? rounds + " audit cycle(s)" : "independent audit disabled") + ".");
     try {
       stage("planning", "active", "Chief architect is planning the work");
       agentCard("planner", "Chief architect", routes[0].model, "Working", "Inspecting the project and splitting the goal.");
@@ -282,13 +324,14 @@
       signal.throwIfAborted(); setAgentStatus("planner", "Done", plan.summary);
       stage("planning", "done", plan.tasks.length + " workstreams defined"); log("Plan ready · " + plan.tasks.map((item) => item.title).join(" · "));
       stage("workers", "active", "Parallel specialists working");
-      const results = await Promise.allSettled(plan.tasks.map(async (job, index) => {
+      const results = await mapConcurrent(plan.tasks, parallelism, async (job, index) => {
         const workerId = "worker-" + index, route = routes[(index + 1) % routes.length], branch = cloneWorkspace(base);
         agentCard(workerId, job.title + " · " + job.role, route.model, "Working", job.focus);
+        log("Worker queued · " + (index + 1) + "/" + plan.tasks.length + " · " + job.title);
         try {
           const result = await runAgent({ workspace: branch, model: route.model, task, role: job.role + " — " + job.focus,
-            instructions: "You are specialist " + (index + 1) + "/" + plan.tasks.length + ". Keep edits within your workstream. Other workers edit isolated snapshots. Do not run shell commands or claim tests passed. Add regression tests when appropriate.",
-            signal, maxSteps: 22,
+            instructions: "You are specialist " + (index + 1) + "/" + plan.tasks.length + ". Your assigned scope is: " + job.focus + ". Inspect relevant files before editing, then make real staged file changes using the available tools. Do not return only recommendations or a plan. Keep edits within your workstream; other workers use isolated snapshots. Preserve existing behavior outside the task, add regression tests when appropriate, and never claim tests ran because shell execution is unavailable.",
+            signal, maxSteps: 28,
             onEvent: (event) => {
               if (event.type === "thinking") setAgentStatus(workerId, "Working", "Reasoning…");
               else if (event.type === "tool") activity(workerId, (event.ok ? "✓ " : "⚠ ") + event.name + " " + (event.args?.path || event.args?.query || ""), !event.ok);
@@ -306,7 +349,7 @@
           setAgentStatus(workerId, "Failed", branch.changes.size + " partial file change(s) · " + detail);
           return { task: job, model: route.model, workspace: branch, error: detail };
         }
-      }));
+      });
       const branches = results.map((item, index) => item.status === "fulfilled" ? item.value : ({ task: plan.tasks[index], workspace: cloneWorkspace(base), error: String(item.reason?.message || item.reason) }));
       const failed = branches.filter((item) => item.error);
       const mergeable = branches.filter((item) => !item.error || item.workspace.changes.size);
@@ -332,8 +375,12 @@
         if (unresolved.length) log("Unresolved overlaps · " + unresolved.join(", "));
       }
       stage("integration", "done", "Integration complete · " + workspace.changes.size + " changed file(s)");
-      const reviews = await audit(workspace, task, routes, rounds, signal);
-      stage("review", "done", reviews.length + " independent audit(s) completed");
+      const reviews = rounds ? await audit(workspace, task, routes, rounds, signal) : [];
+      if (rounds) stage("review", "done", reviews.length + " independent audit(s) completed");
+      else {
+        stage("review", "idle", "Audit skipped · 0 cycles");
+        $("swarmReviews").replaceChildren(node("div", "empty", "Independent reviews were disabled for this run."));
+      }
       stage("final", "done", "Ready for your approval"); renderChanges();
       const changed = workspace.changes.size;
       $("swarmFinalSummary").textContent = changed ? "The swarm produced " + changed + " staged file change(s). Inspect every diff, then apply explicitly." : "The swarm completed without proposing file changes.";
@@ -437,6 +484,9 @@
     $("swarmOpen").addEventListener("click", pickFolder);
     $("swarmUpload").addEventListener("change", (event) => { uploadFiles(event.target.files).catch((error) => api.toast(error.message)); event.target.value = ""; });
     $("swarmTask").addEventListener("input", resizeTask);
+    $("swarmModel").addEventListener("input", updateModelInfo);
+    ["swarmAgentLayout", "swarmReviewLayout"].forEach((id) => $(id).addEventListener("change", applyLayouts));
+    window.addEventListener("resize", applyLayouts);
     $("swarmTask").addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); if (!busy()) runSwarm(); } });
     $("swarmRun").addEventListener("click", runSwarm);
     $("swarmStop").addEventListener("click", () => controller?.abort());
@@ -447,7 +497,7 @@
     window.addEventListener("free-monster:navigate", (event) => { if (event.detail?.page === "swarm") { fillModels(); $("swarmTask").focus(); } });
     window.addEventListener("free-monster:models", fillModels);
     window.addEventListener("beforeunload", (event) => { if (busy() || workspace?.changes.size) event.preventDefault(); });
-    fillModels(); renderWorkspace(); stage("planning", "idle", "Ready"); renderChanges(); resizeTask();
+    fillModels(); applyLayouts(); renderWorkspace(); stage("planning", "idle", "Ready"); renderChanges(); resizeTask();
   }
   function focusTask(value) { if (value) $("swarmTask").value = String(value); api.navigate("swarm"); $("swarmTask").focus(); resizeTask(); }
   window.MonsterSwarm = { focusTask, busy: () => busy() };
