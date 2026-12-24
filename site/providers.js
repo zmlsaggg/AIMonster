@@ -290,7 +290,7 @@
   function createList(box, source, { onError }) {
     let query = "", filter = "all", all = false, order = [];
     const open = new Set(), results = new Map();
-    const needsKey = (i) => !i.noKey && !i.keys.length;
+    const needsKey = (i) => !i.noKey && !i.optionalKey && !i.keys.length;
     const search = node("input"); search.type = "search"; search.placeholder = tr("providers.search", "Search providers"); search.setAttribute("aria-label", tr("providers.search", "Search providers"));
     const wrap = node("label", "search grow"); wrap.append(search);
     const seg = node("div", "seg"), bar = node("div", "plist-bar"), rows = node("div", "plist"), count = node("span", "muted small grow");
@@ -299,7 +299,7 @@
     });
     const guard = async (work) => { try { await work(); } catch (error) { onError(error); } draw(); };
     const many = async (items, value) => { for (const i of items) await source.toggle(i.slug, value); };
-    const allFree = button(tr("providers.turnOnAll", "Turn on all without a key"), "btn s", () => guard(() => many(source.items().filter((i) => i.noKey && !i.on), true)));
+    const allFree = button(tr("providers.turnOnAll", "Turn on all without a key"), "btn s", () => guard(() => many(source.items().filter((i) => i.noKey && !i.manualOnly && !i.on), true)));
     const allOff = button(tr("providers.turnOffAll", "Turn off all"), "btn s", () => guard(() => many(source.items().filter((i) => i.on), false)));
     bar.append(seg, count, allFree, allOff, wrap); box.replaceChildren(bar, rows);
     search.addEventListener("input", () => { query = search.value.trim().toLowerCase(); draw(); });
@@ -340,7 +340,7 @@
       form.append(input, add); form.addEventListener("submit", (event) => { event.preventDefault(); saveKey(item, input); }); body.append(form);
       const acts = node("div", "row");
       if (/^https:\/\//.test(item.keyUrl || "")) { const a = node("a", "btn s", item.noKey ? tr("providers.website", "Website") : tr("providers.getKey", "Get a key")); a.href = item.keyUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; acts.append(a); }
-      if (item.keys.length || (item.noKey && source.testsWithoutKey)) acts.append(button(tr("providers.test", "Test"), "btn s", () => { results.set(item.slug, { text: tr("providers.testing", "Testing…") }); draw(); guard(async () => { results.delete(item.slug); results.set(item.slug, await source.test(item.slug)); }); }));
+      if (item.keys.length || item.optionalKey || (item.noKey && source.testsWithoutKey)) acts.append(button(tr("providers.test", "Test"), "btn s", () => { results.set(item.slug, { text: tr("providers.testing", "Testing…") }); draw(); guard(async () => { results.delete(item.slug); results.set(item.slug, await source.test(item.slug)); }); }));
       body.append(acts);
       const result = results.get(item.slug); if (result) { const r = node("div", "result" + (result.ok === undefined ? "" : result.ok ? " ok" : " bad"), result.text); r.setAttribute("role", "status"); body.append(r); }
       el.append(body); return el;
