@@ -822,6 +822,12 @@ test('Providers, Models, Activity and Swarm use compact, functional layouts', ()
   assert.match(providerPage, /id="combinedProviders"/);
   assert.match(html, /data-i18n="picker\.manageProviders"/);
   assert.match(css, /\.swarm-model-control \.model-picker-menu\{right:auto;left:0;top:calc\(100% \+ 8px\);bottom:auto;z-index:80\}/);
+  assert.match(app, /const CUSTOM_API_SLUG="aimonster:custom-api"/);
+  assert.match(app, /optionalKey:true,manualOnly:true/);
+  assert.match(app, /if\(slug===CUSTOM_API_SLUG\)return connect\("custom",true\)/);
+  assert.match(providers, /!i\.manualOnly && !i\.on/);
+  assert.match(providers, /item\.optionalKey/);
+  assert.match(html, /data-i18n="providers\.addCustomEndpoint"/);
 });
 
 test('Swarm supports one to ten specialists and bounded concurrency', async () => {

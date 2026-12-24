@@ -274,7 +274,7 @@
       if(from==="router"&&!quiet){
         const health=await fetch(secureBase("router").replace(/\/v1$/,"")+"/health",{cache:"no-store",signal:AbortSignal.timeout(4000)}).catch(()=>{throw new TypeError("offline");});
         if(!health.ok)throw new TypeError("offline");
-        if(!key){setBadge("Running","ok");say("The local server is running. Press Connect above, or paste its key.");$("routerManual").open=true;el.key.router.focus();return;}
+        if(!key){setBadge("Running","ok");const message="The local server is running. Press Connect above, or paste its key.";say(message,"info");$("routerManual").open=true;el.key.router.focus();return {ok:false,text:message};}
       }
       const response=await fetch(secureBase(from)+"/models",{headers:headers(false,from)});
       if(!response.ok)throw new Error(response.status===401&&from==="router"?"The router key was rejected. Press Connect to get the current one.":await responseError(response));
@@ -284,12 +284,14 @@
       if(!quiet&&source()!==from){state.config.preset=from;}
       if(source()===from){state.models=models;state.connected=true;if(from==="custom"&&!state.config.models.custom&&models[0])useModel(models[0].id);populateModelSelect();renderModels();}
       saveSettings();showSection(state.section);
-      say("Connected · "+plural(models.length,"model")+(from==="router"?". Its providers are on the Providers page.":""),"success");
+      const message="Connected · "+plural(models.length,"model")+(from==="router"?". Its providers are on the Providers page.":"");
+      say(message,"success");browserList?.draw();return {ok:true,text:message};
     }catch(error){
       if(!same())return;
       if(from==="router")state.routerProviders=null;
       if(source()===from){state.connected=false;updateConnection();}
-      setBadge(error instanceof TypeError?"Not running":"Not connected","warn");say(friendlyError(error,from),"error");
+      setBadge(error instanceof TypeError?"Not running":"Not connected","warn");
+      const message=friendlyError(error,from);say(message,"error");browserList?.draw();return {ok:false,text:message};
       if(from==="router")$("routerOfflineText").textContent=friendlyError(error,"router");
       showSection(state.section);
     }
@@ -1071,6 +1073,7 @@
   function afterProviderChange(){refreshBrowserModels();updateConnection();updateOverview();renderModels();populateModelSelect();browserList?.draw();}
   const maskKey=(key)=>key.length>12?key.slice(0,4)+"…"+key.slice(-4):"••••";
   const describe=(count,limit)=>plural(count,"model")+(limit?" · "+String(limit).slice(0,90):"");
+  const CUSTOM_API_SLUG="aimonster:custom-api";
   // The same list for both places: providers called from this browser, and those of the local server.
   const browserSource={
     testsWithoutKey:true,
@@ -1149,14 +1152,33 @@
         current.signIn=local.signIn||current.signIn;
         if(!current.meta)current.meta=local.meta;
       }
+      if(state.config.customBase){
+        let website="",name="Custom endpoint";
+        try{const endpoint=new URL(state.config.customBase);website=endpoint.origin;name=endpoint.hostname;}catch{}
+        merged.set(CUSTOM_API_SLUG,{
+          slug:CUSTOM_API_SLUG,name:"Custom API · "+name,meta:"OpenAI-compatible endpoint",
+          on:source()==="custom"&&state.connected,noKey:false,optionalKey:true,manualOnly:true,
+          keys:state.keys.custom?[{id:"custom-api",text:"Custom · "+maskKey(state.keys.custom)}]:[],
+          website
+        });
+      }
       return [...merged.values()].sort((a,b)=>Number(b.on)-Number(a.on)||a.name.localeCompare(b.name));
     },
     async toggle(slug,on){
+      if(slug===CUSTOM_API_SLUG){
+        if(on)return connect("custom",false);
+        if(source()==="custom")setSource("multi");
+        browserList?.draw();return {ok:true,text:"Custom endpoint turned off"};
+      }
       if(providers.has(slug))providers.toggle(slug,on);
       if(state.keys.router&&routerProvider(slug))await routerSource.toggle(slug,on);
       afterProviderChange();
     },
     async addKey(slug,key){
+      if(slug===CUSTOM_API_SLUG){
+        state.keys.custom=key;el.key.custom.value=key;saveSettings();
+        return connect("custom",false);
+      }
       if(providers.has(slug)){
         const result=await browserSource.addKey(slug,key);
         if(result.status!==401&&state.config.syncKeys&&state.keys.router)await syncKeys(true);
@@ -1166,10 +1188,15 @@
       return {ok:false,text:"This provider is not available in the connected catalog."};
     },
     async removeKey(slug,id){
+      if(slug===CUSTOM_API_SLUG){
+        state.keys.custom="";el.key.custom.value="";saveSettings();
+        return connect("custom",true);
+      }
       if(String(id).startsWith("router:"))return routerSource.removeKey(slug,String(id).slice(7));
       return browserSource.removeKey(slug);
     },
     async test(slug){
+      if(slug===CUSTOM_API_SLUG)return connect("custom",true);
       if(providers.has(slug)&&providers.keyOf(slug))return browserSource.test(slug);
       if(state.keys.router&&routerProvider(slug))return routerSource.test(slug);
       return {ok:false,text:"Add an API key before testing this provider."};
