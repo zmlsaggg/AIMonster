@@ -82,7 +82,6 @@
         state.activity=candidate;try{sessionStorage.removeItem(ACTIVITY_STORAGE);}catch{}return true;
       }
     }
-    safeStore(sessionStorage,ACTIVITY_STORAGE,JSON.stringify(full.slice(0,100)));
     return false;
   }
   function restoreActivity(){
@@ -161,7 +160,7 @@
   /** The providers of this browser are known at once; the other sources answer after a request. */
   function setSource(preset){
     state.config.preset=preset;
-    if($("providerSource"))$("providerSource").value=preset;
+    // The provider page no longer exposes separate source lists.
     state.connected=false;state.models=[];
     refreshBrowserModels();saveSettings();populateModelSelect();renderModels();showSection(state.section);
     if(preset!=="multi"&&(state.keys[preset]||preset==="custom"&&state.config.customBase))connect(preset,true);
@@ -450,14 +449,14 @@
       const parent=option.parentElement;
       if(parent&&parent.tagName==="OPTGROUP"){if(!groups.has(parent.label))groups.set(parent.label,[]);groups.get(parent.label).push(option);}else loose.push(option);
     });
-    if(automatic.length){addHeading("Automatic routing",from==="multi"?"Your connected providers":"Smart failover");
+    if(automatic.length){addHeading(window.MonsterI18n?.t("picker.automatic")||"Automatic routing",from==="multi"?"Your connected providers":"Smart failover");
       const activeCount=from==="multi"?providers.active().length:state.models.length;
       addOption(automatic[0],from==="multi"?(activeCount?activeCount+" providers · "+state.models.length+" available models":"Turn on a provider to start"):from==="router"?"The Router selects and retries available providers":"Use the API's default model","AUTO");}
-    if(presets.length){addHeading("Your presets",presets.length+" saved");presets.forEach(option=>addOption(option,"Saved fallback chain","PRESET"));}
+    if(presets.length){addHeading(window.MonsterI18n?.t("picker.presets")||"Your presets",presets.length+" saved");presets.forEach(option=>addOption(option,"Saved fallback chain","PRESET"));}
     for(const [name,items] of groups){addHeading(name,items.length+" models"+(from==="multi"?" · connected":""));items.forEach(option=>{const model=state.models.find(entry=>entry.id===option.value);addOption(option,model?.owned_by||option.value,from==="multi"?"ON":"");});}
-    if(loose.length){addHeading("Available models",loose.length+" models");loose.forEach(option=>{const model=state.models.find(entry=>entry.id===option.value);addOption(option,model?.owned_by||option.value,"");});}
-    if(!options.length){const empty=document.createElement("div");empty.className="model-picker-empty";const title=document.createElement("b");title.textContent=query?"No matching models":"No models available yet";
-      const copy=document.createElement("p");copy.textContent=query?"Try another model name or provider.":from==="multi"?"Connect or turn on a provider to see its models here.":"Connect your API to load its models here.";empty.append(title,copy);list.append(empty);}
+    if(loose.length){addHeading(window.MonsterI18n?.t("picker.available")||"Available models",loose.length+" models");loose.forEach(option=>{const model=state.models.find(entry=>entry.id===option.value);addOption(option,model?.owned_by||option.value,"");});}
+    if(!options.length){const empty=document.createElement("div");empty.className="model-picker-empty";const title=document.createElement("b");title.textContent=query?(window.MonsterI18n?.t("picker.noMatches")||"No matching models"):(window.MonsterI18n?.t("picker.noModels")||"No models available yet");
+      const copy=document.createElement("p");copy.textContent=query?(window.MonsterI18n?.t("picker.trySearch")||"Try another model name or provider."):from==="multi"?"Connect or turn on a provider to see its models here.":"Connect your API to load its models here.";empty.append(title,copy);list.append(empty);}
   }
   function populateModelSelect(){
     if(!el.model)return;
@@ -990,10 +989,12 @@
     const mostButton=$("activityMostUsed"),mostValue=$("activityMostUsedValue");
     if(mostButton){
       mostButton.disabled=!top;
-      mostButton.textContent=activityTopModelOnly?"Clear model filter":"Most used model";
+      mostButton.textContent=activityTopModelOnly
+        ?(window.MonsterI18n?.t("activity.clearModelFilter")||"Clear model filter")
+        :(window.MonsterI18n?.t("activity.mostUsed")||"Most used model");
       mostButton.setAttribute("aria-pressed",String(activityTopModelOnly));
     }
-    if(mostValue)mostValue.textContent=top?top[0]+" · "+top[1]+" requests":"";
+    if(mostValue)mostValue.textContent=top?top[0]+" · "+top[1]+" "+(window.MonsterI18n?.t("activity.requests")||"requests"):"";
     const body=$("activityList");if(!body)return;body.replaceChildren();
     let visible=records.filter(item=>{
       if(activityStatusFilter==="success"&&!item.ok)return false;
@@ -1006,17 +1007,18 @@
       if(activityTopModelOnly&&activityTopModel&&item.model!==activityTopModel)return false;
       return true;
     });
-    const count=$("activityVisibleCount");if(count)count.textContent=visible.length+" shown";
-    if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.innerHTML='<div class="empty">No requests match these filters.</div>';tr.append(td);body.append(tr);return;}
+    const translate=(key,fallback,values)=>window.MonsterI18n?.t(key,values)||fallback;
+    const count=$("activityVisibleCount");if(count)count.textContent=translate("activity.shown","{count} shown",{count:visible.length});
+    if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;const empty=document.createElement("div");empty.className="empty";empty.textContent=translate("activity.noMatches","No requests match these filters.");td.append(empty);tr.append(td);body.append(tr);return;}
     visible.forEach(item=>{
       const tr=document.createElement("tr");
       const cell=(name,label,value)=>{const td=document.createElement("td");td.className="activity-cell";const icon=document.createElement("span");icon.className="activity-cell-icon";icon.append(activityIcon(name));const text=document.createElement("span");text.textContent=value;td.append(icon,text);if(label)td.setAttribute("aria-label",label+": "+value);return td;};
-      const time=cell("clock","Time",new Date(item.at).toLocaleTimeString());
-      const model=cell("model","Model",item.model);model.lastChild.className="activity-model-name";
+      const time=cell("clock",translate("activity.time","Time"),new Date(item.at).toLocaleTimeString());
+      const model=cell("model",translate("activity.model","Model"),item.model);model.lastChild.className="activity-model-name";
       const status=document.createElement("td");status.className="activity-cell";
       const statusIcon=document.createElement("span");statusIcon.className="activity-cell-icon "+(item.ok?"is-success":"is-failed");statusIcon.append(activityIcon(item.ok?"success":"failed"));
-      const chip=document.createElement("span");chip.className="chip "+(item.ok?"ok":"bad");chip.textContent=item.ok?"Success":"Failed";status.append(statusIcon,chip);
-      const duration=cell("duration","Duration",Math.max(0,Number(item.duration)||0)+" ms");
+      const chip=document.createElement("span");chip.className="chip "+(item.ok?"ok":"bad");chip.textContent=item.ok?translate("activity.success","Success"):translate("activity.failedLabel","Failed");status.append(statusIcon,chip);
+      const duration=cell("duration",translate("activity.duration","Duration"),Math.max(0,Number(item.duration)||0)+" ms");
       tr.append(time,model,status,duration);body.append(tr);
     });
   }
