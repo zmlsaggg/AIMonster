@@ -981,3 +981,30 @@ test('CLōD free text models are included as a verified shared-quota provider', 
   assert.equal(directory.provider_count, directory.providers.length);
   assert.equal(directory.model_count, directory.providers.reduce((sum, provider) => sum + (provider.models || []).length, 0));
 });
+test('new open free-model catalog entries exist in both Browser and local Router catalogs', () => {
+  const local = JSON.parse(fs.readFileSync(path.resolve('router/catalog.local.json'), 'utf8'));
+  const directory = JSON.parse(read('data/providers.json'));
+  const expected = {
+    'opencode-zen': ['big-pickle', 'deepseek-v4-flash-free', 'laguna-s-2.1-free', 'ling-3.0-flash-free', 'longcat-2.0-free', 'mimo-v2.5-free', 'nemotron-3-ultra-free', 'north-mini-code-free'],
+    'chutes-ai': ['deepseek-ai/DeepSeek-R1', 'meta-llama/Meta-Llama-3.1-70B-Instruct'],
+    'glhf-chat': ['meta-llama/Meta-Llama-3.1-70B-Instruct', 'mistralai/Mixtral-8x7B-Instruct-v0.1']
+  };
+  for (const catalog of [local, directory]) {
+    for (const [slug, ids] of Object.entries(expected)) {
+      const provider = catalog.providers.find(item => item.slug === slug);
+      assert.ok(provider, slug + ' must be present in both catalogs');
+      assert.ok(provider.openai_base_url, slug + ' must have an OpenAI-compatible base URL');
+      assert.ok(ids.every(id => provider.models.some(model => model.id === id)), slug + ' free models must be present');
+    }
+    const ovh = catalog.providers.find(item => item.slug === 'ovh-ai');
+    assert.ok(ovh, 'OVH must reuse the existing provider rather than adding a duplicate');
+    assert.ok(ovh.models.some(model => model.id === 'qwen3.6-27b'));
+  }
+  const chutes = local.providers.find(item => item.slug === 'chutes-ai');
+  assert.equal(chutes.verified, false, 'unverified community endpoint must be labelled honestly');
+  assert.equal(chutes.free_tier, 'preview');
+  assert.equal(directory.provider_count, directory.providers.length);
+  assert.equal(directory.model_count, directory.providers.reduce((sum, provider) => sum + (provider.models || []).length, 0));
+});
+
+
