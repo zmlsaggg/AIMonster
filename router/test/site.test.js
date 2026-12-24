@@ -149,7 +149,7 @@ test('bundled prompt catalog, clickable model provenance, and Flovvy removal sta
   assert.ok(promptTensorRows.every(line => ['CC-BY-4.0', 'CC0-1.0'].includes(JSON.parse(line).license)));
   assert.match(html, /id="publicPromptSource"/);
   assert.match(html, /PromptTensor Prompt Bank · CC BY 4.0/);
-  assert.match(read('features.js'), /publicPromptSource/);
+  assert.ok(prompts.sources.find(source => source.id === 'prompttensor').files.every(file => /prompttensor-v1\.0\.1-\d+\.jsonl$/.test(file)));
   assert.match(read('features.js'), /prompttensor-v1\.0\.1/);
   assert.match(html, /id="publicPromptList"/);
   assert.match(html, /id="publicPromptSearch"/);
