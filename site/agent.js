@@ -368,7 +368,7 @@
     abort = new AbortController(); const { signal } = abort; render();
     try {
       const accounts = await api.accountTools();
-      const result = await run({ workspace: ws, messages, signal, onEvent, accounts, instructions: projectInstructions, runAccount: (tool, args) => api.runAccountTool(accounts, tool, args), call: (body, s) => api.complete({ model, ...body }, s) });
+      const result = await run({ workspace: ws, messages, signal, onEvent, accounts, instructions: projectInstructions, runAccount: (tool, args) => api.runAccountTool(accounts, tool, args), call: (body, s) => api.complete({ model, ...body, ...(window.MonsterFeatures?.reasoningEffort(model) ? { reasoning_effort: window.MonsterFeatures.reasoningEffort(model) } : {}) }, s) });
       if (!result.done) log(node("p", "muted small", "Paused after " + MAX_STEPS + " steps. Send “continue” to go on."));
     } catch (error) {
       if (signal.aborted) log(node("p", "muted small", "Stopped. Changes made so far are kept below."));
