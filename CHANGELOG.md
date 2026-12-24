@@ -11,11 +11,23 @@ and the monthly [`data-YYYY.MM` releases](https://github.com/nejib1/Free-LLM/rel
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-24
+
+### Added
+- 22 more providers in the bundled catalog, among them SambaNova, BlockRun and Pollinations (both without a key), CrowLLM, BeatAPI, TokenRouter, NovAI, Inception Labs and LG EXAONE, plus 74 model IDs for providers already listed. The website and the router now list the same 128 providers.
+- Website: a working **Agent** that reads and edits a project folder you pick, shows a diff and saves only what you apply. Every provider of the directory can be chosen in Settings. "Reset this site" removes all its data from the browser.
+
 ### Changed
+- Green replaces the orange accent on the website and the dashboard.
+- The router and its installers are named AI Monster Router in the terminal.
+- A request without the router key gets an error that says so and where to go.
 - **New look** for the website and the router dashboard: warm neutral light and dark themes, a collapsible sidebar with your chats, and a chat-first home page. The dashboard opens on the chat once the router can answer, and on the overview before that.
 - Chat: several conversations per browser tab, Markdown answers with copyable code, stop and retry. The website also has chat search, temporary chats and text-file attachments.
 
 ### Fixed
+- `free-llm start` replaces an older router that is still running, instead of opening its old dashboard.
+- Browsers no longer keep outdated copies of the website page or the dashboard images.
+- Website: choosing another provider no longer sends it the previous provider's key.
 - Dashboard: the Copy buttons confirm the copy again (they raised a script error instead).
 
 ## [1.6.2] - 2026-12-04

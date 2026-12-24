@@ -28,4 +28,8 @@ Open **Models → Your model presets** while connected to the local Router. Ente
 - Browser-based creation and deletion of named Router model chains.
 - Provider credentials stay in the local Router or browser session; no shared API key is shipped with Pages.
 
-GitHub Pages is static hosting; it cannot start Node.js, OpenCode or shell commands. The local Router is the API/config backend. Agent workspace execution still requires a separately permissioned local workspace runtime.
+GitHub Pages is static hosting; it cannot start Node.js, OpenCode or shell commands. The local Router is the API/config backend. The **Agent** page (`agent.js`) runs in the browser: it calls the connected model with file tools for one folder the user picked, stages every edit, and saves only after **Apply changes** (or downloads a zip where the browser cannot write to folders). It cannot run commands.
+
+## Releasing the site
+
+Raise the build id in `version.json`, the `build` meta tag and every `?v=` in `index.html` (a test checks that they match). `fresh.js` compares them on load and refetches an outdated page once. `npm run sync-site-data` rebuilds `data/providers.json` from the router catalogs; `npm run sync-ui` copies shared styles to the dashboard.

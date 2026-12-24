@@ -34,7 +34,7 @@
 
   try {
     Write-Host ''
-    Write-Host 'Free-LLM Router' -ForegroundColor White
+    Write-Host 'AI Monster Router' -ForegroundColor White
     Write-Host 'Every free LLM API behind one local address. Installing for this user only, no admin rights.'
     Write-Host ''
     New-Item -ItemType Directory -Force -Path $root, $bin, $tmp | Out-Null
@@ -85,7 +85,7 @@
     }
 
     # ---- 2. The router itself ----
-    Step 2 'Downloading Free-LLM Router...'
+    Step 2 'Downloading AI Monster Router...'
     $tgz = Join-Path $tmp 'r.tgz'
     Download $url $tgz
     tar -xzf $tgz -C $tmp
@@ -115,7 +115,7 @@
     if (-not ($env:Path -split ';' | Where-Object { $_ -eq $bin })) { $env:Path = $env:Path + ';' + $bin }
     $version = (& $nodeExe $cli version | Out-String).Trim()
     Write-Host ''
-    Write-Host "Installed Free-LLM Router $version" -ForegroundColor Green
+    Write-Host "Installed AI Monster Router $version" -ForegroundColor Green
     Write-Host "  Command:  free-llm   (works in any new terminal window)" -ForegroundColor DarkGray
     Write-Host "  Files:    $root" -ForegroundColor DarkGray
     Write-Host ''

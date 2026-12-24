@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Free-LLM Router — command line.
+// AI Monster Router — command line.
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const major = Number(process.versions.node.split('.')[0]);
 if (major < 18) {
-  console.error(`Free-LLM Router needs Node.js 18 or newer (you have ${process.versions.node}). Get it at https://nodejs.org`);
+  console.error(`AI Monster Router needs Node.js 18 or newer (you have ${process.versions.node}). Get it at https://nodejs.org`);
   process.exit(1);
 }
 
@@ -23,7 +23,7 @@ const { parseProxy, proxyFor, redact } = await import('../src/proxy.js');
 const { usageReport } = await import('../src/usage.js');
 const { testKey } = await import('../src/upstream.js');
 const { AGENTS, snippets, urls, sshTunnelHint } = await import('../src/setup.js');
-const { VERSION, sleep, fmtMs } = await import('../src/util.js');
+const { VERSION, APP_NAME, compareVersions, sleep, fmtMs } = await import('../src/util.js');
 const { completionScript, providerSlugs, SHELLS } = await import('../src/completion.js');
 
 // ---------- tiny terminal helpers ----------
@@ -59,12 +59,17 @@ async function ensureCatalog(cfg) {
   return catalog();
 }
 
-async function routerRunning(cfg) {
+/** What answers on the router's address: its /health body, or null when nothing does. */
+async function routerHealth(cfg) {
   try {
     const r = await fetch(`${urls(cfg).root}/health`, { signal: AbortSignal.timeout(1500) });
-    return r.ok;
-  } catch { return false; }
+    return r.ok ? await r.json().catch(() => ({})) : null;
+  } catch { return null; }
 }
+const routerRunning = async (cfg) => Boolean(await routerHealth(cfg));
+
+/** A router left running from before this version: it would keep serving the old dashboard. */
+const isOutdated = (health) => Boolean(health?.version) && (health.app !== APP_NAME || compareVersions(health.version, VERSION) < 0);
 
 function which(bin) {
   const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [bin], { encoding: 'utf8' });
@@ -116,7 +121,7 @@ async function testProviderKey(cfg, prov, keyId) {
 
 function help() {
   out(`
-${bold('⚡ Free-LLM Router')} ${dim(VERSION)} — all the free LLM APIs behind one endpoint.
+${bold('⚡ AI Monster Router')} ${dim(VERSION)} — all the free LLM APIs behind one endpoint.
 ${dim('Your app talks to one address; the router picks a free model, and switches to another one the moment a provider is busy or out of quota.')}
 
 ${bold('Start')}
@@ -239,7 +244,7 @@ async function onboarding({ keysOnly = false } = {}) {
   const hasGuest = [...cat.providers.values()].some((p) => p.usable && p.anonymousKey !== null);
   const recs = recommended(cat, 8);
   out(`
-${bold('⚡ Welcome to Free-LLM Router')} ${dim(VERSION)}
+${bold('⚡ Welcome to AI Monster Router')} ${dim(VERSION)}
 
 One local address that works like the OpenAI and Anthropic APIs. Behind it, the router
 picks a ${green('free')} model that is up, and switches the moment a provider is slow or out of quota.
@@ -315,7 +320,7 @@ its own provider. No account, no tracking. ${dim('Code: github.com/nejib1/Free-L
   const opened = canOpenBrowser();
   if (opened) openUrl(u.root);
   out(`
-${green(bold('✓ Free-LLM Router is running in the background.'))} ${dim('You can close this window.')}
+${green(bold('✓ AI Monster Router is running in the background.'))} ${dim('You can close this window.')}
 
   Dashboard   ${cyan(u.root)}${opened ? dim('   (opening in your browser)') : ''}
   OpenAI API  ${u.v1}
@@ -352,7 +357,18 @@ async function cmdStart() {
     saveConfig(base);
   }
   const cfg = base;
-  if (await routerRunning(cfg)) {
+  const health = await routerHealth(cfg);
+  let running = Boolean(health);
+  if (isOutdated(health)) {
+    out(yellow(`An older router (${health.version}) is running on ${urls(cfg).root}. Replacing it with ${APP_NAME} Router ${VERSION}…`));
+    await cmdStop();
+    for (let i = 0; i < 20 && running; i++) { await sleep(250); running = await routerRunning(cfg); }
+    if (running) {
+      out(red('The older router did not stop. Close its window (or end its "node" process), then start again.'));
+      process.exit(1);
+    }
+  }
+  if (running) {
     out(green(`The router is already running → ${urls(cfg).root}`) + dim('   (free-llm status · free-llm stop)'));
     if (flags.open) openUrl(urls(cfg).root);
     return;
@@ -593,7 +609,7 @@ async function cmdDoctor() {
   const cfg = loadConfig();
   let ok = true;
   const line = (good, label, detail = '') => { if (!good) ok = false; out(`  ${good ? green('✓') : red('✗')} ${label}${detail ? dim('  ' + detail) : ''}`); };
-  out(bold('Free-LLM Router doctor'));
+  out(bold('AI Monster Router doctor'));
   line(major >= 18, `Node.js ${process.versions.node}`, major >= 18 ? '' : 'needs 18+');
   line(fs.existsSync(PATHS.config), 'Config file', PATHS.config);
   const cat = await loadCatalog(cfg).catch(() => null);
@@ -659,7 +675,7 @@ async function serviceInstall(cfg, { quiet = false } = {}) {
     const dir = path.join(os.homedir(), '.config', 'systemd', 'user');
     const file = path.join(dir, 'free-llm-router.service');
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(file, `[Unit]\nDescription=Free-LLM Router\nAfter=network-online.target\n\n[Service]\nExecStart="${node}" "${script}" start\nRestart=on-failure\nRestartSec=5\nEnvironment=FREE_LLM_HOME=${PATHS.home}\n\n[Install]\nWantedBy=default.target\n`);
+    fs.writeFileSync(file, `[Unit]\nDescription=AI Monster Router\nAfter=network-online.target\n\n[Service]\nExecStart="${node}" "${script}" start\nRestart=on-failure\nRestartSec=5\nEnvironment=FREE_LLM_HOME=${PATHS.home}\n\n[Install]\nWantedBy=default.target\n`);
     const io = quiet ? 'ignore' : 'inherit';
     spawnSync('systemctl', ['--user', 'daemon-reload'], { stdio: io });
     const r = spawnSync('systemctl', ['--user', 'enable', '--now', 'free-llm-router'], { stdio: io });
@@ -743,7 +759,7 @@ async function cmdUpgrade() {
     if (wasRunning) await startDaemon(cfg);
     process.exit(1);
   }
-  out(green(`Free-LLM Router ${r.version} is installed.`) + dim(`  (was ${VERSION}; keys and settings are untouched)`));
+  out(green(`AI Monster Router ${r.version} is installed.`) + dim(`  (was ${VERSION}; keys and settings are untouched)`));
   out(dim(`What changed: ${up.notes_url}`));
   if (wasRunning) {
     // Start the new files, not the ones this process has loaded.

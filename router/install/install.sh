@@ -32,7 +32,7 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$ROOT" "$BIN"
 
 say ""
-say "⚡ Free-LLM Router — every free LLM API behind one local address."
+say "⚡ AI Monster Router — every free LLM API behind one local address."
 say "   Installing for this user only: no sudo, nothing outside $ROOT and $BIN."
 say ""
 
@@ -87,7 +87,7 @@ fi
 [ -n "$NODE_CMD" ] || NODE_CMD="\"$NODE\""
 
 # ---- 2. The router itself ----
-say "[2/3] Downloading Free-LLM Router…"
+say "[2/3] Downloading AI Monster Router…"
 fetch "$URL" "$TMP/r.tgz" || fail "Could not download the router from GitHub. Check your connection and run the installer again."
 tar -xzf "$TMP/r.tgz" -C "$TMP" || fail "Could not unpack the download."
 [ -d "$TMP/package" ] || fail "The download does not look like the router archive."
@@ -108,7 +108,7 @@ WRAP
 chmod +x "$BIN/free-llm"
 
 say ""
-say "✓ Installed Free-LLM Router $("$NODE" "$APP/router/bin/free-llm.js" version)"
+say "✓ Installed AI Monster Router $("$NODE" "$APP/router/bin/free-llm.js" version)"
 say "  Command:  free-llm        Files: $ROOT"
 case ":$PATH:" in
   *":$BIN:"*) ;;
