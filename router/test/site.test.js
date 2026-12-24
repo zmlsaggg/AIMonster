@@ -597,7 +597,7 @@ test('browser auto routing lightly balances recent provider use and observed lat
   }));
   history.push({ at: new Date().toISOString(), model: 'b/m1', ok: true, duration: 500 });
   providers.setUsageHistory(history);
-  assert.deepEqual(providers.candidateDiagnostics().slice(0, 2), [
+  assert.deepEqual(JSON.parse(JSON.stringify(providers.candidateDiagnostics().slice(0, 2))), [
     { route: 'b/m1', providerRequests: 1, modelRequests: 1, p50: 500 },
     { route: 'a/m2', providerRequests: 14, modelRequests: 0, p50: null },
   ]);
