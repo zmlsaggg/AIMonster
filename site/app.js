@@ -831,10 +831,10 @@
       if(tools.length){
         const answer=await window.MonsterConnections.converse({request:routerAdmin,list:tools,messages,signal:controller.signal,
           onStep:name=>{const bubble=state.chat===chat&&el.stream.querySelector(".msg.busy .bub");if(bubble)bubble.textContent="Using "+name.replace(/_/g," ")+"…";},
-          call:async(body,signal)=>{const r=await requestChat({model,...body},signal);served=r.served;const data=await r.response.json();if(data.error)throw new Error(data.error.message||String(data.error));return data;}});
+          call:async(body,signal)=>{const effort=window.MonsterFeatures?.reasoningEffort(model);const r=await requestChat({model,...body,...(effort?{reasoning_effort:effort}:{})},signal);served=r.served;const data=await r.response.json();if(data.error)throw new Error(data.error.message||String(data.error));return data;}});
         text=answer.text;
       }else{
-        const answer=await requestChat({model,messages,stream:true},controller.signal);
+        const effort=window.MonsterFeatures?.reasoningEffort(model);const answer=await requestChat({model,messages,stream:true,...(effort?{reasoning_effort:effort}:{})},controller.signal);
         served=answer.served;
         await readStream(answer.response,part=>{text+=part;if(!frame)frame=requestAnimationFrame(paint);});
       }
@@ -1239,6 +1239,8 @@
   // What agent.js and fresh.js need from this page.
   window.MonsterApi={
     accountTools,runAccountTool:(tools,name,args)=>window.MonsterConnections.runTool(routerAdmin,tools,name,args),
+    searchChats(query){const q=String(query||"").toLowerCase();return state.chats.filter(chat=>!q||(chat.title+" "+chat.messages.map(m=>m.display??m.content??"").join(" ")).toLowerCase().includes(q)).slice(0,8).map(chat=>({id:chat.id,title:chat.title||"Untitled chat",excerpt:String(chat.messages[0]?.display??chat.messages[0]?.content??"").slice(0,140)}));},
+    openChatById(id){const chat=state.chats.find(item=>item.id===id);if(chat)openChat(chat);},
     toast,navigate,openSettings,explain:friendlyError,closeMenus:()=>toggleMenus(),
     busy:()=>state.loading||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.()),
     config:()=>({preset:source(),model:source()==="multi"&&!state.connected?"":currentModel(),models:state.models}),
