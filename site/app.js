@@ -366,6 +366,95 @@
     document.querySelectorAll(".use-accounts").forEach(b=>{b.setAttribute("aria-pressed",String(on));b.querySelector("span").textContent="Use connected accounts: "+(on?"on":"off");});
   }
   async function loadRouterProviders(){state.routerProviders=((await routerAdmin("providers")).providers||[]).filter(p=>p.usable&&p.chat_models>0).sort((a,b)=>(b.score||0)-(a.score||0));}
+  function closeModelPicker(restoreFocus=false){
+    const menu=$("modelPickerMenu"),trigger=$("modelPickerToggle");
+    if(menu)menu.hidden=true;
+    if(trigger)trigger.setAttribute("aria-expanded","false");
+    if(restoreFocus)trigger?.focus();
+  }
+  function renderModelPicker(){
+    const menu=$("modelPickerMenu"),list=$("modelPickerOptions"),trigger=$("modelPickerToggle");
+    const label=$("modelPickerLabel"),detail=$("modelPickerDetail"),summary=$("modelPickerSummary");
+    if(!menu||!list||!trigger||!el.model)return;
+    const from=source(),selected=el.model.value;
+    const selectedOption=Array.from(el.model.options).find(option=>option.value===selected);
+    label.textContent=selectedOption?.textContent||selected||"Select a model";
+    trigger.title=selectedOption?selectedOption.textContent:"Choose a model";
+    if(from==="multi"){
+      const active=providers.active().length;
+      detail.textContent=active+" connected · "+state.models.length+" models";
+      summary.textContent=active+" providers";
+    }else if(from==="router"){
+      detail.textContent="Local Router · smart routing";
+      summary.textContent=state.models.length+" models";
+    }else{
+      detail.textContent="Custom API · model list";
+      summary.textContent=state.models.length+" models";
+    }
+    list.replaceChildren();
+    const addHeading=(title,meta)=>{
+      const row=document.createElement("div");row.className="model-picker-group";
+      const name=document.createElement("span");name.textContent=title;row.append(name);
+      if(meta){const count=document.createElement("small");count.textContent=meta;row.append(count);}
+      list.append(row);
+    };
+    const addOption=(option,description,badge)=>{
+      const item=document.createElement("button");item.type="button";item.className="model-picker-option";
+      item.setAttribute("role","option");item.setAttribute("aria-selected",String(option.value===selected));
+      const copy=document.createElement("span");copy.className="model-picker-option-copy";
+      const title=document.createElement("b");title.className="model-picker-option-title";title.textContent=option.textContent;
+      const sub=document.createElement("small");sub.className="model-picker-option-sub";sub.textContent=description||option.value;
+      copy.append(title,sub);item.append(copy);
+      if(badge){const tag=document.createElement("span");tag.className="model-picker-badge";tag.textContent=badge;item.append(tag);}
+      const mark=document.createElement("span");mark.className="model-picker-check";mark.textContent=option.value===selected?"✓":"";item.append(mark);
+      item.addEventListener("click",()=>{
+        closeModelPicker();
+        if(el.model.value!==option.value){el.model.value=option.value;el.model.dispatchEvent(new Event("change",{bubbles:true}));}
+      });
+      list.append(item);
+    };
+    const options=Array.from(el.model.options),automatic=options.filter(option=>option.value==="auto");
+    const presets=options.filter(option=>option.value.startsWith("chain:"));
+    const groups=new Map(),loose=[];
+    options.filter(option=>option.value!=="auto"&&!option.value.startsWith("chain:")).forEach(option=>{
+      const parent=option.parentElement;
+      if(parent&&parent.tagName==="OPTGROUP"){
+        if(!groups.has(parent.label))groups.set(parent.label,[]);
+        groups.get(parent.label).push(option);
+      }else loose.push(option);
+    });
+    if(automatic.length){
+      addHeading("Automatic routing",from==="multi"?"Your connected providers":"Smart failover");
+      const activeCount=from==="multi"?providers.active().length:state.models.length;
+      addOption(automatic[0],from==="multi"
+        ?(activeCount?activeCount+" providers · "+state.models.length+" available models":"Turn on a provider to start")
+        :from==="router"?"The Router selects and retries available providers":"Use the API's default model","AUTO");
+    }
+    if(presets.length){
+      addHeading("Your presets",presets.length+" saved");
+      presets.forEach(option=>addOption(option,"Saved fallback chain","PRESET"));
+    }
+    for(const [name,items] of groups){
+      addHeading(name,items.length+" models"+(from==="multi"?" · connected":""));
+      items.forEach(option=>{
+        const model=state.models.find(entry=>entry.id===option.value);
+        addOption(option,model?.owned_by||option.value,from==="multi"?"ON":"");
+      });
+    }
+    if(loose.length){
+      addHeading("Available models",loose.length+" models");
+      loose.forEach(option=>{
+        const model=state.models.find(entry=>entry.id===option.value);
+        addOption(option,model?.owned_by||option.value,"");
+      });
+    }
+    if(!automatic.length&&!presets.length&&!groups.size&&!loose.length){
+      const empty=document.createElement("div");empty.className="model-picker-empty";
+      const title=document.createElement("b");title.textContent="No models available yet";
+      const copy=document.createElement("p");copy.textContent=from==="multi"?"Connect or turn on a provider to see its models here.":"Connect your API to load its models here.";
+      empty.append(title,copy);list.append(empty);
+    }
+  }
   function populateModelSelect(){
     if(!el.model)return;
     const from=source(),groups=new Map();
@@ -378,13 +467,14 @@
     if(from==="custom"&&!selected)el.model.add(new Option("Select a model…",""));
     state.models.forEach(m=>{
       if(!m.id||m.id==="auto")return;
-      const option=new Option(m.name||m.id,m.id);
-      if(from!=="multi"){el.model.add(option);return;}
-      if(!groups.has(m.owned_by)){const g=document.createElement("optgroup");g.label=m.owned_by;groups.set(m.owned_by,g);el.model.add(g);}
-      groups.get(m.owned_by).append(option);
+      if(!groups.has(m.owned_by||"Available models")){
+        const group=document.createElement("optgroup");group.label=m.owned_by||"Available models";groups.set(group.label,group);el.model.add(group);
+      }
+      groups.get(m.owned_by||"Available models").append(new Option(m.name||m.id,m.id));
     });
     if(selected&&!Array.from(el.model.options).some(o=>o.value===selected))el.model.add(new Option(selected,selected));
     el.model.value=selected;
+    renderModelPicker();
     window.dispatchEvent(new CustomEvent("free-monster:models"));
   }
   async function loadModels(){
@@ -977,7 +1067,7 @@
     $("accountButton").addEventListener("click",()=>toggleMenus("accountButton"));
     ["plusButton","agentPlus"].forEach(id=>$(id).addEventListener("click",()=>toggleMenus(id)));
     // Capture phase on the chat page too: it can live in the floating window's document.
-    [document,$("page-playground")].forEach(target=>target.addEventListener("click",event=>{if(!event.target.closest?.(".menu,#accountButton,#plusButton,#agentPlus"))toggleMenus();}));
+    [document,$("page-playground")].forEach(target=>target.addEventListener("click",event=>{if(!event.target.closest?.(".menu,#accountButton,#plusButton,#agentPlus,.model-picker")){toggleMenus();closeModelPicker();}}));
     $("page-playground").addEventListener("click",event=>{
       const target=event.target.closest?.("[data-goto]");
       if(target&&chatPipWindow){navigate(target.dataset.goto);window.focus();}
@@ -1032,11 +1122,104 @@
     $("refreshStatus").addEventListener("click",()=>loadRouterStatus().catch(e=>showResult(friendlyError(e),"error")));
     $("clearActivity").addEventListener("click",()=>{state.activity=[];safeStore(sessionStorage,ACTIVITY_STORAGE,"[]");renderActivity();updateOverview();toast("Activity cleared");});
     el.model.addEventListener("change",()=>useModel(el.model.value));
+    const pickerToggle=$("modelPickerToggle"),pickerMenu=$("modelPickerMenu");
+    pickerToggle.addEventListener("click",()=>{
+      const open=pickerMenu.hidden;
+      pickerMenu.hidden=!open;pickerToggle.setAttribute("aria-expanded",String(open));
+      if(open)pickerMenu.querySelector('[role="option"]')?.focus();
+    });
+    pickerToggle.addEventListener("keydown",event=>{
+      if(event.key==="ArrowDown"){event.preventDefault();pickerMenu.hidden=false;pickerToggle.setAttribute("aria-expanded","true");pickerMenu.querySelector('[role="option"]')?.focus();}
+    });
+    pickerMenu.addEventListener("keydown",event=>{
+      if(event.key==="Escape"){event.preventDefault();closeModelPicker(true);return;}
+      if(!["ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
+      const options=Array.from(pickerMenu.querySelectorAll('[role="option"]'));
+      if(!options.length)return;
+      event.preventDefault();
+      let index=options.indexOf(event.target.closest('[role="option"]'));
+      if(event.key==="Home")index=0;
+      else if(event.key==="End")index=options.length-1;
+      else index=(index+(event.key==="ArrowDown"?1:-1)+options.length)%options.length;
+      options[index].focus();
+    });
+    $("modelPickerManage").addEventListener("click",()=>{closeModelPicker();openSettings("providers");});
+    $("randomPromptButton").addEventListener("click",pickRandomPrompt);
     [...Object.values(el.base),...Object.values(el.key),el.customModel,el.remember].forEach(input=>input.addEventListener("change",readForm));
     document.addEventListener("keydown",e=>{
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();navigate("chats");return;}
       if(e.key==="Escape"){toggleMenus();$("sidebar").classList.remove("open");}
     });
+  }
+  const RANDOM_PROMPT_CSV="https://raw.githubusercontent.com/f/prompts.chat/main/prompts.csv";
+  let randomPromptCache=null,randomPromptRequest=null,lastRandomPrompt=-1;
+  const fallbackRandomPrompts=[
+    {act:"Writing coach",prompt:"Act as a clear, thoughtful writing coach. Help me improve the text I provide while preserving my voice. Explain the most important edits and offer a polished version."},
+    {act:"Product strategist",prompt:"Act as a pragmatic product strategist. Turn my idea into a concise product brief with target users, core problem, key features, risks, and a realistic first milestone."},
+    {act:"Socratic tutor",prompt:"Act as a patient Socratic tutor. Teach me the topic I name by asking one focused question at a time, adapting to my answers instead of immediately giving away the solution."},
+    {act:"Code reviewer",prompt:"Act as a senior software engineer. Review the code I provide for correctness, security, and maintainability. Prioritize concrete bugs and suggest the smallest safe changes."},
+    {act:"Research analyst",prompt:"Act as a skeptical research analyst. Break my question into sub-questions, separate verified facts from assumptions, and explain what evidence would change the conclusion."}
+  ];
+  function parsePromptCsv(csv){
+    const rows=[];let row=[],field="",quoted=false;
+    for(let i=0;i<csv.length;i++){
+      const ch=csv[i];
+      if(quoted){
+        if(ch==='"'&&csv[i+1]==='"'){field+='"';i++;}
+        else if(ch==='"')quoted=false;
+        else field+=ch;
+      }else if(ch==='"'&&field.length===0)quoted=true;
+      else if(ch===","){row.push(field);field="";}
+      else if(ch==="\n"){row.push(field);rows.push(row);row=[];field="";}
+      else if(ch!=="\r")field+=ch;
+    }
+    if(field.length||row.length){row.push(field);rows.push(row);}
+    if(!rows.length)return [];
+    const headers=rows.shift().map(value=>value.trim().toLowerCase());
+    const actIndex=headers.indexOf("act"),promptIndex=headers.indexOf("prompt");
+    if(promptIndex<0)return [];
+    return rows.map(values=>({act:(values[actIndex]||"Random prompt").trim(),prompt:(values[promptIndex]||"").trim()}))
+      .filter(item=>item.prompt.length>30);
+  }
+  async function loadRandomPromptData(){
+    if(randomPromptCache)return randomPromptCache;
+    if(!randomPromptRequest){
+      randomPromptRequest=(async()=>{
+        const response=await fetch(RANDOM_PROMPT_CSV,{cache:"force-cache",signal:AbortSignal.timeout(18000)});
+        if(!response.ok)throw new Error("Prompt library returned HTTP "+response.status);
+        const csv=await response.text();
+        if(csv.length>25000000)throw new Error("Prompt library response is unexpectedly large");
+        const parsed=parsePromptCsv(csv);
+        if(!parsed.length)throw new Error("No prompts found in the public collection");
+        randomPromptCache=parsed;return parsed;
+      })().catch(error=>{randomPromptRequest=null;throw error;});
+    }
+    return randomPromptRequest;
+  }
+  async function pickRandomPrompt(){
+    const button=$("randomPromptButton"),label=$("randomPromptLabel");
+    if(!button||button.disabled)return;
+    button.disabled=true;button.setAttribute("aria-busy","true");
+    if(label)label.textContent="Loading…";
+    let item,offline=false;
+    try{
+      const prompts=await loadRandomPromptData();
+      let index=Math.floor(Math.random()*prompts.length);
+      if(prompts.length>1&&index===lastRandomPrompt)index=(index+1)%prompts.length;
+      lastRandomPrompt=index;item=prompts[index];
+    }catch(error){
+      offline=true;
+      let index=Math.floor(Math.random()*fallbackRandomPrompts.length);
+      if(fallbackRandomPrompts.length>1&&index===lastRandomPrompt)index=(index+1)%fallbackRandomPrompts.length;
+      lastRandomPrompt=index;item=fallbackRandomPrompts[index];
+    }
+    navigate("playground");
+    el.prompt.value=item.prompt;
+    el.prompt.focus();
+    el.prompt.dispatchEvent(new Event("input",{bubbles:true}));
+    toast((offline?"Offline sample":"prompts.chat")+(item.act?" · "+item.act:""));
+    button.disabled=false;button.removeAttribute("aria-busy");
+    if(label)label.textContent="Random";
   }
   function toggleMenus(openId){
     [["accountButton","accountMenu"],["plusButton","plusMenu"],["agentPlus","agentMenu"]].forEach(([button,menu])=>{
