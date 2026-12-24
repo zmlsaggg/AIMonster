@@ -660,3 +660,46 @@ test('the language bundle contains a broad native-name locale selector', () => {
   assert.match(bundle, /localStorage\.setItem\(STORAGE, code\)/);
   assert.match(bundle, /document\.documentElement\.dir = locale === "ar" \? "rtl" : "ltr"/);
 });
+
+
+test('Swarm supports one to ten specialists and bounded concurrency', async () => {
+  const swarm = loadSwarm();
+  assert.equal(swarm.makePlan('not JSON', 1).tasks.length, 1);
+  assert.equal(swarm.makePlan('not JSON', 10).tasks.length, 10);
+  let active = 0, peak = 0;
+  const results = await swarm.mapConcurrent(Array.from({ length: 10 }, (_, index) => index), 3, async value => {
+    active++;
+    peak = Math.max(peak, active);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    active--;
+    return value * 2;
+  });
+  assert.equal(peak, 3);
+  assert.deepEqual(results.map(item => item.status), Array(10).fill('fulfilled'));
+  assert.deepEqual(results.map(item => item.value), Array.from({ length: 10 }, (_, index) => index * 2));
+});
+
+test('Library starts the public prompt catalog on a direct initial route and resolves local data URLs', () => {
+  const features = read('features.js');
+  assert.match(features, /if \(\$\("page-library"\)\?\.classList\.contains\("active"\)\) renderPublicPrompts\(\)/);
+  assert.match(features, /new URL\("\.\/data\/prompts\.json", document\.baseURI\)/);
+  assert.match(features, /new URL\(String\(file\)\.replace/);
+  assert.match(features, /loadedFiles \/ totalFiles/);
+});
+
+test('Swarm exposes ten workers, parallelism, selectable board layouts and optional audits', () => {
+  const html = read('index.html');
+  const css = read('styles.css');
+  const swarm = read('swarm.js');
+  assert.match(html, /id="swarmWorkers"[\s\S]*?<option value="10">10 workers<\/option>/);
+  assert.match(html, /id="swarmParallel"/);
+  assert.match(html, /id="swarmRounds"[\s\S]*?<option value="0">Off<\/option>[\s\S]*?<option value="5">5 cycles<\/option>/);
+  assert.match(html, /id="swarmAgentLayout"/);
+  assert.match(html, /id="swarmReviewLayout"/);
+  assert.match(html, /id="swarmModel" type="text" list="swarmModelOptions"/);
+  assert.match(swarm, /Math\.max\(1, Math\.min\(10, Number\(\$\("swarmWorkers"\)\.value\)/);
+  assert.match(swarm, /Math\.max\(0, Math\.min\(5, Number\(\$\("swarmRounds"\)\.value\)/);
+  assert.match(swarm, /mapConcurrent\(plan\.tasks, parallelism/);
+  assert.match(css, /#page-swarm\.page\{width:100%;max-width:none/);
+  assert.match(css, /\.app\.collapsed \.feature-nav a\.nl/);
+});
