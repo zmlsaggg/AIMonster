@@ -705,7 +705,7 @@ export async function* runChat(cfg, req, ctx = {}) {
         st.recordFailure(slug, t.model.id, t.key.id, kind, { message: e.message, retryAfterMs: e.retryAfterMs, maxTokens: e.maxTokens, ctx: e.ctx, promptCap: kind === 'context' ? learnedPromptCap(e, maxTok, req) : null });
         // A provider that is down is skipped for the rest of this request — but in a chain the
         // user listed each model on purpose, so one model's server error does not skip its siblings.
-        if (kind === 'network' || kind === 'timeout' || (kind === 'server' && e.status !== 503 && !plan.chain)) deadProviders.add(slug);
+        if (kind === 'quota' || kind === 'credits' || kind === 'auth' || kind === 'network' || kind === 'timeout' || (kind === 'server' && e.status !== 503 && !plan.chain)) deadProviders.add(slug);
         if (kind === 'bad_request') badProviders.add(slug);
         // A model the provider shut down, or one too small for this request, says nothing about
         // the others: it does not use up the attempt budget (both are answered instantly).
