@@ -266,6 +266,73 @@ function syncKeys(cfg, req, body) {
   return { keys, off, skip: [...skip] };
 }
 
+const CHAT_SYNC_ORIGINS = new Set(["https://zmlsaggg.github.io"]);
+const CHAT_SYNC_MAX_BYTES = 3_500_000;
+function sanitizeChatState(value) {
+  const deleted = {};
+  if (value?.deleted && typeof value.deleted === "object" && !Array.isArray(value.deleted)) {
+    for (const [id, at] of Object.entries(value.deleted).slice(-300)) {
+      if (/^[a-z0-9_-]{4,80}$/i.test(id) && Number.isFinite(Number(at))) deleted[id] = Math.max(0, Number(at));
+    }
+  }
+  const chats = [];
+  if (Array.isArray(value?.chats)) for (const raw of value.chats.slice(0, 100)) {
+    if (!raw || typeof raw !== "object" || !/^[a-z0-9_-]{4,80}$/i.test(String(raw.id || ""))) continue;
+    const messages = (Array.isArray(raw.messages) ? raw.messages : []).slice(-60).flatMap((message) => {
+      if (!message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string") return [];
+      const safe = { role: message.role, content: message.content.slice(-100000) };
+      if (typeof message.display === "string") safe.display = message.display.slice(-100000);
+      if (Array.isArray(message.files)) safe.files = message.files.slice(0, 30).map((name) => String(name).slice(0, 240));
+      if (typeof message.meta === "string") safe.meta = message.meta.slice(0, 200);
+      if (message.stopped === true) safe.stopped = true;
+      if (message.failed === true) safe.failed = true;
+      return [safe];
+    });
+    if (!messages.length) continue;
+    chats.push({
+      id: String(raw.id),
+      title: String(raw.title || "New chat").slice(0, 160),
+      updated: Number.isFinite(Number(raw.updated)) ? Number(raw.updated) : Date.now(),
+      messages,
+    });
+  }
+  return { chats, deleted };
+}
+function mergeChatStates(left, right) {
+  const a = sanitizeChatState(left), b = sanitizeChatState(right);
+  const deleted = { ...a.deleted };
+  for (const [id, at] of Object.entries(b.deleted)) deleted[id] = Math.max(deleted[id] || 0, at);
+  const chats = new Map();
+  for (const chat of [...a.chats, ...b.chats]) {
+    const current = chats.get(chat.id);
+    if (!current || chat.updated > current.updated) chats.set(chat.id, chat);
+  }
+  let merged = [...chats.values()].filter((chat) => (deleted[chat.id] || 0) < chat.updated)
+    .sort((x, y) => y.updated - x.updated).slice(0, 50);
+  let result = { chats: merged, deleted };
+  while (Buffer.byteLength(JSON.stringify(result), "utf8") > CHAT_SYNC_MAX_BYTES && merged.length) {
+    merged = merged.slice(0, -1);
+    result = { chats: merged, deleted };
+  }
+  return result;
+}
+function readLocalChats() {
+  try { return sanitizeChatState(JSON.parse(fs.readFileSync(PATHS.chats, "utf8"))); }
+  catch { return { chats: [], deleted: {} }; }
+}
+function writeLocalChats(value) {
+  const data = mergeChatStates(readLocalChats(), value);
+  const tmp = PATHS.chats + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 });
+  fs.renameSync(tmp, PATHS.chats);
+  return data;
+}
+function assertChatSyncOrigin(req) {
+  if (!isLoopback(req) || !isLocalHost(req) || !CHAT_SYNC_ORIGINS.has(String(req.headers.origin || ""))) {
+    throw new HttpError(403, "Chat sync is available only from the official AI Monster website to your local Router.");
+  }
+}
+
 async function admin(cfg, req, res, p, body) {
   const m = req.method;
   if (p === 'status' && m === 'GET') {
@@ -297,6 +364,12 @@ async function admin(cfg, req, res, p, body) {
     return sendJson(res, 200, { keys: out }, { 'cache-control': 'no-store' });
   }
   if (p === 'keys/sync' && m === 'POST') return sendJson(res, 200, syncKeys(cfg, req, body), { 'cache-control': 'no-store' });
+  if (p === 'chats/sync' && (m === 'GET' || m === 'POST')) {
+    assertChatSyncOrigin(req);
+    if (m === 'GET') return sendJson(res, 200, readLocalChats(), { 'cache-control': 'no-store' });
+    const data = writeLocalChats(body);
+    return sendJson(res, 200, data, { 'cache-control': 'no-store' });
+  }
   if (p === 'keys/sites' && m === 'GET') return sendJson(res, 200, { sites: Object.keys(cfg.key_sync || {}) });
   if (p === 'keys/sites' && m === 'POST') {
     ownPageOnly(req);
