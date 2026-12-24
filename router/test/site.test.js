@@ -601,7 +601,8 @@ test('browser auto routing lightly balances recent provider use and observed lat
   assert.equal(response.served, 'b/m1', 'a measured slow and heavily used route yields to a faster alternative');
   assert.deepEqual(calls, [['https://b.test/v1/chat/completions', 'm1']], 'balancing does not probe several models before choosing');
 });
-\ntest('key sync: tells new keys from removed ones and never loses a key it does not know', () => {
+
+test('key sync: tells new keys from removed ones and never loses a key it does not know', () => {
   const win = {}; vm.runInNewContext(read('providers.js'), { window: win, Map, Set, Object });
   const run = (o) => JSON.parse(JSON.stringify(win.MonsterProviders.reconcile({ hash: (k) => '#' + k, has: (s) => s !== 'unknown', ...o })));
   const plan = (o) => ({ add: {}, remove: {}, set: {}, drop: [], ...o });
