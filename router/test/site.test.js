@@ -551,7 +551,7 @@ test('browser providers: several at once, each key only to its own provider, nex
   assert.equal((await fallbackState.providers.request({ model: 'auto' }, undefined, {
     timeoutMs: 12000, maxTries: 4, onFallback: (event) => fallbacks.push(event),
   })).served, 'b/m1');
-  assert.deepEqual(fallbacks, [{ from: 'a/m1', to: 'b/m1', error: 'no answer in 12 seconds' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(fallbacks)), [{ from: 'a/m1', to: 'b/m1', error: 'no answer in 12 seconds' }]);
   assert.deepEqual(fallbackCalls, [['https://a.test/v1/chat/completions', 'Bearer key-a', 'm1'], ['https://b.test/v1/chat/completions', 'Bearer key-b', 'm1']]);
   calls.length = 0; await providers.request({ model: 'auto' });
   assert.equal(calls[0][1], 'Bearer key-b', 'a busy provider rests');
