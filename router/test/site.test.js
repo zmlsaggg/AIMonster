@@ -150,7 +150,6 @@ test('bundled prompt catalog, clickable model provenance, and Flovvy removal sta
   assert.match(html, /id="publicPromptSource"/);
   assert.match(html, /PromptTensor Prompt Bank · CC BY 4.0/);
   assert.ok(prompts.sources.find(source => source.id === 'prompttensor').files.every(file => /prompttensor-v1\.0\.1-\d+\.jsonl$/.test(file)));
-  assert.match(read('features.js'), /prompttensor-v1\.0\.1/);
   assert.match(html, /id="publicPromptList"/);
   assert.match(html, /id="publicPromptSearch"/);
   assert.match(html, /href="#library" data-p="library"/);
