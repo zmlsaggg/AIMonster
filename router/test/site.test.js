@@ -131,10 +131,10 @@ test('bundled prompt catalog, clickable model provenance, and Flovvy removal sta
   const app = read('app.js');
   const prompts = JSON.parse(read('data/prompts.json'));
   assert.equal(prompts.schema, 2);
-  assert.equal(prompts.count, 10293);
+  assert.equal(prompts.count, 10166);
   assert.equal(prompts.sources.length, 2);
   assert.deepEqual(prompts.sources.map(source => source.license), ['CC0-1.0', 'CC-BY-4.0']);
-  assert.deepEqual(prompts.sources.map(source => source.count), [3253, 7040]);
+  assert.deepEqual(prompts.sources.map(source => source.count), [3253, 6913]);
   assert.equal(prompts.sources.reduce((total, source) => total + source.files.length, 0), 9);
   const communityCsvParts = Array.from({ length: 6 }, (_, index) =>
     read('data/prompts-chat-2026-12-24-' + String(index + 1).padStart(2, '0') + '.csv'));
@@ -143,8 +143,10 @@ test('bundled prompt catalog, clickable model provenance, and Flovvy removal sta
   const promptTensorParts = Array.from({ length: 3 }, (_, index) =>
     read('data/prompttensor-v1.0.1-' + String(index + 1).padStart(2, '0') + '.jsonl'));
   const promptTensorRows = promptTensorParts.flatMap(part => part.trim().split(/\r?\n/));
-  assert.equal(promptTensorRows.length, 7040);
-  assert.ok(promptTensorRows.every(line => JSON.parse(line).license === 'CC-BY-4.0'));
+  assert.equal(promptTensorRows.length, 6913);
+  assert.equal(promptTensorRows.filter(line => JSON.parse(line).license === 'CC-BY-4.0').length, 6906);
+  assert.equal(promptTensorRows.filter(line => JSON.parse(line).license === 'CC0-1.0').length, 7);
+  assert.ok(promptTensorRows.every(line => ['CC-BY-4.0', 'CC0-1.0'].includes(JSON.parse(line).license)));
   assert.match(html, /id="publicPromptSource"/);
   assert.match(html, /PromptTensor Prompt Bank · CC BY 4.0/);
   assert.match(read('features.js'), /publicPromptSource/);

@@ -223,8 +223,10 @@
                 if (!line.trim()) return;
                 const row = JSON.parse(line);
                 const prompt = String(row.prompt_text || "").trim();
-                if (prompt.length <= 30) return;
+                const rowLicense = String(row.license || "").trim();
+                if (prompt.length <= 30 || !["CC-BY-4.0", "CC0-1.0"].includes(rowLicense)) return;
                 sourceCount++;
+                const promptLicense = rowLicense === "CC0-1.0" ? "CC0-1.0" : "CC-BY-4.0";
                 prompts.push({
                   id: "prompttensor-" + row.prompt_id,
                   title: promptTitleCase(row.subdomain || row.domain || "Prompt") + " · " +
@@ -235,9 +237,11 @@
                   sourceId: source.id,
                   sourceName: source.name,
                   sourceUrl: source.dataUrl,
-                  license: source.license,
-                  licenseLabel: source.licenseLabel,
-                  licenseUrl: source.licenseUrl,
+                  license: promptLicense,
+                  licenseLabel: promptLicense === "CC0-1.0" ? "CC0 1.0" : "CC BY 4.0",
+                  licenseUrl: promptLicense === "CC0-1.0"
+                    ? "https://creativecommons.org/publicdomain/zero/1.0/"
+                    : "https://creativecommons.org/licenses/by/4.0/",
                   domain: row.domain,
                   subdomain: row.subdomain,
                   intent: row.intent,

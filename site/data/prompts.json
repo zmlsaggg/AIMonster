@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "updated": "2026-12-24",
-  "count": 10293,
+  "count": 10166,
   "sources": [
     {
       "id": "prompts-chat",
@@ -41,8 +41,8 @@
         "data/prompttensor-v1.0.1-03.jsonl"
       ],
       "format": "jsonl",
-      "count": 7040,
-      "description": "Curated English prompt bank with domain, intent, difficulty and output constraints."
+      "count": 6913,
+      "description": "PromptTensor entries with an explicit redistributable CC BY 4.0 or CC0 1.0 row-level license; entries with missing or ambiguous license fields are excluded."
     }
   ]
 }
