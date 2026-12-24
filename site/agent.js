@@ -449,6 +449,7 @@
     $("agentTask").value = ""; message(true, task);
     messages.push({ role: "user", content: task });
     persistProject();
+    clearRouteStatus();
     abort = new AbortController(); const { signal } = abort; render();
     try {
       const accounts = await api.accountTools();
