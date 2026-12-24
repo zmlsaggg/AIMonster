@@ -719,6 +719,8 @@ test('CLōD free text models are included as a verified shared-quota provider', 
     ]);
     assert.ok(provider.models.every(model => model.free === true && model.kind === 'chat'));
     assert.match(provider.daily_limit, /200,000/);
+    assert.match(provider.daily_limit, /billed|billing/i);
+    assert.match(provider.rate_limit, /limit error/i);
   }
   assert.equal(directory.provider_count, directory.providers.length);
   assert.equal(directory.model_count, directory.providers.reduce((sum, provider) => sum + (provider.models || []).length, 0));
