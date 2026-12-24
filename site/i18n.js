@@ -277,7 +277,8 @@
       else if(node.textContent!==value)node.textContent=value;
     });
     targets("[data-i18n-placeholder]").forEach(node=>{const value=t(node.dataset.i18nPlaceholder);if(node.placeholder!==value)node.placeholder=value;});
-    document.documentElement.lang=locale;document.documentElement.dir=locale==="ar"?"rtl":"ltr";
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
     const current=document.getElementById("languageCurrent");if(current)current.textContent=byCode.get(locale)||"English";
     document.querySelectorAll("[data-language]").forEach(button=>{
       const active=button.dataset.language===locale;button.classList.toggle("on",active);button.setAttribute("aria-pressed",String(active));
