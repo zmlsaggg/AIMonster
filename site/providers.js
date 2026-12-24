@@ -56,31 +56,67 @@
       const timeoutMs = Number.isFinite(options.timeoutMs) ? Math.max(1000, Math.min(HEADER_TIMEOUT, Math.trunc(options.timeoutMs))) : HEADER_TIMEOUT;
       const maxTries = Number.isFinite(options.maxTries) ? Math.max(1, Math.min(MAX_TRIES, Math.trunc(options.maxTries))) : MAX_TRIES;
       const tries = candidates(body.model).slice(0, maxTries), failed = [];
+      const pausedUntil = (candidate) => Math.max(resting.get(candidate.p.slug) || 0, resting.get(candidate.p.slug + "/" + candidate.model) || 0);
       if (!tries.length) throw new Error(active().length ? body.model === "auto" ? "auto only uses free providers, and none is on. Pick a model by name, or turn one on: Providers." : "This model's provider is off. Pick another model." : "Turn on a provider first: Providers.");
+      const retryAfterMs = (headers) => {
+        const value = headers?.get?.("retry-after") || headers?.get?.("x-ratelimit-reset-requests") || headers?.get?.("ratelimit-reset") || "";
+        if (!value) return null;
+        const seconds = Number(value);
+        const ms = Number.isFinite(seconds) ? (seconds > 1e9 ? seconds * 1000 - now() : seconds * 1000) : Date.parse(value) - now();
+        return Number.isFinite(ms) && ms > 0 ? Math.min(24 * 3600e3, Math.max(1000, ms)) : null;
+      };
+      const isQuota = (message) => /(?:daily|monthly|weekly|per[- ]day|per[- ]month).{0,90}(?:limit|quota|request|token|credit)|(?:quota|credits?).{0,70}(?:exceed|exhaust|reached|used up)|(?:limit|allowance).{0,70}(?:exceed|exhaust|reached|used up)|out of (?:free )?credits|insufficient credits/i.test(message);
+      const notifyFallback = (index, served, failure) => {
+        const next = tries.slice(index + 1).find((candidate) => pausedUntil(candidate) <= now());
+        if (next && typeof options.onFallback === "function") {
+          try { options.onFallback({ from: served, to: next.p.slug + "/" + next.model, error: failure }); } catch { /* telemetry must not break failover */ }
+        }
+      };
       for (let index = 0; index < tries.length; index++) {
         const { p, model } = tries[index], served = p.slug + "/" + model;
+        const cooling = pausedUntil(tries[index]);
+        if (cooling > now()) {
+          failed.push(p.name + ": provider is cooling down after a recent rate-limit or quota response");
+          notifyFallback(index, served, "provider is cooling down");
+          continue;
+        }
         let failure = "";
         try {
           const response = await call(p, { ...body, model }, signal, timeoutMs);
           if (response.ok) return { response, served };
-          const whole = [401, 402, 403].includes(response.status);
-          resting.set(whole ? p.slug : served, now() + (whole ? 600000 : response.status === 429 ? 60000 : 300000));
           failure = await errorText(response);
+          const status = Number(response.status) || 0;
+          const quota = isQuota(failure);
+          let cooldown = retryAfterMs(response.headers);
+          if (cooldown == null) {
+            if (/(?:daily|per[- ]day)/i.test(failure)) {
+              const date = new Date(now());
+              cooldown = Math.max(60e3, Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1) - now());
+            } else if (quota) cooldown = 24 * 3600e3;
+            else if (status === 429) cooldown = 60e3;
+            else if (status === 402) cooldown = 6 * 3600e3;
+            else if (status === 401 || status === 403) cooldown = 10 * 60e3;
+            else if (status >= 500) cooldown = 90e3;
+            else cooldown = 5 * 60e3;
+          }
+          // Rate limits and exhausted quotas are usually scoped to the provider key, not one model.
+          const providerWide = quota || status === 401 || status === 402 || status === 403 || status >= 500;
+          resting.set(providerWide ? p.slug : served, now() + cooldown);
           failed.push(p.name + ": " + failure);
+          notifyFallback(index, served, failure);
         } catch (error) {
           if (signal?.aborted) throw error;
           resting.set(p.slug, now() + 300000);
           failure = networkText(error);
           failed.push(p.name + ": " + failure);
-        }
-        const next = tries[index + 1];
-        if (next && typeof options.onFallback === "function") {
-          try { options.onFallback({ from: served, to: next.p.slug + "/" + next.model, error: failure }); } catch { /* telemetry must not break failover */ }
+          notifyFallback(index, served, failure);
         }
       }
-      throw new Error((failed.length > 1 ? "No provider answered. " : "") + failed.join(" · "));
+      const message = (failed.length > 1 ? "No provider answered. " : "") + failed.join(" · ");
+      const last = tries.find((candidate) => pausedUntil(candidate) > now());
+      const status = last ? 429 : 0;
+      throw Object.assign(new Error(message), { status, retryAfterMs: last ? pausedUntil(last) - now() : undefined });
     }
-
     return {
       get all() { return list; }, active, ready, noKey, request,
       isOn: (slug) => on.has(slug), keyOf: (slug) => keys[slug] || "",
@@ -97,7 +133,7 @@
       toggle(slug, value) { if (value) { on.add(slug); resting.delete(slug); } else on.delete(slug); persist(); },
       setKey(slug, key) { if (key) { keys[slug] = key; resting.delete(slug); on.add(slug); } else { delete keys[slug]; } persist(); },
       clear() { on = new Set(); keys = {}; remember = false; persist(); },
-      models: () => active().flatMap((p) => chatModels(p).map((m) => ({ id: idOf(p, m), name: m.name || m.id, owned_by: p.name }))),
+      models: () => active().flatMap((p) => chatModels(p).map((m) => ({ id: idOf(p, m), name: m.name || m.id, owned_by: p.name, explicit_only: Boolean(p.explicit_only) }))),
       modelCount: (p) => chatModels(p).length,
       async test(slug) {
         const p = bySlug.get(slug), started = now();

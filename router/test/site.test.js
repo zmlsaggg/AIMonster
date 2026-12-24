@@ -55,6 +55,7 @@ test('Pages app has every section and only bundled assets', () => {
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'app.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'features.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'i18n.js')]));
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'providers.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'agent.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'swarm.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.resolve('router/src/server.js')]));
@@ -173,7 +174,8 @@ test('standalone Swarm has isolated workspaces, safe tools and read-only reviewe
   assert.equal(base.changes.size, 0);
   assert.match(result.messages.find((item) => item.role === 'tool').content, /does not have permission/);
   assert.match(read('swarm.js'), /Promise\.allSettled/);
-  assert.match(read('swarm.js'), /timeoutMs: 15000, maxTries: 4/);
+  assert.match(read('swarm.js'), /routePool\.complete/);
+  assert.match(read('swarm.js'), /maxTries, onFallback/);
   const routeEvents = [];
   await swarm.runAgent({
     workspace: base, model: 'auto', task: 'Check failover reporting', role: 'Worker',
@@ -556,9 +558,28 @@ test('browser providers: several at once, each key only to its own provider, nex
   calls.length = 0; await providers.request({ model: 'auto' });
   assert.equal(calls[0][1], 'Bearer key-b', 'a busy provider rests');
   calls.length = 0; await assert.rejects(providers.request({ model: 'a/m2' }), /busy/);
-  assert.equal(calls.length, 1, 'a model picked by name never moves to another provider');
+  assert.equal(calls.length, 1, 'a model-specific 429 does not block a sibling route');
   providers.toggle('b', false);
   await assert.rejects(providers.request({ model: 'b/m1' }), /off/);
+});
+
+
+test('browser providers treat exhausted daily quotas as provider-wide cooldowns', async () => {
+  const calls = [];
+  const { providers } = loadProviders(async (url, init) => {
+    const model = JSON.parse(init.body).model;
+    calls.push([url, model]);
+    if (url.startsWith('https://a.')) return new Response('{"error":{"message":"Daily request quota exceeded"}}', { status: 429 });
+    return new Response('{}');
+  });
+  providers.setKey('a', 'key-a');
+  providers.setKey('b', 'key-b');
+  const response = await providers.request({ model: 'auto' }, undefined, { maxTries: 8 });
+  assert.equal(response.served, 'b/m1');
+  assert.deepEqual(calls.map(item => item[1]), ['m1', 'm1']);
+  calls.length = 0;
+  await assert.rejects(providers.request({ model: 'a/m2' }), /cooling down/i);
+  assert.equal(calls.length, 0, 'a daily quota pauses sibling models on that provider');
 });
 
 test('key sync: tells new keys from removed ones and never loses a key it does not know', () => {
@@ -661,6 +682,48 @@ test('the language bundle contains a broad native-name locale selector', () => {
   assert.match(bundle, /document\.documentElement\.dir = locale === "ar" \? "rtl" : "ltr"/);
 });
 
+
+test('Swarm rotates exhausted providers out of the shared pool for every worker', async () => {
+  const swarm = loadSwarm();
+  const routes = [
+    { provider: 'alpha', model: 'alpha/m1' },
+    { provider: 'alpha', model: 'alpha/m2' },
+    { provider: 'beta', model: 'beta/m1' },
+    { provider: 'gamma', model: 'gamma/m1' },
+  ];
+  const pool = swarm.createSwarmRoutePool(routes, { now: () => Date.UTC(2026, 11, 24, 12) });
+  const calls = [], events = [];
+  const invoke = async (model) => {
+    calls.push(model);
+    if (model === 'alpha/m1') throw Object.assign(new Error('HTTP 429: Daily request quota exceeded'), { status: 429 });
+    return { answer: 'ok', model };
+  };
+  const first = await pool.complete('alpha/m1', {}, null, invoke, event => events.push(event));
+  assert.equal(first.model, 'beta/m1', 'daily quota skips all models from that provider');
+  assert.deepEqual(calls, ['alpha/m1', 'beta/m1']);
+  assert.ok(events.some(event => event.from === 'alpha/m1' && event.to === 'beta/m1' && /daily quota/.test(event.reason)));
+
+  const second = await pool.complete('alpha/m2', {}, null, invoke, event => events.push(event));
+  assert.equal(second.model, 'gamma/m1', 'a second worker sees the same provider cooldown and moves on');
+  assert.deepEqual(calls, ['alpha/m1', 'beta/m1', 'gamma/m1']);
+});
+
+test('Swarm builds a provider-balanced fallback pool from enabled free browser models', () => {
+  const swarm = loadSwarm();
+  const config = {
+    preset: 'multi',
+    activeModels: [
+      { id: 'alpha/a1' }, { id: 'alpha/a2' }, { id: 'beta/b1' },
+      { id: 'paid/p1', explicit_only: true }, { id: 'off/o1', ready: false },
+    ],
+    models: [{ id: 'ignored/old' }],
+  };
+  const routes = Array.from(swarm.failoverRoutesFor(config, 'auto'), route => route.model);
+  assert.deepEqual(routes, ['alpha/a1', 'beta/b1', 'alpha/a2']);
+  const pinned = Array.from(swarm.failoverRoutesFor(config, 'beta/b1'), route => route.model);
+  assert.equal(pinned[0], 'beta/b1', 'the selected model remains the first choice');
+  assert.ok(!routes.some(model => model.startsWith('paid/')), 'paid-only models are never automatic fallbacks');
+});
 
 test('Swarm supports one to ten specialists and bounded concurrency', async () => {
   const swarm = loadSwarm();
