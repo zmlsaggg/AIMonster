@@ -1034,7 +1034,7 @@ test('Agent and Swarm use shared chat history and one in-place fallback status',
   assert.match(app, /function saveHistoryChat/);
   assert.match(app, /saveHistoryChat,/);
   assert.match(app, /chat\.mode/);
-  assert.match(agent, /mode: 'agent'/);
+  assert.match(agent, /mode: "agent"/);
   assert.match(agent, /setRouteStatus\(text\)/);
   assert.match(agent, /id="agentRouteStatus"/);
   assert.match(agent, /setRouteStatus\(text\)/);
