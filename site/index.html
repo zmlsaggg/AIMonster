@@ -176,8 +176,9 @@
   </section>
 
   <section class="page" id="page-connections">
-    <header class="ph"><h1>Connections</h1><button class="btn" type="button" id="refreshConnections">Refresh</button></header>
-    <p class="muted small mb">Sign in with your own account on the service's page. Chats and the Agent can then use it. The sign-in is kept encrypted by the local server on your computer, never on this website.</p>
+    <header class="ph"><div><h1>Plugins</h1><p>Extend chats and Agent with real service integrations.</p></div><button class="btn" type="button" id="refreshConnections">Refresh</button></header>
+    <p class="muted small mb">Connect real services to give chats and Agent access to the tools they provide. Account sign-ins stay encrypted in your local AI Monster Router; no plugin credentials are stored on this website.</p>
+    <label class="search big mb"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="pluginSearch" type="search" placeholder="Search integrations…" aria-label="Search plugins"></label>
     <div class="card cb hide" id="connectionsOffline"><h2>Connect the local server first</h2><p class="muted small" id="connectionsOfflineText">Accounts can only be connected through AI Monster running on your computer.</p><div class="row mt"><button class="btn p" type="button" data-link-router>Connect the local server</button><button class="btn" type="button" data-section="local">How to install it</button></div></div>
     <div class="card" id="connectionsList"></div>
   </section>
@@ -425,7 +426,8 @@
 <div class="settings-modal" id="settingsModal" hidden aria-hidden="true">
   <div class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <header class="settings-modal-head"><div><small>AI MONSTER</small><h2 id="settingsModalTitle">Preferences</h2></div><button class="iconbtn" id="settingsClose" type="button" aria-label="Close settings">×</button></header>
-    <section class="settings-modal-section"><h3>Appearance</h3><p class="muted small">Choose the interface theme on this device.</p><div class="row"><button class="btn" id="settingsTheme" type="button">Toggle light / dark theme</button></div></section>
+    <label class="search settings-search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="settingsSearch" type="search" placeholder="Find a setting…" aria-label="Search settings"></label>
+    <section class="settings-modal-section"><h3>Appearance</h3><p class="muted small">Choose the interface theme and greeting on this device.</p><label class="label" for="greetingName">Name in your welcome message</label><input id="greetingName" maxlength="32" placeholder="Optional display name"><div class="row mt"><button class="btn" id="settingsTheme" type="button">Toggle light / dark theme</button></div></section>
     <section class="settings-modal-section"><h3>Model behavior</h3><label class="label" for="reasoningEffort">Reasoning effort for the selected model</label><select id="reasoningEffort"><option value="auto">Auto · provider default</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><p class="small muted">Selected model: <b id="reasoningModelLabel">Auto</b></p><p class="small muted" id="reasoningEffortHint">Only supported model APIs receive this setting.</p></section>
     <section class="settings-modal-section"><h3>Workspace</h3><div class="settings-modal-actions"><button class="btn" id="settingsOpenLocal" type="button">Local server settings</button><button class="btn" id="settingsOpenPrivacy" type="button">Privacy and data</button><button class="btn" id="settingsOpenPlugins" type="button">Plugins and integrations</button></div></section>
     <p class="small muted">Press Ctrl+, to open settings. Preferences are saved locally in this browser.</p>
