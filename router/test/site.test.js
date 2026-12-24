@@ -130,8 +130,26 @@ test('bundled prompt catalog, clickable model provenance, and Flovvy removal sta
   const html = read('index.html');
   const app = read('app.js');
   const prompts = JSON.parse(read('data/prompts.json'));
-  assert.equal(prompts.license, 'CC0-1.0');
-  assert.ok(prompts.prompts.length >= 200);
+  assert.equal(prompts.schema, 2);
+  assert.equal(prompts.count, 10166);
+  assert.equal(prompts.sources.length, 2);
+  assert.deepEqual(prompts.sources.map(source => source.license), ['CC0-1.0', 'CC-BY-4.0']);
+  assert.deepEqual(prompts.sources.map(source => source.count), [3253, 6913]);
+  assert.equal(prompts.sources.reduce((total, source) => total + source.files.length, 0), 9);
+  const communityCsvParts = Array.from({ length: 6 }, (_, index) =>
+    read('data/prompts-chat-2026-12-24-' + String(index + 1).padStart(2, '0') + '.csv'));
+  assert.ok(communityCsvParts.every(part => part.startsWith('act,prompt,for_devs,type,contributor')));
+  assert.ok(communityCsvParts.reduce((total, part) => total + part.length, 0) > 12000000);
+  const promptTensorParts = Array.from({ length: 3 }, (_, index) =>
+    read('data/prompttensor-v1.0.1-' + String(index + 1).padStart(2, '0') + '.jsonl'));
+  const promptTensorRows = promptTensorParts.flatMap(part => part.trim().split(/\r?\n/));
+  assert.equal(promptTensorRows.length, 6913);
+  assert.equal(promptTensorRows.filter(line => JSON.parse(line).license === 'CC-BY-4.0').length, 6906);
+  assert.equal(promptTensorRows.filter(line => JSON.parse(line).license === 'CC0-1.0').length, 7);
+  assert.ok(promptTensorRows.every(line => ['CC-BY-4.0', 'CC0-1.0'].includes(JSON.parse(line).license)));
+  assert.match(html, /id="publicPromptSource"/);
+  assert.match(html, /PromptTensor Prompt Bank · CC BY 4.0/);
+  assert.ok(prompts.sources.find(source => source.id === 'prompttensor').files.every(file => /prompttensor-v1\.0\.1-\d+\.jsonl$/.test(file)));
   assert.match(html, /id="publicPromptList"/);
   assert.match(html, /id="publicPromptSearch"/);
   assert.match(html, /href="#library" data-p="library"/);
