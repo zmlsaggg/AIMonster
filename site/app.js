@@ -30,6 +30,7 @@
     base:{router:$("routerBase"),custom:$("apiBase")}, key:{router:$("routerKey"),custom:$("apiKey")}
   };
   let toastTimer;
+  let activityStatusFilter = 'all', activityDurationFilter = 'all', activityTopModelOnly = false, activityTopModel = '';
 
   function storageOf(name){try{return window[name];}catch{return null;}}
   const source=()=>state.config.preset;
@@ -79,6 +80,7 @@
     else state.keys={...state.keys,...readJson(localStorage,KEY_STORAGE),...readJson(sessionStorage,KEY_STORAGE)};
     providers.setRemember(state.config.rememberKey);
     state.activity=(readJson(sessionStorage,ACTIVITY_STORAGE)||[]).slice(-100);
+    providers.setUsageHistory?.(state.activity);
     loadChats();
     showSettings();saveSettings();renderChat();renderActivity();
   }
@@ -137,7 +139,9 @@
   function useModel(id){state.config.models[source()]=id;if(source()==="custom")el.customModel.value=id;saveSettings();populateModelSelect();}
   /** The providers of this browser are known at once; the other sources answer after a request. */
   function setSource(preset){
-    state.config.preset=preset;state.connected=false;state.models=[];
+    state.config.preset=preset;
+    if($("providerSource"))$("providerSource").value=preset;
+    state.connected=false;state.models=[];
     refreshBrowserModels();saveSettings();populateModelSelect();renderModels();showSection(state.section);
     if(preset!=="multi"&&(state.keys[preset]||preset==="custom"&&state.config.customBase))connect(preset,true);
   }
@@ -157,7 +161,7 @@
   }
   function showProviders(){
     document.querySelectorAll("[data-source]").forEach(box=>box.classList.toggle("hide",box.dataset.source!==source()));
-    document.querySelectorAll('[name="source"]').forEach(input=>{input.checked=input.value===source();});
+    if($("providerSource"))$("providerSource").value=source();
     if(state.view!=="mine")return;
     if(source()==="multi")browserList?.open();
     if(source()==="router"){
@@ -571,7 +575,13 @@
       details.append(models);card.append(details);
       const actions=document.createElement("div");actions.className="row provider-directory-actions";
       if(p.website){const link=document.createElement("a");link.className="btn";link.href=p.website;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Official website";actions.append(link);}
-      if(base&&p.openai_compatible!==false){const connect=document.createElement("button");connect.type="button";connect.className="btn p";connect.textContent=providers.has(p.slug)?"Turn on":"Use its address";connect.dataset.providerConnect="true";connect.dataset.base=base;connect.dataset.slug=p.slug;actions.append(connect);}
+      if(base&&p.openai_compatible!==false){
+        const connect=document.createElement("button");connect.type="button";connect.className="btn p";
+        const known=providers.has(p.slug),current=state.providerCatalog.find(item=>item.slug===p.slug);
+        const hasKey=Boolean(providers.keyOf?.(p.slug));
+        connect.textContent=known?(providers.noKey(current)?(providers.ready(current)?"On":"Turn on"):(hasKey?"Manage key":"Add key")):"Use its address";
+        connect.dataset.providerConnect="true";connect.dataset.base=base;connect.dataset.slug=p.slug;actions.append(connect);
+      }
       card.append(actions);target.append(card);
     });
   }
@@ -845,6 +855,7 @@
   function recordActivity(item){
     state.activity.unshift(item);state.activity=state.activity.slice(0,100);
     safeStore(sessionStorage,ACTIVITY_STORAGE,JSON.stringify(state.activity));
+    providers.setUsageHistory?.(state.activity);
     renderActivity();updateOverview();
   }
   async function readStream(response,onText,onModel=()=>{}){
@@ -983,9 +994,31 @@
     $("activityOk").textContent=ok;
     $("activityFailed").textContent=failed;
     $("activityModels").textContent=new Set(records.map(x=>x.model)).size;
+    const frequency=new Map();
+    records.forEach(item=>{const model=String(item.model||"");if(model&&model!=="auto")frequency.set(model,(frequency.get(model)||0)+1);});
+    const top=[...frequency.entries()].sort((a,b)=>b[1]-a[1])[0];
+    const mostButton=$("activityMostUsed"),mostValue=$("activityMostUsedValue");
+    if(mostButton){
+      mostButton.disabled=!top;
+      mostButton.textContent=activityTopModelOnly?"Clear model filter":"Most used model";
+      mostButton.setAttribute("aria-pressed",String(activityTopModelOnly));
+    }
+    if(mostValue)mostValue.textContent=top?top[0]+" · "+top[1]+" requests":"";
     const body=$("activityList");if(!body)return;body.replaceChildren();
-    if(!records.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.innerHTML='<div class="empty">No requests in this session yet.</div>';tr.append(td);body.append(tr);return;}
-    records.forEach(item=>{
+    let visible=records.filter(item=>{
+      if(activityStatusFilter==="success"&&!item.ok)return false;
+      if(activityStatusFilter==="failed"&&item.ok)return false;
+      const duration=Math.max(0,Number(item.duration)||0);
+      if(activityDurationFilter==="under1"&&duration>=1000)return false;
+      if(activityDurationFilter==="1to5"&&(duration<1000||duration>=5000))return false;
+      if(activityDurationFilter==="5to15"&&(duration<5000||duration>=15000))return false;
+      if(activityDurationFilter==="over15"&&duration<15000)return false;
+      if(activityTopModelOnly&&activityTopModel&&item.model!==activityTopModel)return false;
+      return true;
+    });
+    const count=$("activityVisibleCount");if(count)count.textContent=visible.length+" shown";
+    if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.innerHTML='<div class="empty">No requests match these filters.</div>';tr.append(td);body.append(tr);return;}
+    visible.forEach(item=>{
       const tr=document.createElement("tr");
       const cell=(name,label,value)=>{const td=document.createElement("td");td.className="activity-cell";const icon=document.createElement("span");icon.className="activity-cell-icon";icon.append(activityIcon(name));const text=document.createElement("span");text.textContent=value;td.append(icon,text);if(label)td.setAttribute("aria-label",label+": "+value);return td;};
       const time=cell("clock","Time",new Date(item.at).toLocaleTimeString());
@@ -1175,7 +1208,7 @@
     $("refreshConnections").addEventListener("click",openConnections);
     document.querySelectorAll(".use-accounts").forEach(b=>b.addEventListener("click",()=>{window.MonsterConnections.setEnabled(!window.MonsterConnections.enabled());showAccountsSwitch();}));
     showAccountsSwitch();
-    document.querySelectorAll('[name="source"]').forEach(input=>input.addEventListener("change",()=>setSource(input.value)));
+    $("providerSource").addEventListener("change",event=>setSource(event.target.value));
     document.querySelectorAll("[data-os]").forEach(b=>b.addEventListener("click",()=>showOs(b.dataset.os)));
     document.querySelectorAll("[data-show]").forEach(b=>b.addEventListener("click",()=>{const input=$(b.dataset.show);input.type=input.type==="password"?"text":"password";b.textContent=input.type==="password"?"Show":"Hide";}));
     browserList=window.MonsterProviders.createList($("browserProviders"),browserSource,{onError:e=>toast(friendlyError(e))});
@@ -1234,6 +1267,11 @@
     $("refreshModels").addEventListener("click",loadModels);
     $("refreshCustomChains").addEventListener("click",loadCustomChains);
     $("customChainForm").addEventListener("submit",saveCustomChain);
+    $("addProviderKey").addEventListener("click",()=>{
+      showView("catalog");
+      $("providerCatalogSearch").focus();
+      $("providerCatalogSearch").scrollIntoView({behavior:"smooth",block:"center"});
+    });
     $("providerCatalogSearch").addEventListener("input",renderProviderDirectory);
     $("providerCategoryFilter").addEventListener("change",renderProviderDirectory);
     $("providerTierFilter").addEventListener("change",renderProviderDirectory);
@@ -1254,7 +1292,23 @@
     });
     $("modelSearch").addEventListener("input",renderModels);
     $("refreshStatus").addEventListener("click",()=>loadRouterStatus().catch(e=>showResult(friendlyError(e),"error")));
-    $("clearActivity").addEventListener("click",()=>{state.activity=[];safeStore(sessionStorage,ACTIVITY_STORAGE,"[]");renderActivity();updateOverview();toast("Activity cleared");});
+    $("clearActivity").addEventListener("click",()=>{state.activity=[];activityTopModelOnly=false;activityTopModel="";safeStore(sessionStorage,ACTIVITY_STORAGE,"[]");providers.setUsageHistory?.([]);renderActivity();updateOverview();toast("Activity cleared");});
+    $("activityStatusFilters").addEventListener("click",event=>{
+      const button=event.target.closest("[data-activity-status]");if(!button)return;
+      activityStatusFilter=button.dataset.activityStatus;
+      $("activityStatusFilters").querySelectorAll("[data-activity-status]").forEach(item=>{const on=item===button;item.classList.toggle("on",on);item.setAttribute("aria-pressed",String(on));});
+      renderActivity();
+    });
+    $("activityDurationFilter").addEventListener("change",event=>{activityDurationFilter=event.target.value;renderActivity();});
+    $("activityMostUsed").addEventListener("click",()=>{
+      if(activityTopModelOnly){activityTopModelOnly=false;activityTopModel="";}
+      else{
+        const counts=new Map();state.activity.forEach(item=>{if(item.model&&item.model!=="auto")counts.set(item.model,(counts.get(item.model)||0)+1);});
+        activityTopModel=[...counts.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||"";
+        activityTopModelOnly=Boolean(activityTopModel);
+      }
+      renderActivity();
+    });
     el.model.addEventListener("change",()=>useModel(el.model.value));
     const pickerToggle=$("modelPickerToggle"),pickerMenu=$("modelPickerMenu");
     pickerToggle.addEventListener("click",()=>{
