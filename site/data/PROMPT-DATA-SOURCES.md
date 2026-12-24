@@ -8,7 +8,7 @@ Last import: 2026-12-24. Both source collections are bundled as local files; the
 - Upstream data file: https://github.com/f/prompts.chat/blob/main/prompts.csv
 - Prompt-text license: CC0 1.0 Universal
 - Attribution: Fatih Kadir Akın and contributors
-- Usable entries bundled: 3,253.
+- Usable entries bundled: 3,258.
 
 The upstream CSV is split into six parts named `prompts-chat-2026-12-24-01.csv` through `-06.csv` to keep individual static files manageable. The prompt text and contributor fields are retained. The app adds display categories based on the prompt title, text and type. Six blank or very short source rows are omitted.
 
@@ -25,7 +25,7 @@ Only rows with an explicit CC BY 4.0 or CC0 1.0 license value are imported. 127 
 
 ## Combined catalog
 
-- Total usable prompts: 10,166.
+- Total usable prompts: 10,171.
 - The catalog is searchable locally and is available without a third-party API after the static data has been loaded.
 - Every prompt card displays the collection, attribution/author and license, with a link to the upstream data file.
 - The datasets retain their own licenses. The overall AI Monster application license does not replace or override these dataset licenses.

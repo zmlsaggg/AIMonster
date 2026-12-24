@@ -10,22 +10,24 @@
   ];
   const en = {
     "nav.new":"New", "nav.models":"Models", "nav.providers":"Providers", "nav.plugins":"Plugins",
-    "nav.agent":"Agent", "nav.connectTools":"Connect tools", "nav.activity":"Activity",
+    "nav.agent":"Agent", "nav.swarm":"Swarm", "nav.connectTools":"Connect tools", "nav.activity":"Activity",
     "nav.projects":"Projects", "nav.library":"Library", "nav.chats":"Chats",
     "menu.settings":"Settings", "menu.overview":"Overview", "menu.routerStatus":"Router status",
     "menu.language":"Language", "menu.themeDark":"Dark theme", "menu.themeLight":"Light theme",
     "menu.source":"Source code on GitHub", "widget.activate":"Click once to activate notifications",
     "page.settings":"Settings", "page.overview":"Overview", "page.routerStatus":"Router status",
     "page.models":"Models", "page.providers":"Providers", "page.plugins":"Plugins",
-    "page.agent":"Agent", "page.activity":"Activity", "page.projects":"Projects", "page.library":"Library",
+    "page.agent":"Agent", "page.swarm":"Swarm", "page.activity":"Activity", "page.projects":"Projects", "page.library":"Library",
+    "swarm.intro":"A coordinated team of specialist models. Parallel implementation, conflict resolution and independent review.", "swarm.workspace":"Workspace", "swarm.taskTitle":"What should the team accomplish?", "swarm.use":"Use in Swarm",
     "common.newChat":"New chat", "common.search":"Search", "common.refresh":"Refresh", "common.clearChats":"Clear chats"
   };
   const translations = {
     en,
     ru: {
-      "nav.new":"Новый чат","nav.models":"Модели","nav.providers":"Провайдеры","nav.plugins":"Плагины","nav.agent":"Агент","nav.connectTools":"Подключить инструменты","nav.activity":"Активность","nav.projects":"Проекты","nav.library":"Библиотека","nav.chats":"Чаты",
+      "nav.new":"Новый чат","nav.models":"Модели","nav.providers":"Провайдеры","nav.plugins":"Плагины","nav.agent":"Агент","nav.swarm":"Рой","nav.connectTools":"Подключить инструменты","nav.activity":"Активность","nav.projects":"Проекты","nav.library":"Библиотека","nav.chats":"Чаты",
       "menu.settings":"Настройки","menu.overview":"Обзор","menu.routerStatus":"Статус роутера","menu.language":"Язык","menu.themeDark":"Тёмная тема","menu.themeLight":"Светлая тема","menu.source":"Исходный код на GitHub","widget.activate":"Нажмите один раз, чтобы активировать уведомления",
-      "page.settings":"Настройки","page.overview":"Обзор","page.routerStatus":"Статус роутера","page.models":"Модели","page.providers":"Провайдеры","page.plugins":"Плагины","page.agent":"Агент","page.activity":"Активность","page.projects":"Проекты","page.library":"Библиотека",
+      "page.settings":"Настройки","page.overview":"Обзор","page.routerStatus":"Статус роутера","page.models":"Модели","page.providers":"Провайдеры","page.plugins":"Плагины","page.agent":"Агент","page.swarm":"Рой","page.activity":"Активность","page.projects":"Проекты","page.library":"Библиотека",
+      "swarm.intro":"Команда специализированных моделей: параллельная реализация, объединение правок и независимая проверка.", "swarm.workspace":"Рабочая папка", "swarm.taskTitle":"Какую задачу должна выполнить команда?", "swarm.use":"Использовать в Рое",
       "common.newChat":"Новый чат","common.search":"Поиск","common.refresh":"Обновить","common.clearChats":"Очистить чаты"
     },
     fr: {

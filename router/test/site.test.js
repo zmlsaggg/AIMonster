@@ -9,10 +9,31 @@ import { createPageNavigator } from '../../site/navigation.js';
 
 const root = path.resolve('site');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const csvPromptRows = (text) => {
+  const rows = []; let row = [], field = "", quoted = false;
+  const source = String(text).replace(/^\uFEFF/, "");
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (quoted) {
+      if (char === '"' && source[i + 1] === '"') { field += '"'; i++; }
+      else if (char === '"') quoted = false;
+      else field += char;
+    } else if (char === '"') quoted = true;
+    else if (char === ",") { row.push(field); field = ""; }
+    else if (char === "\n") { row.push(field.replace(/\r$/, "")); rows.push(row); row = []; field = ""; }
+    else field += char;
+  }
+  if (field.length || row.length) { row.push(field.replace(/\r$/, "")); rows.push(row); }
+  const header = (rows.shift() || []).map((value) => value.trim());
+  return rows.filter((values) => values.some((value) => String(value || "").trim())).map((values) =>
+    Object.fromEntries(header.map((key, index) => [key, values[index] || ""]))
+  );
+};
+
 
 test('Pages app has every section and only bundled assets', () => {
   const html = read('index.html');
-  for (const section of ['overview','providers','connect','playground','chats','models','activity','agent','settings','projects','library']) {
+  for (const section of ['overview','providers','connect','playground','chats','models','activity','agent','swarm','settings','projects','library']) {
     assert.match(html, new RegExp('id="page-' + section + '"'));
     assert.match(html, new RegExp('data-p="' + section + '"'));
   }
@@ -24,6 +45,10 @@ test('Pages app has every section and only bundled assets', () => {
   for (const [, file] of css.matchAll(/url\((assets\/[^)]+)\)/g)) assert.ok(fs.existsSync(path.join(root, file)), file);
   assert.ok(html.includes('assets/monster-mark.png'));
   assert.match(html, /Content-Security-Policy/);
+  assert.doesNotMatch(html, /frame-ancestors/);
+  assert.match(html, /id="page-swarm"/);
+  assert.match(html, /data-p="swarm"/);
+  assert.match(html, /swarm\.js\?v=/);
   assert.match(html, /<script defer src="navigation-runtime\.js\?v=[^"]+"><\/script>/);
   assert.match(html, /<script defer src="app\.js\?v=[^"]+"><\/script>/);
   assert.doesNotMatch(read('app.js'), /from ["']\.\/navigation\.js["']/);
@@ -31,6 +56,7 @@ test('Pages app has every section and only bundled assets', () => {
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'features.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'i18n.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'agent.js')]));
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'swarm.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.resolve('router/src/server.js')]));
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.resolve('router/src/config.js')]));
   assert.doesNotThrow(() => JSON.parse(read('manifest.webmanifest')));
@@ -49,6 +75,12 @@ const loadAgent = () => {
   const context = { window: {}, document: { getElementById: () => null }, TextEncoder, TextDecoder, Blob, DataView, Uint8Array, Uint32Array, setTimeout, clearTimeout };
   runInNewContext(read('agent.js'), context);
   return context.window.MonsterAgent;
+};
+const loadSwarm = () => {
+  const context = { window: {}, document: { getElementById: () => null }, TextEncoder, TextDecoder, Blob, DataView, Uint8Array, Uint32Array, setTimeout, clearTimeout };
+  runInNewContext(read('agent.js'), context);
+  runInNewContext(read('swarm.js'), context);
+  return context.window.MonsterSwarmCore;
 };
 const project = (files) => new Map(Object.entries(files).map(([path, text]) => [path, async () => text]));
 
@@ -101,15 +133,26 @@ test('agent retries transient model failures and honours abort-aware backoff', a
   assert.equal(messages.at(-1).content, 'The project is small.');
 });
 
-test('swarm reviewer tools are read-only even when a model asks to write', async () => {
-  const agent = loadAgent();
-  const workspace = new agent.Workspace(project({ 'README.md': 'original' }));
+test('standalone Swarm has isolated workspaces, safe tools and read-only reviewer permissions', async () => {
+  const swarm = loadSwarm();
+  const base = new swarm.Workspace(project({ 'README.md': 'original' }));
+  const branchA = swarm.cloneWorkspace(base), branchB = swarm.cloneWorkspace(base);
+  await branchA.write('a.txt', 'worker A');
+  await branchB.write('b.txt', 'worker B');
+  const merged = swarm.mergeBranches(base, [
+    { task: { title: 'A' }, workspace: branchA },
+    { task: { title: 'B' }, workspace: branchB },
+  ]);
+  assert.deepEqual([...merged.workspace.changes.keys()].sort(), ['a.txt', 'b.txt']);
+  assert.equal(merged.conflicts.length, 0);
+  for (const path of ['../escape.txt', '.env', '.git/config', 'node_modules/pkg/index.js']) {
+    assert.throws(() => swarm.guard(swarm.cleanPath(path)));
+  }
   const messages = [{ role: 'user', content: 'Review the project.' }];
-  const readOnlyTools = ['list_files', 'read_file', 'search'].map((name) => ({ type: 'function', function: { name } }));
   let calls = 0;
-  assert.deepEqual(readOnlyTools.map((item) => item.function.name), ['list_files', 'read_file', 'search']);
-  const result = await agent.run({
-    workspace, messages, allowedTools: readOnlyTools,
+  const result = await swarm.runAgent({
+    workspace: base, model: 'test/model', task: 'Review this code', role: 'Read-only reviewer',
+    tools: swarm.READ_ONLY_TOOLS,
     call: async () => {
       calls++;
       if (calls === 1) return { choices: [{ message: { content: null, tool_calls: [{
@@ -120,10 +163,10 @@ test('swarm reviewer tools are read-only even when a model asks to write', async
     },
   });
   assert.equal(result.done, true);
-  assert.equal(workspace.changes.size, 0);
-  assert.match(messages.find((item) => item.role === 'tool').content, /does not have permission/);
-  assert.match(read('agent.js'), /Promise\.allSettled/);
-  assert.match(read('agent.js'), /runSwarm/);
+  assert.equal(base.changes.size, 0);
+  assert.match(result.messages.find((item) => item.role === 'tool').content, /does not have permission/);
+  assert.match(read('swarm.js'), /Promise\.allSettled/);
+  assert.doesNotMatch(read('agent.js'), /runSwarm|agentSwarmEnabled/);
 });
 
 test('bundled prompt catalog, clickable model provenance, and Flovvy removal stay local', () => {
@@ -131,14 +174,16 @@ test('bundled prompt catalog, clickable model provenance, and Flovvy removal sta
   const app = read('app.js');
   const prompts = JSON.parse(read('data/prompts.json'));
   assert.equal(prompts.schema, 2);
-  assert.equal(prompts.count, 10166);
+  assert.equal(prompts.count, 10171);
   assert.equal(prompts.sources.length, 2);
   assert.deepEqual(prompts.sources.map(source => source.license), ['CC0-1.0', 'CC-BY-4.0']);
-  assert.deepEqual(prompts.sources.map(source => source.count), [3253, 6913]);
+  assert.deepEqual(prompts.sources.map(source => source.count), [3258, 6913]);
   assert.equal(prompts.sources.reduce((total, source) => total + source.files.length, 0), 9);
   const communityCsvParts = Array.from({ length: 6 }, (_, index) =>
     read('data/prompts-chat-2026-12-24-' + String(index + 1).padStart(2, '0') + '.csv'));
   assert.ok(communityCsvParts.every(part => part.startsWith('act,prompt,for_devs,type,contributor')));
+  const communityUsable = communityCsvParts.flatMap(csvPromptRows).filter(row => String(row.prompt || '').trim().length > 30).length;
+  assert.equal(communityUsable, prompts.sources.find(source => source.id === 'prompts-chat').count, 'manifest count must match the bundled CSV rows');
   assert.ok(communityCsvParts.reduce((total, part) => total + part.length, 0) > 12000000);
   const promptTensorParts = Array.from({ length: 3 }, (_, index) =>
     read('data/prompttensor-v1.0.1-' + String(index + 1).padStart(2, '0') + '.jsonl'));
@@ -285,7 +330,7 @@ test('all app pages are unique sibling sections inside main', () => {
   const pages = [...main.matchAll(/<section class="page(?: active)?" id="page-([^"]+)">/g)];
   const ids = pages.map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, 'page ids must be unique');
-  assert.deepEqual(ids, ['overview','providers','connections','connect','playground','chats','models','activity','agent','projects','library','router','settings']);
+  assert.deepEqual(ids, ['overview','providers','connections','connect','playground','chats','models','activity','agent','swarm','projects','library','router','settings']);
   assert.equal((main.match(/class="page active"/g) || []).length, 1, 'exactly one page is initially active');
   for (let index = 0; index < pages.length; index++) {
     const page = pages[index];
@@ -383,7 +428,7 @@ test('standalone navigation runtime switches actual page nodes and handles page 
       contains(name) { return values.has(name); },
     };
   };
-  const names = ['overview', 'providers', 'connect', 'playground', 'models', 'activity', 'agent', 'router', 'settings'];
+  const names = ['overview', 'providers', 'connect', 'playground', 'models', 'activity', 'agent', 'swarm', 'router', 'settings'];
   const pages = names.map(name => ({
     id: 'page-' + name,
     classList: makeClassList(name === 'overview' ? ['page', 'active'] : ['page']),

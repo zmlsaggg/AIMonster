@@ -48,6 +48,10 @@
   function saveLibrary(list) { writeJson(LIBRARY_KEY, list.slice(0, 250)); }
   function useText(text, destination = "chat") {
     const value = String(text || "");
+    if (destination === "swarm") {
+      window.MonsterSwarm?.focusTask(value);
+      return;
+    }
     if (destination === "agent") {
       window.MonsterApi?.navigate("agent");
       const input = $("agentTask");
@@ -88,6 +92,7 @@
       actions.append(
         button(tr("library.useChat", "Use in chat"), "btn s p", () => useText(item.prompt, "chat")),
         button(tr("library.useAgent", "Use in Agent"), "btn s", () => useText(item.prompt, "agent")),
+        button(tr("swarm.use", "Use in Swarm"), "btn s", () => useText(item.prompt, "swarm")),
         button(tr("library.delete", "Delete"), "btn s ghost", () => {
           saveLibrary(getLibrary().filter((entry) => entry.id !== item.id));
           renderLibrary();
@@ -341,6 +346,7 @@
           actions.append(
             button(tr("library.useChat", "Use in chat"), "btn s p", () => useText(item.prompt, "chat")),
             button(tr("library.useAgent", "Use in Agent"), "btn s", () => useText(item.prompt, "agent")),
+            button(tr("swarm.use", "Use in Swarm"), "btn s", () => useText(item.prompt, "swarm")),
             button(tr("library.addToLibrary", "Add to my Library"), "btn s ghost", () => savePublicPrompt(item))
           );
           card.append(head, body, credit, actions);

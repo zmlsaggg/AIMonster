@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "updated": "2026-12-24",
-  "count": 10166,
+  "count": 10171,
   "sources": [
     {
       "id": "prompts-chat",
@@ -21,7 +21,7 @@
         "data/prompts-chat-2026-12-24-06.csv"
       ],
       "format": "csv",
-      "count": 3253,
+      "count": 3258,
       "description": "Community prompt collection. Prompt text is dedicated to the public domain."
     },
     {

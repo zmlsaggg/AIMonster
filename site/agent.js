@@ -248,7 +248,7 @@
     return new Blob([...files, ...index, record(22, [[0, 4, 0x06054b50], [8, 2, entries.length], [10, 2, entries.length], [12, 4, size], [16, 4, offset]])], { type: "application/zip" });
   }
 
-  window.MonsterAgent = { Workspace, runTool, run, diffLines, zip, cleanPath };
+  window.MonsterAgent = { Workspace, runTool, run, diffLines, zip, cleanPath, TOOLS, READ_ONLY_TOOLS };
 
   // ---------- page ----------
   const $ = (id) => document.getElementById(id);
@@ -405,77 +405,6 @@
     row.append(node("summary", "", (event.ok ? VERBS[event.name] || event.name : "Could not run " + event.name) + " " + (event.args?.path || event.args?.query || event.args?.repo || "")), node("pre", "", event.result.slice(0, 4000)));
     log(row); renderChanges();
   }
-  function swarmRoutes(selectedModel) {
-    const { preset, models } = api.config();
-    const routes = [], seen = new Set();
-    const add = (provider, id) => {
-      if (!provider || !id || provider === "aimonster") return;
-      const route = provider + "/" + id;
-      if (seen.has(provider)) return;
-      seen.add(provider); routes.push({ provider, model: route });
-    };
-    for (const item of models || []) {
-      if (!item?.id || item.ready === false || item.id === "auto" || item.id.startsWith("auto:") || item.id.startsWith("chain:")) continue;
-      if (preset === "multi") {
-        const slash = item.id.indexOf("/");
-        if (slash > 0) add(item.id.slice(0, slash), item.id.slice(slash + 1));
-      } else {
-        const providers = Array.isArray(item.providers) ? item.providers : String(item.owned_by || "").split(",").map((part) => part.trim()).filter(Boolean);
-        for (const provider of providers) add(provider, item.id);
-      }
-    }
-    const preferred = routes.findIndex((entry) => entry.model === selectedModel);
-    if (preferred > 0) routes.unshift(...routes.splice(preferred, 1));
-    return routes.slice(0, 3);
-  }
-
-  function forkWorkspace(source) {
-    const fork = new Workspace(new Map(source.files));
-    fork.changes = new Map([...source.changes].map(([path, change]) => [path, { ...change }]));
-    return fork;
-  }
-
-  function finalText(items) {
-    for (let i = items.length - 1; i >= 0; i--) {
-      if (items[i]?.role === "assistant" && typeof items[i].content === "string" && items[i].content.trim()) return items[i].content.trim();
-    }
-    return "No written review was returned.";
-  }
-
-  async function runSwarm(task, selectedModel, accounts, signal) {
-    const routes = swarmRoutes(selectedModel);
-    if (routes.length < 3) throw new Error("Experimental Swarm needs three different active provider routes. Turn on at least three providers or connect a Router with three available provider routes.");
-    const jobs = [
-      { role: "Architecture reviewer", focus: "Inspect the project structure and relevant files. Propose a small, safe implementation plan. Identify dependencies and likely touch points." },
-      { role: "Risk and test reviewer", focus: "Independently inspect the relevant code. Look for regressions, edge cases, security risks, compatibility concerns, and concrete tests that should be added." },
-    ];
-    log(node("p", "muted small", "Experimental Swarm · 2 read-only reviewers running in parallel across " + routes.map((route) => route.provider).join(", ") + ". One builder will stage the final edits."));
-    const reviews = await Promise.allSettled(jobs.map(async (job, index) => {
-      const route = routes[index + 1], reviewMessages = [{ role: "user", content: "Task from the user:\n" + task + "\n\nYour role: " + job.role + ". " + job.focus + "\n\nRead the project before making recommendations. You are read-only: do not propose that you already changed files. Return concise, actionable findings with paths, risks, and tests. Do not invent file contents." }];
-      await run({
-        workspace: forkWorkspace(ws), messages: reviewMessages, signal, maxSteps: 12, allowedTools: READ_ONLY_TOOLS,
-        instructions: "You are a read-only specialist in a multi-agent coding workflow. You may list, search and read project files, but you cannot edit them or use connected accounts. Give the main builder precise findings; do not make changes.",
-        call: (body, s) => api.complete({ model: route.model, ...body, ...(window.MonsterFeatures?.reasoningEffort(route.model) ? { reasoning_effort: window.MonsterFeatures.reasoningEffort(route.model) } : {}) }, s),
-      });
-      const result = { role: job.role, model: route.model, text: finalText(reviewMessages) };
-      const card = node("details", "agent-step swarm-review");
-      card.append(node("summary", "", job.role + " · " + route.provider), node("pre", "", result.text.slice(0, 5000)));
-      log(card);
-      return result;
-    }));
-    signal?.throwIfAborted();
-    const notes = reviews.map((item) => item.status === "fulfilled" ? item.value : { role: "Reviewer unavailable", text: "Review failed: " + String(item.reason?.message || item.reason) });
-    const successful = notes.filter((item) => item.role !== "Reviewer unavailable");
-    if (!successful.length) log(node("p", "muted small", "Both reviewers were unavailable; the builder is continuing without review notes."));
-    const reviewContext = successful.map((item) => "### " + item.role + " (" + item.model + ")\n" + item.text).join("\n\n");
-    const instructions = [projectInstructions, reviewContext ? "Parallel read-only review notes (verify against the actual project; they are suggestions, not edits):\n" + reviewContext : ""].filter(Boolean).join("\n\n");
-    return run({
-      workspace: ws, messages, signal, onEvent, accounts, instructions,
-      runAccount: (tool, args) => api.runAccountTool(accounts, tool, args),
-      call: (body, s) => api.complete({ model: routes[0].model, ...body, ...(window.MonsterFeatures?.reasoningEffort(routes[0].model) ? { reasoning_effort: window.MonsterFeatures.reasoningEffort(routes[0].model) } : {}) }, s),
-    });
-  }
-
   async function start() {
     if (busy()) { abort.abort(); return; }
     const task = $("agentTask").value.trim(), model = $("agentModel").value;
@@ -488,9 +417,7 @@
     abort = new AbortController(); const { signal } = abort; render();
     try {
       const accounts = await api.accountTools();
-      const result = $("agentSwarmEnabled")?.checked
-        ? await runSwarm(task, model, accounts, signal)
-        : await run({ workspace: ws, messages, signal, onEvent, accounts, instructions: projectInstructions, runAccount: (tool, args) => api.runAccountTool(accounts, tool, args), call: (body, s) => api.complete({ model, ...body, ...(window.MonsterFeatures?.reasoningEffort(model) ? { reasoning_effort: window.MonsterFeatures.reasoningEffort(model) } : {}) }, s) });
+      const result = await run({ workspace: ws, messages, signal, onEvent, accounts, instructions: projectInstructions, runAccount: (tool, args) => api.runAccountTool(accounts, tool, args), call: (body, s) => api.complete({ model, ...body, ...(window.MonsterFeatures?.reasoningEffort(model) ? { reasoning_effort: window.MonsterFeatures.reasoningEffort(model) } : {}) }, s) });
       if (!result.done) log(node("p", "muted small", "Paused after " + MAX_STEPS + " steps. Send “continue” to go on."));
     } catch (error) {
       if (signal.aborted) log(node("p", "muted small", "Stopped. Changes made so far are kept below."));
@@ -558,11 +485,6 @@
     renderChanges();
   }
 
-  const swarmToggle = $("agentSwarmEnabled");
-  try { swarmToggle.checked = localStorage.getItem("aimonster-agent-swarm-v1") === "1"; } catch {}
-  swarmToggle?.addEventListener("change", () => {
-    try { localStorage.setItem("aimonster-agent-swarm-v1", swarmToggle.checked ? "1" : "0"); } catch {}
-  });
   const pick = () => { waiting = false; pickFolder(); };
   $("agentOpen").addEventListener("click", pick);
   $("agentFolder").addEventListener("click", pick);
