@@ -57,8 +57,8 @@
     const current=String(route||""),slash=current.indexOf("/"),provider=slash>0?current.slice(0,slash):"";
     return provider&&!resolved.startsWith(provider+"/")?provider+"/"+resolved:resolved;
   }
-  async function requestChat(body,signal){
-    if(source()==="multi"){await catalogReady;const result=await providers.request(body,signal);return {...result,providerKnown:true};}
+  async function requestChat(body,signal,options={}){
+    if(source()==="multi"){await catalogReady;const result=await providers.request(body,signal,options);return {...result,providerKnown:true};}
     const response=await fetch(secureBase()+"/chat/completions",{method:"POST",headers:headers(true),signal,body:JSON.stringify(body)});
     if(!response.ok)throw new Error(await responseError(response));
     const provider=response.headers.get("x-aimonster-provider"), actualModel=response.headers.get("x-aimonster-model");
@@ -1374,11 +1374,11 @@
     openPluginsSearch(query){navigate("connections");const input=$("pluginSearch");if(input){input.value=query||"";input.dispatchEvent(new Event("input",{bubbles:true}));}},
     toast,navigate,openSettings,explain:friendlyError,closeMenus:()=>toggleMenus(),
     busy:()=>state.loading||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.()),
-    config:()=>({preset:source(),model:source()==="multi"&&!state.connected?"":currentModel(),models:state.models}),
-    async complete(body,signal){
+    config:()=>({preset:source(),model:source()==="multi"&&!state.connected?"":currentModel(),models:state.models,activeModels:source()==="multi"?providers.models():[]}),
+    async complete(body,signal,options={}){
       const started=performance.now();let ok=false,error,model=body.model;
       try{
-        const {response,served,providerKnown}=await requestChat(body,signal);model=served;
+        const {response,served,providerKnown}=await requestChat(body,signal,options);model=served;
         const data=await response.json();if(data.error)throw new Error(data.error.message||String(data.error));
         model=qualifyServedModel(served,data.model,Boolean(providerKnown));
         ok=true;return data;

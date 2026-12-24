@@ -136,6 +136,13 @@ test('agent retries transient model failures and honours abort-aware backoff', a
 test('standalone Swarm has isolated workspaces, safe tools and read-only reviewer permissions', async () => {
   const swarm = loadSwarm();
   const base = new swarm.Workspace(project({ 'README.md': 'original' }));
+  const autoConfig = { preset: 'multi', activeModels: [{ id: 'alpha/m1' }, { id: 'beta/m2' }], models: [
+    { id: 'alpha/m1' }, { id: 'beta/m2' }, { id: 'gamma/m3' },
+  ] };
+  assert.deepEqual(JSON.parse(JSON.stringify(swarm.routesFor(autoConfig, 'auto'))), [{ provider: 'Automatic failover', model: 'auto' }]);
+  assert.match(swarm.routeSummary(autoConfig, 'auto'), /2 enabled provider/);
+  assert.match(swarm.routeSummary({ preset: 'multi', activeModels: [] }, 'auto'), /no provider is enabled/i);
+
   const branchA = swarm.cloneWorkspace(base), branchB = swarm.cloneWorkspace(base);
   await branchA.write('a.txt', 'worker A');
   await branchB.write('b.txt', 'worker B');
@@ -166,6 +173,23 @@ test('standalone Swarm has isolated workspaces, safe tools and read-only reviewe
   assert.equal(base.changes.size, 0);
   assert.match(result.messages.find((item) => item.role === 'tool').content, /does not have permission/);
   assert.match(read('swarm.js'), /Promise\.allSettled/);
+  assert.match(read('swarm.js'), /timeoutMs: 15000, maxTries: 4/);
+  const routeEvents = [];
+  await swarm.runAgent({
+    workspace: base, model: 'auto', task: 'Check failover reporting', role: 'Worker',
+    call: async (_body, _signal, onFallback) => {
+      onFallback({ from: 'provider-a/model', to: 'provider-b/model', error: 'timed out' });
+      return { choices: [{ message: { content: 'Fallback reported.' } }] };
+    },
+    onEvent: (event) => routeEvents.push(event),
+  });
+  assert.ok(routeEvents.some((event) => event.type === 'route-fallback' && event.to === 'provider-b/model'));
+
+  assert.match(read('swarm.js'), /swarmApplyHint/);
+  assert.match(read('swarm.js'), /empty workspace\. Swarm can create new files here/);
+  assert.match(read('swarm.js'), /config\.preset === "multi" \? \(config\.activeModels \|\| \[\]\) : \(config\.models \|\| \[\]\)/);
+  assert.match(read('app.js'), /activeModels:source\(\)==="multi"\?providers\.models\(\):\[\]/);
+  assert.match(read('app.js'), /providers\.request\(body,signal,options\)/);
   assert.doesNotMatch(read('agent.js'), /runSwarm|agentSwarmEnabled/);
 });
 
@@ -516,6 +540,19 @@ test('browser providers: several at once, each key only to its own provider, nex
   assert.equal(providers.models().length, 6);
   assert.equal((await providers.request({ model: 'auto' })).served, 'b/m1');
   assert.deepEqual(calls, [['https://a.test/v1/chat/completions', 'Bearer key-a', 'm1'], ['https://b.test/v1/chat/completions', 'Bearer key-b', 'm1']]);
+  const fallbackCalls = [], fallbacks = [];
+  const fallbackState = loadProviders(async (url, init) => {
+    fallbackCalls.push([url, init.headers.Authorization, JSON.parse(init.body).model]);
+    if (url.startsWith('https://a.')) throw new Error('no answer in 12 seconds');
+    return new Response('{}');
+  });
+  fallbackState.providers.setKey('a', 'key-a');
+  fallbackState.providers.setKey('b', 'key-b');
+  assert.equal((await fallbackState.providers.request({ model: 'auto' }, undefined, {
+    timeoutMs: 12000, maxTries: 4, onFallback: (event) => fallbacks.push(event),
+  })).served, 'b/m1');
+  assert.deepEqual(JSON.parse(JSON.stringify(fallbacks)), [{ from: 'a/m1', to: 'b/m1', error: 'no answer in 12 seconds' }]);
+  assert.deepEqual(fallbackCalls, [['https://a.test/v1/chat/completions', 'Bearer key-a', 'm1'], ['https://b.test/v1/chat/completions', 'Bearer key-b', 'm1']]);
   calls.length = 0; await providers.request({ model: 'auto' });
   assert.equal(calls[0][1], 'Bearer key-b', 'a busy provider rests');
   calls.length = 0; await assert.rejects(providers.request({ model: 'a/m2' }), /busy/);

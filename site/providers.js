@@ -36,13 +36,13 @@
       return all.map((c, i) => ({ c, i, rest: rests(c) })).sort((a, b) => a.rest - b.rest || a.i - b.i).slice(0, MAX_TRIES).map((x) => x.c);
     }
 
-    async function call(p, body, signal) {
+    async function call(p, body, signal, timeoutMs = HEADER_TIMEOUT) {
       const key = keys[p.slug] || p.anonymous_key || "", control = new AbortController();
-      const stop = () => control.abort(signal.reason), timer = setTimeout(() => control.abort(new Error("no answer in 30 seconds")), HEADER_TIMEOUT);
+      const stop = () => control.abort(signal.reason), timer = setTimeout(() => control.abort(new Error("no answer in " + Math.ceil(timeoutMs / 1000) + " seconds")), timeoutMs);
       if (signal?.aborted) stop(); else signal?.addEventListener("abort", stop, { once: true });
       try {
         return await send(cleanBase(p) + "/chat/completions", { method: "POST", signal: control.signal, headers: { "Content-Type": "application/json", ...(key ? { Authorization: "Bearer " + key } : {}) }, body: JSON.stringify(body) });
-      } finally { clearTimeout(timer); }
+      } finally { clearTimeout(timer); signal?.removeEventListener("abort", stop); }
     }
     const errorText = async (response) => {
       const text = await response.text().catch(() => "");
@@ -52,20 +52,30 @@
     const networkText = (error) => (error instanceof TypeError ? "not reachable from a browser (offline, or it blocks other websites)" : error.message);
 
     /** One chat request. With "auto" a provider that fails is skipped for a while and the next one is asked. */
-    async function request(body, signal) {
-      const tries = candidates(body.model), failed = [];
+    async function request(body, signal, options = {}) {
+      const timeoutMs = Number.isFinite(options.timeoutMs) ? Math.max(1000, Math.min(HEADER_TIMEOUT, Math.trunc(options.timeoutMs))) : HEADER_TIMEOUT;
+      const maxTries = Number.isFinite(options.maxTries) ? Math.max(1, Math.min(MAX_TRIES, Math.trunc(options.maxTries))) : MAX_TRIES;
+      const tries = candidates(body.model).slice(0, maxTries), failed = [];
       if (!tries.length) throw new Error(active().length ? body.model === "auto" ? "auto only uses free providers, and none is on. Pick a model by name, or turn one on: Providers." : "This model's provider is off. Pick another model." : "Turn on a provider first: Providers.");
-      for (const { p, model } of tries) {
-        const served = p.slug + "/" + model;
+      for (let index = 0; index < tries.length; index++) {
+        const { p, model } = tries[index], served = p.slug + "/" + model;
+        let failure = "";
         try {
-          const response = await call(p, { ...body, model }, signal);
+          const response = await call(p, { ...body, model }, signal, timeoutMs);
           if (response.ok) return { response, served };
           const whole = [401, 402, 403].includes(response.status);
           resting.set(whole ? p.slug : served, now() + (whole ? 600000 : response.status === 429 ? 60000 : 300000));
-          failed.push(p.name + ": " + await errorText(response));
+          failure = await errorText(response);
+          failed.push(p.name + ": " + failure);
         } catch (error) {
           if (signal?.aborted) throw error;
-          resting.set(p.slug, now() + 300000); failed.push(p.name + ": " + networkText(error));
+          resting.set(p.slug, now() + 300000);
+          failure = networkText(error);
+          failed.push(p.name + ": " + failure);
+        }
+        const next = tries[index + 1];
+        if (next && typeof options.onFallback === "function") {
+          try { options.onFallback({ from: served, to: next.p.slug + "/" + next.model, error: failure }); } catch { /* telemetry must not break failover */ }
         }
       }
       throw new Error((failed.length > 1 ? "No provider answered. " : "") + failed.join(" · "));
