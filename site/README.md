@@ -14,15 +14,15 @@ The Provider directory page reads `site/data/providers.json`, bundled into this 
 
 1. Install Node.js 18.17 or newer.
 2. Clone this repository and run `npm run local-app` from its folder.
-3. Open `http://127.0.0.1:4000`, then copy the API key shown there.
-4. On the Pages website, open Settings, open **Local server**, paste the key and press **Check and connect**. The full installation guide is on the same page.
+3. Leave that terminal open; the dashboard is at `http://127.0.0.1:4000`.
+4. On the Pages website, open Settings, open **Local server**, press **Connect**, then **Allow** in the window that opens. The full installation guide is on the same page.
 5. Approve Chrome's local-network permission prompt if it appears.
 
 The website calls `http://127.0.0.1:4000/v1`. The Router stays bound to loopback and protected by its API key.
 
 ## Custom model presets
 
-Open **Models → Your model presets** while connected to the local Router. Enter a preset name and one or more `provider/model` IDs. Saving calls the Router's authenticated `/admin/api/chains` endpoint and stores the chain in the Router's `~/.free-llm/config.json`. Use the resulting model ID `chain:<name>` in the Playground or compatible clients. Chains can be edited by saving the same name again or deleted in the UI.
+Open **Models → Your model presets** while connected to the local Router. Enter a preset name and one or more `provider/model` IDs. Saving calls the Router's authenticated `/admin/api/chains` endpoint and stores the chain in the Router's `~/.aimonster/config.json`. Use the resulting model ID `chain:<name>` in the Playground or compatible clients. Chains can be edited by saving the same name again or deleted in the UI.
 
 ## What works
 

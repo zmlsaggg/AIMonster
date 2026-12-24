@@ -2,7 +2,7 @@
 
 Usage:  python research.py "What changed in the EU AI Act in 2026?"
         python research.py --results 8 --out report.md "best free vector databases"
-Env:    FREE_LLM_BASE_URL, FREE_LLM_API_KEY, FREE_LLM_MODEL (see ../README.md)
+Env:    AIMONSTER_BASE_URL, AIMONSTER_API_KEY, AIMONSTER_MODEL (see ../README.md)
 
 Search is DuckDuckGo (no key). Pages are fetched from your machine.
 """
@@ -16,10 +16,10 @@ from ddgs import DDGS
 from openai import OpenAI
 
 client = OpenAI(
-    base_url=os.environ.get("FREE_LLM_BASE_URL", "http://localhost:4000/v1"),
-    api_key=os.environ.get("FREE_LLM_API_KEY", "missing-key"),
+    base_url=os.environ.get("AIMONSTER_BASE_URL", "http://localhost:4000/v1"),
+    api_key=os.environ.get("AIMONSTER_API_KEY", "missing-key"),
 )
-MODEL = os.environ.get("FREE_LLM_MODEL", "auto")
+MODEL = os.environ.get("AIMONSTER_MODEL", "auto")
 PAGE_CHARS = 6000
 
 

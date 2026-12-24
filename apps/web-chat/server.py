@@ -1,7 +1,7 @@
 """A private ChatGPT-style web chat on free LLM APIs, in one file.
 
 Run:  python server.py          then open http://localhost:8080
-Env:  FREE_LLM_BASE_URL, FREE_LLM_API_KEY, FREE_LLM_MODEL, PORT (default 8080),
+Env:  AIMONSTER_BASE_URL, AIMONSTER_API_KEY, AIMONSTER_MODEL, PORT (default 8080),
       CHAT_PASSWORD (optional: asks for it before chatting, for when you expose it)
 
 Streaming answers, Markdown, conversation kept in the browser only (localStorage).
@@ -15,10 +15,10 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from openai import AsyncOpenAI
 
 client = AsyncOpenAI(
-    base_url=os.environ.get("FREE_LLM_BASE_URL", "http://localhost:4000/v1"),
-    api_key=os.environ.get("FREE_LLM_API_KEY", "missing-key"),
+    base_url=os.environ.get("AIMONSTER_BASE_URL", "http://localhost:4000/v1"),
+    api_key=os.environ.get("AIMONSTER_API_KEY", "missing-key"),
 )
-MODEL = os.environ.get("FREE_LLM_MODEL", "auto")
+MODEL = os.environ.get("AIMONSTER_MODEL", "auto")
 PASSWORD = os.environ.get("CHAT_PASSWORD", "")
 app = FastAPI()
 

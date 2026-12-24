@@ -370,3 +370,10 @@ td{padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:middle}t
   .provider-directory-head{flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* connected accounts, shared by the site and the router dashboard */
+.conn-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;padding:16px 20px;border-bottom:1px solid var(--line)}.conn-row:last-child{border-bottom:0}
+.conn-text p{margin:4px 0 0}.conn-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:24px}.conn-acts{display:flex;align-items:flex-start}
+.conn-steps,.conn-form{display:grid;gap:10px;justify-items:start;margin-top:12px}.conn-steps .field,.conn-form .field-stack{width:100%;max-width:380px}.warn-text{color:var(--warn)}
+.signed-in{display:block;max-width:420px;margin:18vh auto 0;padding:0 24px;text-align:center}.signed-in img{height:40px}.signed-in h1{font:500 28px/1.3 var(--serif);margin:16px 0 8px}
+@media(max-width:640px){.conn-row{grid-template-columns:auto minmax(0,1fr);padding:16px}.conn-acts{grid-column:2}}

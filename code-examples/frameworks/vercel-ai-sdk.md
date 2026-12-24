@@ -6,18 +6,18 @@ Run Vercel AI SDK on free models only: no credit card, no paid OpenAI key.
 
 ## Settings used below
 
-| Variable | Free-LLM Router (recommended) | Or one free provider directly (Groq example) |
+| Variable | AI Monster (recommended) | Or one free provider directly (Groq example) |
 |:---|:---|:---|
-| `FREE_LLM_BASE_URL` | `http://localhost:4000/v1` | `https://api.groq.com/openai/v1` |
-| `FREE_LLM_API_KEY` | your router key (`fllm-…`, shown by `free-llm` at start) | your Groq key ([console.groq.com/keys](https://console.groq.com/keys), no card) |
-| `FREE_LLM_MODEL` | `auto` (or `auto:coding`, `auto:fast`, `auto:smart`…) | `openai/gpt-oss-120b` |
+| `AIMONSTER_BASE_URL` | `http://localhost:4000/v1` | `https://api.groq.com/openai/v1` |
+| `AIMONSTER_API_KEY` | your router key (`aim-…`, shown by `aimonster` at start) | your Groq key ([console.groq.com/keys](https://console.groq.com/keys), no card) |
+| `AIMONSTER_MODEL` | `auto` (or `auto:coding`, `auto:fast`, `auto:smart`…) | `openai/gpt-oss-120b` |
 
-With the [Free-LLM Router](../../router/README.md) (`npx github:nejib1/Free-LLM`), every free key you add is used in turn: when one provider hits its limit, the next one answers, so your app never stops. Pointing straight at one provider works too, but you will hit its rate limit sooner. Any provider from the [directory](../../README.md#provider-directory) with an OpenAI-compatible base URL can replace Groq.
+With the [AI Monster](../../router/README.md) (`npx github:zmlsaggg/AIMonster`), every free key you add is used in turn: when one provider hits its limit, the next one answers, so your app never stops. Pointing straight at one provider works too, but you will hit its rate limit sooner. Any provider from the [directory](../../README.md#provider-directory) with an OpenAI-compatible base URL can replace Groq.
 
 ```bash
-export FREE_LLM_BASE_URL=http://localhost:4000/v1
-export FREE_LLM_API_KEY=fllm-...
-export FREE_LLM_MODEL=auto
+export AIMONSTER_BASE_URL=http://localhost:4000/v1
+export AIMONSTER_API_KEY=aim-...
+export AIMONSTER_MODEL=auto
 ```
 
 ## Install
@@ -33,13 +33,13 @@ import { generateText } from "ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
 const freellm = createOpenAICompatible({
-  name: "free-llm",
-  baseURL: process.env.FREE_LLM_BASE_URL ?? "http://localhost:4000/v1",
-  apiKey: process.env.FREE_LLM_API_KEY,
+  name: "aimonster",
+  baseURL: process.env.AIMONSTER_BASE_URL ?? "http://localhost:4000/v1",
+  apiKey: process.env.AIMONSTER_API_KEY,
 });
 
 const { text } = await generateText({
-  model: freellm(process.env.FREE_LLM_MODEL ?? "auto"),
+  model: freellm(process.env.AIMONSTER_MODEL ?? "auto"),
   prompt: "Suggest a name for a weather app.",
 });
 console.log(text);

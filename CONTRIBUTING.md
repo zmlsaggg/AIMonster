@@ -54,7 +54,7 @@ Use the report button next to the model on free-llm.com, or open a "Correct prov
 The router lives in [`router/`](router/): plain Node.js (18+), no dependencies, no build step.
 
 ```bash
-git clone https://github.com/nejib1/Free-LLM.git && cd Free-LLM
+git clone https://github.com/zmlsaggg/AIMonster.git && cd Free-LLM
 node router/bin/free-llm.js start        # run it from source
 npm test                                 # node --test router/test/*.test.js
 ```

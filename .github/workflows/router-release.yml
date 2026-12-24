@@ -1,4 +1,4 @@
-name: Publish Free Monster Router release
+name: Publish AI Monster release
 
 on:
   push:
@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: free-monster-router-release
+  group: aimonster-release
   cancel-in-progress: false
 
 jobs:
@@ -42,12 +42,18 @@ jobs:
           mkdir -p dist
           npm pack --pack-destination dist
           VERSION="$(node -p "require('./package.json').version")"
-          ARCHIVE="free-llm-${VERSION}.tgz"
+          ARCHIVE="aimonster-${VERSION}.tgz"
           test -f "dist/${ARCHIVE}"
-          cp "dist/${ARCHIVE}" dist/free-llm.tgz
+          cp "dist/${ARCHIVE}" dist/aimonster.tgz
+          # Installs made before 1.9.0 upgrade from free-llm.tgz and accept only a package with that name.
+          mkdir -p dist/old && tar -xzf dist/aimonster.tgz -C dist/old
+          (cd dist/old/package && npm pkg set name=free-llm)
+          tar -czf dist/free-llm.tgz -C dist/old package
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "archive=${ARCHIVE}" >> "$GITHUB_OUTPUT"
-          tar -tzf dist/free-llm.tgz > dist/archive-contents.txt
+          tar -tzf dist/aimonster.tgz > dist/archive-contents.txt
+          grep -Fxq 'package/router/bin/aimonster.js' dist/archive-contents.txt
+          grep -Fxq 'package/router/oauth-apps.json' dist/archive-contents.txt
           grep -Fxq 'package/router/bin/free-llm.js' dist/archive-contents.txt
           grep -Fxq 'package/router/src/server.js' dist/archive-contents.txt
 
@@ -55,12 +61,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: router-v${{ steps.package.outputs.version }}-${{ github.run_number }}
-          name: Free Monster Router ${{ steps.package.outputs.version }} (build ${{ github.run_number }})
+          name: AI Monster ${{ steps.package.outputs.version }} (build ${{ github.run_number }})
           body: |
-            Automated Free Monster Router build from the `main` branch of [zmlsaggg/FreeAIMonster](https://github.com/zmlsaggg/FreeAIMonster).
+            Automated AI Monster build from the `main` branch of [zmlsaggg/AIMonster](https://github.com/zmlsaggg/AIMonster).
 
             Installers download this archive from this repository's latest release.
           files: |
+            dist/aimonster.tgz
             dist/free-llm.tgz
             dist/${{ steps.package.outputs.archive }}
           make_latest: true

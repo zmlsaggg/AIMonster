@@ -17,11 +17,11 @@
 
 ## Run any of them in two minutes
 
-1. Start the [Free-LLM Router](../router/README.md): `npx github:nejib1/Free-LLM` (Node 18+), add one or more free keys in its 1-minute setup. It gives you one endpoint, `http://localhost:4000/v1`, that switches provider when one hits its limit.
+1. Start the [AI Monster](../router/README.md): `npx github:zmlsaggg/AIMonster` (Node 18+), add one or more free keys in its 1-minute setup. It gives you one endpoint, `http://localhost:4000/v1`, that switches provider when one hits its limit.
 2. `cd apps/<app> && pip install -r requirements.txt`
-3. `export FREE_LLM_BASE_URL=http://localhost:4000/v1 FREE_LLM_API_KEY=fllm-…` and run the command from the app's README.
+3. `export AIMONSTER_BASE_URL=http://localhost:4000/v1 AIMONSTER_API_KEY=aim-…` and run the command from the app's README.
 
-No router? Every app also works straight on one free provider: set `FREE_LLM_BASE_URL`, `FREE_LLM_API_KEY` and `FREE_LLM_MODEL` to its values (Groq, Gemini, OpenRouter, Cerebras… see the [directory](../README.md)).
+No router? Every app also works straight on one free provider: set `AIMONSTER_BASE_URL`, `AIMONSTER_API_KEY` and `AIMONSTER_MODEL` to its values (Groq, Gemini, OpenRouter, Cerebras… see the [directory](../README.md)).
 
 Which providers answer today: [free-llm.com/status](https://free-llm.com/status). Same apps in another framework: [framework starters](../code-examples/frameworks/README.md).
 

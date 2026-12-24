@@ -8,7 +8,7 @@ import path from 'node:path';
 import { startMock } from './mock-provider.js';
 import { classify } from '../src/upstream.js';
 
-const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'free-llm-limits-'));
+const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'aimonster-limits-'));
 process.env.FREE_LLM_HOME = HOME;
 process.env.FREE_LLM_NO_ENV_IMPORT = '1';
 process.env.FREE_LLM_NO_SUPPLEMENTAL = '1';

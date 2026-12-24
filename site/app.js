@@ -15,7 +15,7 @@
   // Where answers come from: "multi" (providers called from this browser), "router" (local server) or "custom" (one API).
   const blankConfig=()=>({preset:"multi",routerBase:ROUTER_BASE,customBase:"",models:{multi:"auto",router:"auto",custom:""},rememberKey:false});
   const state = {
-    page:"playground", section:"providers", chats:[], chat:null, files:[], abort:null, models:[], activity:[], customChains:[], providerCatalog:[], providerCatalogLoaded:false, connected:false, loading:false,
+    page:"playground", section:"local",view:"mine", chats:[], chat:null, files:[], abort:null, models:[], activity:[], customChains:[], providerCatalog:[], providerCatalogLoaded:false, connected:false, loading:false,
     config:blankConfig(), keys:{router:"",custom:""}, routerProviders:null
   };
   const providers=window.MonsterProviders.createProviders({local:storageOf("localStorage"),session:storageOf("sessionStorage")});
@@ -106,7 +106,7 @@
       const key=el.key[from].value.trim();
       if(base===before&&key===state.keys[from])continue;
       state.config[from+"Base"]=base;state.keys[from]=key;
-      if(from==="router"){state.routerProviders=null;state.customChains=[];renderCustomChains();}
+      if(from==="router"){window.MonsterConnections.forget();state.routerProviders=null;state.customChains=[];renderCustomChains();}
       if(from===source())changed=true;
     }
     const model=el.customModel.value.trim();if(model!==state.config.models.custom){state.config.models.custom=model;if(source()==="custom")populateModelSelect();}
@@ -128,14 +128,23 @@
     if(preset!=="multi"&&(state.keys[preset]||preset==="custom"&&state.config.customBase))connect(preset,true);
   }
   function refreshBrowserModels(){if(source()==="multi"){state.models=providers.models();state.connected=state.models.length>0;}}
-  function openSettings(section){navigate("settings");showSection(section);}
+  function openSettings(section){if(section==="providers"){navigate("providers");showView("mine");}else{navigate("settings");showSection(section);}}
+  function showView(view){
+    state.view=view;
+    document.querySelectorAll("[data-view-button]").forEach(b=>{const on=b.dataset.viewButton===view;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));});
+    document.querySelectorAll("[data-view]").forEach(pane=>pane.classList.toggle("hide",pane.dataset.view!==view));
+    showProviders();
+  }
   function showSection(section){
     state.section=section;
     document.querySelectorAll(".setnav [data-section]").forEach(b=>{const on=b.dataset.section===section;b.classList.toggle("on",on);b.setAttribute("aria-current",String(on));});
     document.querySelectorAll("[data-pane]").forEach(pane=>pane.classList.toggle("hide",pane.dataset.pane!==section));
+    showProviders();
+  }
+  function showProviders(){
     document.querySelectorAll("[data-source]").forEach(box=>box.classList.toggle("hide",box.dataset.source!==source()));
     document.querySelectorAll('[name="source"]').forEach(input=>{input.checked=input.value===source();});
-    if(section!=="providers")return;
+    if(state.view!=="mine")return;
     if(source()==="multi")browserList?.open();
     if(source()==="router"){
       $("routerOffline").classList.toggle("hide",Boolean(state.routerProviders));$("routerOnline").classList.toggle("hide",!state.routerProviders);
@@ -153,7 +162,7 @@
     const where=source()==="multi"?sourceName()+" · from this browser":state.config[source()+"Base"]||"Not configured";
     $("navstatusText").textContent=label;$("navaddr").textContent=where;
     $("planText").textContent=state.connected?sourceName():label;
-    $("planLink").textContent=state.connected?"Settings":source()==="multi"?"Turn on":"Connect";
+    $("planLink").textContent=state.connected?"Providers":source()==="multi"?"Turn on":"Connect";
     $("agentPlanText").textContent=$("planText").textContent;$("agentPlanLink").textContent=$("planLink").textContent;
     $("navpulse").style.background=state.connected?"var(--ok)":"var(--muted)";
     $("overviewBase").textContent=where;
@@ -172,7 +181,10 @@
     state.page=page;
     if(page==="models"){refreshBrowserModels();renderModels();if(!state.connected&&source()!=="multi")loadModels();loadCustomChains();}
     if(page==="providers"&&!state.providerCatalogLoaded) loadProviderDirectory();
-    if(page==="settings"){showSection(state.section);if(source()==="router"&&state.keys.router&&!state.routerProviders)connect("router",true);}
+    if(page==="providers")showView(state.view);
+    if(page==="settings")showSection(state.section);
+    if((page==="settings"||page==="providers")&&source()==="router"&&state.keys.router&&!state.routerProviders)connect("router",true);
+    if(page==="connections")openConnections();else{connectionList?.stop();connectionList=null;}
     if(page==="router") loadRouterStatus();
     if(page==="activity") renderActivity();
     if(page==="overview") updateOverview();
@@ -198,7 +210,7 @@
   }
   function friendlyError(error,from=source()){
     if(error instanceof TypeError){
-      if(from==="router")return "Cannot reach the local server. Start it with `free-llm`, or install it: Settings → Local server. If the browser asks about the local network, allow it.";
+      if(from==="router")return "Cannot reach the local server. Start it with `aimonster`, or install it: Settings → Local server. If the browser asks about the local network, allow it.";
       return "The browser could not reach this address. Check the URL and whether the provider allows requests from websites (CORS).";
     }
     return error?.message||"Unknown connection error.";
@@ -206,7 +218,7 @@
   async function responseError(response){
     let detail="HTTP "+response.status;
     try{const j=await response.json();detail=(j.error&&(j.error.message||j.error))||j.message||detail;}catch{try{detail=(await response.text()).slice(0,240)||detail;}catch{}}
-    if(response.status===401)return "The API key was rejected. Check it in Settings.";
+    if(response.status===401)return "The API key was rejected. Check it in Providers.";
     if(response.status===404)return "Endpoint not found. Check the API base URL (usually it ends in /v1).";
     if(response.status===429)return "Provider rate limit reached. Try another model or provider.";
     return String(detail);
@@ -221,17 +233,17 @@
       if(from==="router"&&!quiet){
         const health=await fetch(secureBase("router").replace(/\/v1$/,"")+"/health",{cache:"no-store",signal:AbortSignal.timeout(4000)}).catch(()=>{throw new TypeError("offline");});
         if(!health.ok)throw new TypeError("offline");
-        if(!key){setBadge("Running","ok");say("The local server is running. Open its dashboard, copy the router key and paste it above.");el.key.router.focus();return;}
+        if(!key){setBadge("Running","ok");say("The local server is running. Press Connect above, or paste its key.");$("routerManual").open=true;el.key.router.focus();return;}
       }
       const response=await fetch(secureBase(from)+"/models",{headers:headers(false,from)});
-      if(!response.ok)throw new Error(response.status===401&&from==="router"?"The router key was rejected. Copy it again from the dashboard.":await responseError(response));
+      if(!response.ok)throw new Error(response.status===401&&from==="router"?"The router key was rejected. Press Connect to get the current one.":await responseError(response));
       const data=await response.json(),models=Array.isArray(data.data)?data.data:Array.isArray(data.models)?data.models:[];
       if(!same())return;
       if(from==="router"){setBadge("Connected","ok");await loadRouterProviders();}
       if(!quiet&&source()!==from){state.config.preset=from;}
       if(source()===from){state.models=models;state.connected=true;if(from==="custom"&&!state.config.models.custom&&models[0])useModel(models[0].id);populateModelSelect();renderModels();}
       saveSettings();showSection(state.section);
-      say("Connected · "+plural(models.length,"model")+(from==="router"?". Choose its providers in the Providers section.":""),"success");
+      say("Connected · "+plural(models.length,"model")+(from==="router"?". Its providers are on the Providers page.":""),"success");
     }catch(error){
       if(!same())return;
       if(from==="router")state.routerProviders=null;
@@ -240,6 +252,47 @@
       if(from==="router")$("routerOfflineText").textContent=friendlyError(error,"router");
       showSection(state.section);
     }
+  }
+  /**
+   * Connects this site to the local server without copying a key: its own page opens in a window and asks the user.
+   * The answer comes as a message between the two windows, so nothing goes through an address or a server.
+   */
+  let linking=null;
+  function linkRouter(copyKeys){
+    readForm();linking?.();
+    const say=(text,type)=>{if(copyKeys||state.page!=="settings")toast(text);else showResult(text,type,$("routerResult"));};
+    let origin;try{origin=new URL(secureBase("router")).origin;}catch(error){say(error.message,"error");return;}
+    const token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("");
+    const popup=window.open(origin+"/#pair?"+new URLSearchParams({origin:location.origin,state:token,...(copyKeys?{keys:"1"}:{})}),"aimonster-connect","popup,width=560,height=760");
+    if(!popup){say("The browser blocked the window. Allow pop-ups for this site and try again.","error");return;}
+    say("Waiting for your answer in the window of the local server. If it does not open, start AI Monster first: run aimonster in a terminal.");
+    const listen=event=>{
+      const data=event.data;
+      if(event.source!==popup||event.origin!==origin||data?.type!=="aimonster-connect"||data.state!==token||typeof data.key!=="string")return;
+      linking();
+      state.keys.router=el.key.router.value=data.key;state.routerProviders=null;window.MonsterConnections.forget();saveSettings();
+      const all=Object.entries(data.keys||{}).filter(([slug,key])=>typeof key==="string"&&key),usable=all.filter(([slug])=>providers.has(slug));
+      usable.forEach(([slug,key])=>providers.setKey(slug,key));
+      if(all.length)toast(plural(usable.length,"key")+" copied to this browser"+(usable.length<all.length?". "+(all.length-usable.length)+" cannot be used from a website":"")+(state.config.rememberKey?"":". They are forgotten when you close the tab"));
+      if(copyKeys){if(source()!=="multi")setSource("multi");afterProviderChange();showProviders();connect("router",true);}
+      else connect("router",state.page!=="settings").then(()=>{if(state.page==="connections")openConnections();});
+    };
+    window.addEventListener("message",listen);linking=()=>{window.removeEventListener("message",listen);linking=null;};
+  }
+  let connectionList=null;
+  function openConnections(){
+    connectionList?.stop();connectionList=null;
+    const offline=text=>{$("connectionsOffline").classList.toggle("hide",!text);$("connectionsList").classList.toggle("hide",Boolean(text));if(text)$("connectionsOfflineText").textContent=text;};
+    if(!state.keys.router){offline("Accounts can only be connected through AI Monster running on your computer.");return;}
+    offline("");
+    connectionList=window.MonsterConnections.mount($("connectionsList"),{request:routerAdmin,
+      onError:error=>{if(error instanceof TypeError)offline(friendlyError(error,"router"));else toast(friendlyError(error,"router"));},
+      onChange:()=>{window.MonsterConnections.forget();if(source()==="router")connect("router",true);}});
+  }
+  const accountTools=()=>state.keys.router?window.MonsterConnections.tools(routerAdmin):Promise.resolve([]);
+  function showAccountsSwitch(){
+    const on=window.MonsterConnections.enabled();
+    document.querySelectorAll(".use-accounts").forEach(b=>{b.setAttribute("aria-pressed",String(on));b.querySelector("span").textContent="Use connected accounts: "+(on?"on":"off");});
   }
   async function loadRouterProviders(){state.routerProviders=((await routerAdmin("providers")).providers||[]).filter(p=>p.usable&&p.chat_models>0).sort((a,b)=>(b.score||0)-(a.score||0));}
   function populateModelSelect(){
@@ -268,7 +321,7 @@
     const body=$("modelList");body.innerHTML='<tr><td colspan="4"><div class="empty">Loading models…</div></td></tr>';
     await connect(source(),true);
     if(state.connected)return;
-    const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.className="muted";td.textContent="Could not load the models. Check the connection in Settings.";tr.append(td);body.replaceChildren(tr);
+    const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.className="muted";td.textContent="Could not load the models. Check the connection in Providers.";tr.append(td);body.replaceChildren(tr);
   }
   function renderModels(){
     const body=$("modelList");if(!body)return;
@@ -276,7 +329,7 @@
     const visible=state.models.filter(m=>(String(m.id||"")+" "+String(m.owned_by||"")).toLowerCase().includes(query));
     body.replaceChildren();
     $("modelCount").textContent=visible.length+" / "+state.models.length+" models";
-    if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.innerHTML='<div class="empty">No models. Turn on providers in Settings.</div>';tr.append(td);body.append(tr);return;}
+    if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.innerHTML='<div class="empty">No models. Turn on some in Providers.</div>';tr.append(td);body.append(tr);return;}
     visible.forEach(model=>{
       const tr=document.createElement("tr");
       const name=document.createElement("td");name.className="table-model";name.textContent=model.name||model.id;
@@ -298,7 +351,7 @@
       if(!response.ok)throw new Error("Catalog request failed (HTTP "+response.status+").");
       const data=await response.json();
       state.providerCatalog=Array.isArray(data.providers)?data.providers:[];
-      state.providerCatalogLoaded=true;providers.setCatalog(state.providerCatalog);finishAdoption();afterProviderChange();if(state.page==="settings")showSection(state.section);
+      state.providerCatalogLoaded=true;providers.setCatalog(state.providerCatalog);finishAdoption();afterProviderChange();if(state.page==="providers")showProviders();
       $("providerCatalogUpdated").textContent=data.updated_at?new Date(data.updated_at).toLocaleString(): "bundled snapshot";
       renderProviderDirectory();
     }catch(error){
@@ -613,10 +666,17 @@
       window.MonsterMarkdown.render(bubble,text);if(follow)el.stream.scrollTop=el.stream.scrollHeight;
     };
     try{
-      const answer=await requestChat({model,messages:chat.messages.map(m=>({role:m.role,content:m.content})),stream:true},controller.signal);
-      served=answer.served;
-      const response=answer.response;
-      await readStream(response,part=>{text+=part;if(!frame)frame=requestAnimationFrame(paint);});
+      const messages=chat.messages.map(m=>({role:m.role,content:m.content})),tools=await accountTools();
+      if(tools.length){
+        const answer=await window.MonsterConnections.converse({request:routerAdmin,list:tools,messages,signal:controller.signal,
+          onStep:name=>{const bubble=state.chat===chat&&el.stream.querySelector(".msg.busy .bub");if(bubble)bubble.textContent="Using "+name.replace(/_/g," ")+"…";},
+          call:async(body,signal)=>{const r=await requestChat({model,...body},signal);served=r.served;const data=await r.response.json();if(data.error)throw new Error(data.error.message||String(data.error));return data;}});
+        text=answer.text;
+      }else{
+        const answer=await requestChat({model,messages,stream:true},controller.signal);
+        served=answer.served;
+        await readStream(answer.response,part=>{text+=part;if(!frame)frame=requestAnimationFrame(paint);});
+      }
     }catch(error){failure=error;}
     cancelAnimationFrame(frame);
     const stopped=controller.signal.aborted,ok=!failure||stopped,duration=Math.round(performance.now()-started);
@@ -683,7 +743,7 @@
   }
   function clearHistory(){state.abort?.controller.abort();state.chats=[];state.chat=blankChat();persistChats();renderChat();toast("Chat history cleared");}
   function clearSettings(){
-    providers.clear();keysByBase.clear();
+    providers.clear();keysByBase.clear();window.MonsterConnections.forget();
     state.config=blankConfig();state.keys={router:"",custom:""};state.routerProviders=null;state.customChains=[];state.models=[];state.connected=false;
     $("localBadge").textContent="Not checked";$("localBadge").className="chip";
     ["routerResult","connectionResult"].forEach(id=>$(id).classList.add("hide"));
@@ -780,6 +840,12 @@
   function bind(){
     window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"playground"));
     document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>{toggleMenus();openSettings(b.dataset.section);}));
+    document.querySelectorAll("[data-view-button]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.viewButton)));
+    document.querySelectorAll("[data-link-router]").forEach(b=>b.addEventListener("click",()=>linkRouter(false)));
+    $("importKeys").addEventListener("click",()=>linkRouter(true));
+    $("refreshConnections").addEventListener("click",openConnections);
+    document.querySelectorAll(".use-accounts").forEach(b=>b.addEventListener("click",()=>{window.MonsterConnections.setEnabled(!window.MonsterConnections.enabled());showAccountsSwitch();}));
+    showAccountsSwitch();
     document.querySelectorAll('[name="source"]').forEach(input=>input.addEventListener("change",()=>setSource(input.value)));
     document.querySelectorAll("[data-os]").forEach(b=>b.addEventListener("click",()=>showOs(b.dataset.os)));
     document.querySelectorAll("[data-show]").forEach(b=>b.addEventListener("click",()=>{const input=$(b.dataset.show);input.type=input.type==="password"?"text":"password";b.textContent=input.type==="password"?"Show":"Hide";}));
@@ -882,6 +948,7 @@
   }
   // What agent.js and fresh.js need from this page.
   window.MonsterApi={
+    accountTools,runAccountTool:(tools,name,args)=>window.MonsterConnections.runTool(routerAdmin,tools,name,args),
     toast,navigate,openSettings,explain:friendlyError,closeMenus:()=>toggleMenus(),
     busy:()=>state.loading||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.()),
     config:()=>({preset:source(),model:source()==="multi"&&!state.connected?"":currentModel(),models:state.models}),

@@ -1,6 +1,7 @@
 // Ollama-compatible surface (/api/*) for tools that only know how to talk to a
 // local Ollama: Zed, JetBrains AI, Open WebUI, Page Assist, Obsidian plugins…
 import { runChat, collect, listModels, runEmbeddings } from '../router.js';
+import { routerHeaders } from './openai.js';
 import { sendJson, parseLooseJson, VERSION } from '../util.js';
 
 const iso = () => new Date().toISOString();
@@ -39,7 +40,7 @@ async function streamNdjson(res, gen, makeChunk, makeFinal) {
   const tools = new Map();
   for await (const ev of gen) {
     if (ev.t === 'meta') {
-      res.writeHead(200, { 'content-type': 'application/x-ndjson', 'x-free-llm-provider': ev.provider, 'x-free-llm-model': ev.model });
+      res.writeHead(200, { 'content-type': 'application/x-ndjson', ...routerHeaders(ev) });
       started = true;
       continue;
     }
@@ -56,20 +57,20 @@ async function streamNdjson(res, gen, makeChunk, makeFinal) {
 }
 
 export async function handleOllama(cfg, path, method, body, res, ctx) {
-  if (path === '/api/version') return sendJson(res, 200, { version: `0.12.0-free-llm-${VERSION}` });
+  if (path === '/api/version') return sendJson(res, 200, { version: `0.12.0-aimonster-${VERSION}` });
   if (path === '/api/tags' || path === '/api/ps') {
     const models = listModels(cfg).data.map((m) => ({
       name: m.id, model: m.id, modified_at: iso(), size: 0, digest: m.id,
-      details: { format: 'api', family: 'free-llm', families: ['free-llm'], parameter_size: '', quantization_level: '' },
+      details: { format: 'api', family: 'aimonster', families: ['aimonster'], parameter_size: '', quantization_level: '' },
     }));
     return sendJson(res, 200, { models });
   }
   if (path === '/api/show') {
     const name = body.model || body.name || 'auto';
     return sendJson(res, 200, {
-      modelfile: `# served by Free-LLM Router\nFROM ${name}`, parameters: '', template: '{{ .Prompt }}',
-      details: { format: 'api', family: 'free-llm', parameter_size: '', quantization_level: '' },
-      model_info: { 'general.architecture': 'free-llm', 'free-llm.context_length': 131072 },
+      modelfile: `# served by AI Monster\nFROM ${name}`, parameters: '', template: '{{ .Prompt }}',
+      details: { format: 'api', family: 'aimonster', parameter_size: '', quantization_level: '' },
+      model_info: { 'general.architecture': 'aimonster', 'aimonster.context_length': 131072 },
       capabilities: ['completion', 'tools', 'vision'],
     });
   }

@@ -1,9 +1,9 @@
 // Small shared helpers. No dependencies.
 import crypto from 'node:crypto';
 
-export const VERSION = '1.8.0';
+export const VERSION = '1.9.0';
 export const APP_NAME = 'AI Monster';
-export const USER_AGENT = `free-llm-router/${VERSION} (+https://free-llm.com/router)`;
+export const USER_AGENT = `aimonster/${VERSION} (+https://github.com/zmlsaggg/AIMonster)`;
 
 /** -1, 0 or 1 for two "1.4.2"-style versions (anything that is not a number counts as 0). */
 export function compareVersions(a, b) {
@@ -24,7 +24,7 @@ export function compareVersions(a, b) {
 export function catalogUserAgent(installMethod = 'other', env = process.env) {
   if (String(env.FREE_LLM_UA || '').toLowerCase() === 'minimal') return USER_AGENT;
   const method = /^[a-z]{2,12}$/.test(installMethod) ? installMethod : 'other';
-  return `free-llm-router/${VERSION} (${process.platform}; node ${process.versions.node.split('.')[0]}; ${method}; +https://free-llm.com/router)`;
+  return `aimonster/${VERSION} (${process.platform}; node ${process.versions.node.split('.')[0]}; ${method}; +https://github.com/zmlsaggg/AIMonster)`;
 }
 
 export const now = () => Date.now();

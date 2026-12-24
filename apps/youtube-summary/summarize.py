@@ -2,7 +2,7 @@
 
 Usage:  python summarize.py https://www.youtube.com/watch?v=VIDEO_ID
         python summarize.py VIDEO_ID --lang fr --ask "What tools does he recommend?"
-Env:    FREE_LLM_BASE_URL, FREE_LLM_API_KEY, FREE_LLM_MODEL (auto:long suits long videos)
+Env:    AIMONSTER_BASE_URL, AIMONSTER_API_KEY, AIMONSTER_MODEL (auto:long suits long videos)
 
 Works on videos that have captions (manual or auto-generated). No video download.
 """
@@ -14,10 +14,10 @@ from openai import OpenAI
 from youtube_transcript_api import YouTubeTranscriptApi
 
 client = OpenAI(
-    base_url=os.environ.get("FREE_LLM_BASE_URL", "http://localhost:4000/v1"),
-    api_key=os.environ.get("FREE_LLM_API_KEY", "missing-key"),
+    base_url=os.environ.get("AIMONSTER_BASE_URL", "http://localhost:4000/v1"),
+    api_key=os.environ.get("AIMONSTER_API_KEY", "missing-key"),
 )
-MODEL = os.environ.get("FREE_LLM_MODEL", "auto:long")
+MODEL = os.environ.get("AIMONSTER_MODEL", "auto:long")
 PART_CHARS = 24_000  # long transcripts are summarized in parts, then merged
 
 

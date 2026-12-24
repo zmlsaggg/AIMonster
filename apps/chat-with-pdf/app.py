@@ -1,7 +1,7 @@
 """Chat with a PDF on free LLM APIs only.
 
 Run:  streamlit run app.py
-Env:  FREE_LLM_BASE_URL, FREE_LLM_API_KEY, FREE_LLM_MODEL (see ../README.md)
+Env:  AIMONSTER_BASE_URL, AIMONSTER_API_KEY, AIMONSTER_MODEL (see ../README.md)
 
 Retrieval is plain keyword scoring (no embedding model, no vector database),
 so it runs anywhere and only the chat model needs an API.
@@ -16,10 +16,10 @@ from openai import OpenAI
 from pypdf import PdfReader
 
 client = OpenAI(
-    base_url=os.environ.get("FREE_LLM_BASE_URL", "http://localhost:4000/v1"),
-    api_key=os.environ.get("FREE_LLM_API_KEY", "missing-key"),
+    base_url=os.environ.get("AIMONSTER_BASE_URL", "http://localhost:4000/v1"),
+    api_key=os.environ.get("AIMONSTER_API_KEY", "missing-key"),
 )
-MODEL = os.environ.get("FREE_LLM_MODEL", "auto")
+MODEL = os.environ.get("AIMONSTER_MODEL", "auto")
 CHUNK_WORDS = 220
 TOP_K = 6
 

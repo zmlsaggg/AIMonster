@@ -1,21 +1,24 @@
-# AI Monster Router installer for Windows
+# AI Monster installer for Windows
 #   irm https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.ps1 | iex
-# Installs into %USERPROFILE%\.free-llm and adds `free-llm` to your user PATH. No admin rights.
+# Installs into %USERPROFILE%\.aimonster and adds `aimonster` to your user PATH. No admin rights.
 # Node.js is not required: when it is missing (or older than 18) a private copy is downloaded
-# from nodejs.org into %USERPROFILE%\.free-llm\node. Nothing else on the system is touched.
-# Uninstall: delete the .free-llm folder.
+# from nodejs.org into %USERPROFILE%\.aimonster\node. Nothing else on the system is touched.
+# Uninstall: delete the .aimonster folder.
 & {
   $ErrorActionPreference = 'Stop'
   $ProgressPreference = 'SilentlyContinue'   # the progress bar makes downloads many times slower on Windows PowerShell 5.1
   # Windows PowerShell 5.1 may default to TLS 1.0/1.1, which GitHub and nodejs.org refuse.
   try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
-  $url = if ($env:FREE_LLM_TARBALL) { $env:FREE_LLM_TARBALL } else { 'https://github.com/zmlsaggg/AIMonster/releases/latest/download/free-llm.tgz' }
-  $root = if ($env:FREE_LLM_HOME) { $env:FREE_LLM_HOME } else { Join-Path $env:USERPROFILE '.free-llm' }
+  $url = if ($env:AIMONSTER_TARBALL) { $env:AIMONSTER_TARBALL } else { 'https://github.com/zmlsaggg/AIMonster/releases/latest/download/aimonster.tgz' }
+  $root = if ($env:AIMONSTER_HOME) { $env:AIMONSTER_HOME } elseif ($env:FREE_LLM_HOME) { $env:FREE_LLM_HOME } else { Join-Path $env:USERPROFILE '.aimonster' }
+  # An install made before 1.9.0 lives in .free-llm: it is updated in place, with its keys and settings.
+  $before = Join-Path $env:USERPROFILE '.free-llm'
+  if (-not $env:AIMONSTER_HOME -and -not $env:FREE_LLM_HOME -and -not (Test-Path $root) -and (Test-Path $before)) { $root = $before }
   $app = Join-Path $root 'app'
   $bin = Join-Path $root 'bin'
   $nodeDir = Join-Path $root 'node'
-  $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('free-llm-' + [guid]::NewGuid())
+  $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('aimonster-' + [guid]::NewGuid())
 
   function Step($n, $text) { Write-Host "[$n/3] $text" -ForegroundColor Cyan }
   function NodeMajor($exe) {
@@ -34,14 +37,14 @@
 
   try {
     Write-Host ''
-    Write-Host 'AI Monster Router' -ForegroundColor White
+    Write-Host 'AI Monster' -ForegroundColor White
     Write-Host 'Every free LLM API behind one local address. Installing for this user only, no admin rights.'
     Write-Host ''
     New-Item -ItemType Directory -Force -Path $root, $bin, $tmp | Out-Null
 
     # ---- 1. Node.js: use the one that is installed, or fetch a private copy ----
     $nodeExe = $null
-    $nodeCmd = $null   # what the free-llm command calls: plain `node` when it is on PATH (version managers move it around)
+    $nodeCmd = $null   # what the aimonster command calls: plain `node` when it is on PATH (version managers move it around)
     $sys = Get-Command node -ErrorAction SilentlyContinue
     if ($sys -and (NodeMajor $sys.Source) -ge 18) {
       $nodeExe = $sys.Source
@@ -49,7 +52,7 @@
       Step 1 "Node.js found ($((& $nodeExe -v | Out-String).Trim()))"
     } elseif ((Test-Path (Join-Path $nodeDir 'node.exe')) -and (NodeMajor (Join-Path $nodeDir 'node.exe')) -ge 18) {
       $nodeExe = Join-Path $nodeDir 'node.exe'
-      Step 1 'Node.js: using the private copy already in .free-llm\node'
+      Step 1 'Node.js: using the private copy already installed'
     } else {
       $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
       $line = 'latest-v24.x'; $cpu = 'x64'
@@ -85,7 +88,7 @@
     }
 
     # ---- 2. The router itself ----
-    Step 2 'Downloading AI Monster Router...'
+    Step 2 'Downloading AI Monster...'
     $tgz = Join-Path $tmp 'r.tgz'
     Download $url $tgz
     tar -xzf $tgz -C $tmp
@@ -94,7 +97,7 @@
     }
     # Stop a router that is running from the old files, so they can be replaced.
     $wasRunning = $false
-    $oldCli = Join-Path $app 'router\bin\free-llm.js'
+    $oldCli = Join-Path $app 'router\bin\free-llm.js'   # present in every version
     if (Test-Path $oldCli) {
       try { $s = (& $nodeExe $oldCli status 2>$null | Out-String); if ($s -match 'running' -and $s -notmatch 'not running') { $wasRunning = $true; & $nodeExe $oldCli stop 2>$null | Out-Null; Start-Sleep -Seconds 1 } } catch {}
     }
@@ -102,11 +105,14 @@
     Move-Item (Join-Path $tmp 'package') $app
     Set-Content -Path (Join-Path $app '.install-method') -Value 'installer' -Encoding ASCII
 
-    # ---- 3. The `free-llm` command ----
-    Step 3 'Adding the free-llm command...'
-    $cli = Join-Path $app 'router\bin\free-llm.js'
+    # ---- 3. The `aimonster` command ----
+    Step 3 'Adding the aimonster command...'
+    $cli = Join-Path $app 'router\bin\aimonster.js'
     if (-not $nodeCmd) { $nodeCmd = "`"$nodeExe`"" }
-    Set-Content -Path (Join-Path $bin 'free-llm.cmd') -Value "@echo off`r`n$nodeCmd `"$cli`" %*" -Encoding ASCII
+    # ai-monster and free-llm (the name before 1.9.0) are aliases.
+    foreach ($name in 'aimonster', 'ai-monster', 'free-llm') {
+      Set-Content -Path (Join-Path $bin "$name.cmd") -Value "@echo off`r`n$nodeCmd `"$cli`" %*" -Encoding ASCII
+    }
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     if (-not $userPath) { $userPath = '' }
     if (-not ($userPath -split ';' | Where-Object { $_ -eq $bin })) {
@@ -115,21 +121,21 @@
     if (-not ($env:Path -split ';' | Where-Object { $_ -eq $bin })) { $env:Path = $env:Path + ';' + $bin }
     $version = (& $nodeExe $cli version | Out-String).Trim()
     Write-Host ''
-    Write-Host "Installed AI Monster Router $version" -ForegroundColor Green
-    Write-Host "  Command:  free-llm   (works in any new terminal window)" -ForegroundColor DarkGray
+    Write-Host "Installed AI Monster $version" -ForegroundColor Green
+    Write-Host "  Command:  aimonster   (works in any new terminal window)" -ForegroundColor DarkGray
     Write-Host "  Files:    $root" -ForegroundColor DarkGray
     Write-Host ''
   } catch {
     Write-Host ''
     Write-Host "The installation stopped: $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host 'Nothing was changed outside the .free-llm folder. You can run the installer again,'
+    Write-Host "Nothing was changed outside $root. You can run the installer again,"
     Write-Host 'or ask for help with the message above: https://github.com/zmlsaggg/AIMonster/issues'
     return
   } finally {
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
   }
 
-  if ($env:FREE_LLM_NO_START) { return }
+  if ($env:AIMONSTER_NO_START) { return }
   if ($wasRunning) { & $nodeExe $cli start --daemon; return }
   & $nodeExe $cli
 }

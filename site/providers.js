@@ -54,7 +54,7 @@
     /** One chat request. With "auto" a provider that fails is skipped for a while and the next one is asked. */
     async function request(body, signal) {
       const tries = candidates(body.model), failed = [];
-      if (!tries.length) throw new Error(active().length ? "This model's provider is off. Pick another model." : "Turn on a provider in Settings.");
+      if (!tries.length) throw new Error(active().length ? "This model's provider is off. Pick another model." : "Turn on a provider first: Providers.");
       for (const { p, model } of tries) {
         const served = p.slug + "/" + model;
         try {

@@ -1,8 +1,8 @@
 """Telegram chatbot on free LLM APIs, with per-chat memory.
 
 Run:  TELEGRAM_BOT_TOKEN=123:abc python bot.py
-Env:  TELEGRAM_BOT_TOKEN (from @BotFather), FREE_LLM_BASE_URL, FREE_LLM_API_KEY,
-      FREE_LLM_MODEL, BOT_SYSTEM_PROMPT (optional), BOT_ALLOWED_USERS (optional,
+Env:  TELEGRAM_BOT_TOKEN (from @BotFather), AIMONSTER_BASE_URL, AIMONSTER_API_KEY,
+      AIMONSTER_MODEL, BOT_SYSTEM_PROMPT (optional), BOT_ALLOWED_USERS (optional,
       comma-separated Telegram user ids; empty = anyone can talk to the bot)
 Commands: /start, /reset (forget the conversation)
 """
@@ -16,10 +16,10 @@ from telegram.constants import ChatAction
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 client = AsyncOpenAI(
-    base_url=os.environ.get("FREE_LLM_BASE_URL", "http://localhost:4000/v1"),
-    api_key=os.environ.get("FREE_LLM_API_KEY", "missing-key"),
+    base_url=os.environ.get("AIMONSTER_BASE_URL", "http://localhost:4000/v1"),
+    api_key=os.environ.get("AIMONSTER_API_KEY", "missing-key"),
 )
-MODEL = os.environ.get("FREE_LLM_MODEL", "auto")
+MODEL = os.environ.get("AIMONSTER_MODEL", "auto")
 SYSTEM = os.environ.get("BOT_SYSTEM_PROMPT", "You are a helpful, concise assistant in a Telegram chat.")
 ALLOWED = {int(x) for x in os.environ.get("BOT_ALLOWED_USERS", "").split(",") if x.strip()}
 MEMORY_TURNS = 12

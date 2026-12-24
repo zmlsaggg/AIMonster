@@ -3,7 +3,7 @@
 Usage:  git add -p && python commit_msg.py           # prints a message
         python commit_msg.py --commit                 # commits with it (opens your editor to confirm)
         python commit_msg.py --install                # git hook: every `git commit` gets a draft
-Env:    FREE_LLM_BASE_URL, FREE_LLM_API_KEY, FREE_LLM_MODEL (auto:fast is enough)
+Env:    AIMONSTER_BASE_URL, AIMONSTER_API_KEY, AIMONSTER_MODEL (auto:fast is enough)
 """
 import argparse
 import os
@@ -13,11 +13,11 @@ import sys
 
 from openai import OpenAI
 
-MODEL = os.environ.get("FREE_LLM_MODEL", "auto:fast")
+MODEL = os.environ.get("AIMONSTER_MODEL", "auto:fast")
 STYLE = os.environ.get("COMMIT_STYLE", "conventional")  # conventional | plain
 
 HOOK = """#!/bin/sh
-# Added by free-llm commit_msg.py: drafts a message when none was given.
+# Added by aimonster commit_msg.py: drafts a message when none was given.
 case "$2" in message|merge|squash|commit) exit 0;; esac
 python3 "{script}" --hook "$1" || true
 """
@@ -29,8 +29,8 @@ def staged_diff() -> str:
 
 def draft(diff: str) -> str:
     client = OpenAI(
-        base_url=os.environ.get("FREE_LLM_BASE_URL", "http://localhost:4000/v1"),
-        api_key=os.environ.get("FREE_LLM_API_KEY", "missing-key"),
+        base_url=os.environ.get("AIMONSTER_BASE_URL", "http://localhost:4000/v1"),
+        api_key=os.environ.get("AIMONSTER_API_KEY", "missing-key"),
     )
     rule = ("Conventional Commits: type(scope): subject, type in feat|fix|docs|refactor|test|chore|perf|build|ci."
             if STYLE == "conventional" else "A plain imperative subject line.")

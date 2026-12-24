@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **Free-LLM Router** are documented here.
+All notable changes to **AI Monster** are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the router follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -10,6 +10,18 @@ or removed) are not listed here: see the live [directory changelog](https://free
 and the monthly [`data-YYYY.MM` releases](https://github.com/nejib1/Free-LLM/releases).
 
 ## [Unreleased]
+
+## [1.9.0] - 2026-12-24
+
+### Added
+- **Connections**, on the website and in the dashboard: sign in to ChatGPT, GitHub, Vercel, Google Drive and Yandex Disk with your account, not with an API key. The sign-in happens on the page of the service, and its tokens are kept encrypted by the local server, which is therefore required. Chats and the Agent can use the connected accounts; every change is confirmed by you first.
+- ChatGPT models of your own plan as `chatgpt/<model>`. `auto` never uses the plan.
+- The website connects to the local server with one button and an **Allow** in a window of the server; the router key no longer has to be copied. The same window can copy provider keys you choose to the browser.
+- The router key is shown under *Connect tools* in the dashboard.
+
+### Changed
+- The command is now `aimonster` (also `ai-monster`), settings are `AIMONSTER_*`, new installs live in `~/.aimonster`. The old command `free-llm`, `FREE_LLM_*` variables and an existing `~/.free-llm` folder keep working.
+- The website and the dashboard have the same tabs under the same names; provider keys are on *Providers* in both.
 
 ## [1.8.0] - 2026-12-24
 

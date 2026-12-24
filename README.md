@@ -31,7 +31,7 @@ Free LLM APIs come and go every week: a model is retired, a free tier starts ask
 - 🔎 **Find**: which providers give free access, to which models, with what limits
 - 💳 **Know the catch**: every entry says whether you need a card, a phone number, an email, or nothing at all
 - 🟢 **Use it**: base URLs, ready-to-run code for each provider, and setups for Claude Code, Codex, Cursor and OpenCode
-- 🔁 **Never hit a wall**: the [AI Monster Router](#-free-llm-router-many-small-free-plans-one-big-one) stacks all your free keys behind one address
+- 🔁 **Never hit a wall**: the [AI Monster](#-ai-monster-many-small-free-plans-one-big-one) stacks all your free keys behind one address
 - 🤖 **Plug it into your stack**: [starters for 15 frameworks](code-examples/frameworks/) (LangChain, CrewAI, Vercel AI SDK, n8n…), an [Agent Skill](skills/free-llm-apis/SKILL.md) for Claude and other agents, and the [whole dataset as JSON](data/providers.json)
 - 🧩 **Build on it**: [10 free AI apps](apps/), one short file each (chat with a PDF, web research agent, Telegram bot, code review, YouTube summarizer, voice notes…)
 - 📡 **Check it works today**: every provider is tested daily, see [STATUS.md](STATUS.md) or [free-llm.com/status](https://free-llm.com/status)
@@ -44,7 +44,7 @@ Free LLM APIs come and go every week: a model is retired, a free tier starts ask
 - [🚀 Start here: the best free picks right now](#-start-here-the-best-free-picks-right-now)
 - [🧠 Free models available from the most providers](#-free-models-available-from-the-most-providers)
 - [📰 What changed recently](#-what-changed-recently)
-- [AI Monster Router: many small free plans, one big one](#-free-llm-router-many-small-free-plans-one-big-one)
+- [AI Monster: many small free plans, one big one](#-ai-monster-many-small-free-plans-one-big-one)
 - [Quick start: first request in 30 seconds](#quick-start-first-request-in-30-seconds)
 - [Coding assistants on free models](#coding-assistants-on-free-models)
 - [Provider directory](#provider-directory)
@@ -138,14 +138,14 @@ Every provider above gives a *small* free plan, each with its own key and limits
 irm https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.ps1 | iex        # Windows (PowerShell)
 curl -fsSL https://raw.githubusercontent.com/zmlsaggg/AIMonster/main/router/install/install.sh | sh    # macOS / Linux
 # no Node.js to set up, no admin rights; with Node.js 18+: npm install -g github:zmlsaggg/AIMonster
-free-llm                                # guided setup, then open http://localhost:4000
-free-llm service install                 # optional: start in the background at every login
-free-llm setup claude                   # Claude Code on free models (also: codex, opencode, aider)
+aimonster                                # guided setup, then open http://localhost:4000
+aimonster service install                 # optional: start in the background at every login
+aimonster setup claude                   # Claude Code on free models (also: codex, opencode, aider)
 ```
 
 The step-by-step guide is in [router/README.md](router/README.md#get-started), on the website under **Settings → Local server**, and in the dashboard under **Settings → Installation**.
 
-<p align="center"><a href="router/README.md"><img src="router/docs/dashboard.png" width="760" alt="AI Monster Router dashboard"></a></p>
+<p align="center"><a href="router/README.md"><img src="router/docs/dashboard.png" width="760" alt="AI Monster dashboard"></a></p>
 
 - **Nothing to sign up for to try it**: no account, no credit card, and while a provider answers without an account (shown on [free-llm.com/router](https://free-llm.com/router)) it works with no API key at all. Free keys only make it faster.
 - **One address, every free key**: OpenAI, Anthropic Messages, Codex Responses, Ollama and MCP APIs
@@ -209,7 +209,7 @@ curl https://api.groq.com/openai/v1/chat/completions \
 ```
 </details>
 
-**Switching provider** = change `base_url`, the key and the model ID. All three are in the [Quick reference](#quick-reference-base-urls-and-api-keys) and on each provider's page. When you get an HTTP `429`, you hit the free limit: wait for the window to reset, or fall back to another provider ([guide](https://free-llm.com/guides/free-llm-fallback-system)), or let the [router](#-free-llm-router-many-small-free-plans-one-big-one) do it for you.
+**Switching provider** = change `base_url`, the key and the model ID. All three are in the [Quick reference](#quick-reference-base-urls-and-api-keys) and on each provider's page. When you get an HTTP `429`, you hit the free limit: wait for the window to reset, or fall back to another provider ([guide](https://free-llm.com/guides/free-llm-fallback-system)), or let the [router](#-ai-monster-many-small-free-plans-one-big-one) do it for you.
 
 ---
 
@@ -217,7 +217,7 @@ curl https://api.groq.com/openai/v1/chat/completions \
 
 | Tool | How | Guide |
 |:---|:---|:---|
-| **Claude Code** | Needs the Anthropic Messages API: use a provider with a native Anthropic endpoint (OpenRouter, Z.AI, FreeInference, local Ollama), a LiteLLM proxy, or `free-llm setup claude` | [`claude-code.md`](code-examples/claude-code.md) |
+| **Claude Code** | Needs the Anthropic Messages API: use a provider with a native Anthropic endpoint (OpenRouter, Z.AI, FreeInference, local Ollama), a LiteLLM proxy, or `aimonster setup claude` | [`claude-code.md`](code-examples/claude-code.md) |
 | **Codex CLI** | Add a provider to `~/.codex/config.toml` with `wire_api = "chat"` | [`codex.md`](code-examples/codex.md) |
 | **Cursor** | Settings → Models → override the OpenAI base URL, add the model ID | [`cursor.md`](code-examples/cursor.md) |
 | **OpenCode** | `/connect`, or an environment variable per provider | [`opencode.md`](code-examples/opencode.md) |
@@ -491,7 +491,7 @@ Not always. Some free models, especially on aggregators, may log or train on inp
 <details>
 <summary><strong>What happens when I hit the limit?</strong></summary>
 
-The API returns HTTP `429 Too Many Requests` until the window resets (per minute, per day or per month, depending on the provider). Retrying with backoff, switching to another provider that serves the same model, or using the [AI Monster Router](#-free-llm-router-many-small-free-plans-one-big-one) keeps things running.
+The API returns HTTP `429 Too Many Requests` until the window resets (per minute, per day or per month, depending on the provider). Retrying with backoff, switching to another provider that serves the same model, or using the [AI Monster](#-ai-monster-many-small-free-plans-one-big-one) keeps things running.
 </details>
 
 <details>
@@ -534,7 +534,7 @@ In-depth guides on [free-llm.com/guides](https://free-llm.com/guides/), kept up 
 <summary><strong>Repository structure</strong></summary>
 
 ```
-Free-LLM/
+AIMonster/
 ├── README.md                  ← You are here (English)
 ├── README.zh-CN.md            ← 简体中文
 ├── README.zh-TW.md            ← 繁體中文
@@ -546,7 +546,7 @@ Free-LLM/
 ├── skills/free-llm-apis/      ← Agent Skill for Claude and other agents
 ├── apps/                      ← 10 free AI apps, one short file each
 ├── STATUS.md                  ← Daily live check of every provider
-├── router/                    ← AI Monster Router (source, tests, docs)
+├── router/                    ← AI Monster (source, tests, docs)
 ├── package.json · Dockerfile  ← Install or run the router
 ├── CHANGELOG.md               ← Router release notes
 ├── CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md · SUPPORT.md
@@ -611,7 +611,7 @@ Every contribution we use is credited: your name here and in [CONTRIBUTORS.md](C
 ## Links and support
 
 - 🌐 [free-llm.com](https://free-llm.com) · 🧠 [Free models](https://free-llm.com/models) · 🆚 [Compare](https://free-llm.com/compare) · 📚 [Guides](https://free-llm.com/guides/) · 📰 [Changelog](https://free-llm.com/changelog) ([RSS](https://free-llm.com/changelog-feed))
-- 🧩 [JSON catalog](https://free-llm.com/catalog.json) · 🟢 [AI Monster Router](https://free-llm.com/router) · ➕ [Submit a provider](https://free-llm.com/submit) · 🏆 [Hall of Fame](https://free-llm.com/hall-of-fame)
+- 🧩 [JSON catalog](https://free-llm.com/catalog.json) · 🟢 [AI Monster](https://free-llm.com/router) · ➕ [Submit a provider](https://free-llm.com/submit) · 🏆 [Hall of Fame](https://free-llm.com/hall-of-fame)
 - 💬 Questions and ideas: [GitHub Discussions](https://github.com/nejib1/Free-LLM/discussions) · 🐛 Bugs and corrections: [issues](https://github.com/nejib1/Free-LLM/issues/new/choose) ([which form?](SUPPORT.md)) · 🔒 Security: [SECURITY.md](SECURITY.md) · 🤝 [Code of conduct](CODE_OF_CONDUCT.md)
 - 🤝 Sponsor the project: [how it works](https://free-llm.com/advertise). Sponsors are always labelled and never change a ranking.
 
