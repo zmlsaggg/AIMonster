@@ -139,7 +139,7 @@
       "common.newChat":"Cuộc trò chuyện mới","common.search":"Tìm kiếm","common.refresh":"Làm mới","common.clearChats":"Xóa trò chuyện"
     }
   };
-  const extraModelTranslations = {
+  const extraTranslations = {
     en: {
       "providers.search":"Search providers","providers.keyRejected":"Key rejected","providers.checkingKey":"Checking the key…","providers.waitingSignIn":"Waiting for the sign-in…","providers.remove":"Remove","providers.signInWith":"Sign in with {name}","providers.orPasteKey":"or paste a key:","providers.pasteAnotherKey":"Paste another key","providers.optionalKey":"Optional: your own key","providers.pasteProviderKey":"Paste your {name} key","providers.addAndOn":"Add and turn on","providers.addKey":"Add key","providers.website":"Website","providers.getKey":"Get a key","providers.test":"Test","providers.testing":"Testing…","providers.showAll":"Show all {total}",
       "plugins.shortDescription":"Extend chats and Agent with real service integrations.",
