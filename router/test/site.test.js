@@ -625,6 +625,22 @@ test('AIHubMix recharge quota errors cool the whole provider and fail over once'
   const before = calls.length;
   await assert.rejects(providers.request({ model: 'a/m2' }), /cooling down/i);
   assert.equal(calls.length, before, 'all models under the exhausted key remain paused');
+  const successStatusCalls = [];
+  const successStatus = loadProviders(async (url, init) => {
+    const model = JSON.parse(init.body).model;
+    successStatusCalls.push([url, model]);
+    if (url.startsWith('https://a.')) return new Response(JSON.stringify({
+      error: { message: 'Account has not been recharged; free quota exhausted. Only try 10 times.' }
+    }), { status: 200 });
+    return new Response('{"choices":[{"message":{"content":"ok"}}]}');
+  });
+  successStatus.providers.setKey('a', 'key-a');
+  successStatus.providers.setKey('b', 'key-b');
+  assert.equal((await successStatus.providers.request({ model: 'a/m1' }, undefined, { allowFallback: true })).served, 'b/m1');
+  assert.deepEqual(successStatusCalls, [
+    ['https://a.test/v1/chat/completions', 'm1'],
+    ['https://b.test/v1/chat/completions', 'm1'],
+  ], 'quota JSON in a 2xx response must also trigger provider-wide failover');
 });
 
 
