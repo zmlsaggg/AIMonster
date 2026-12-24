@@ -31,6 +31,35 @@ FreeAIMonster keeps its own router behaviour, configuration model and UI. These 
 - Repository: https://github.com/nejib1/Free-LLM
 - Its primary catalog remains the source of truth. FreeAIMonster-only providers are maintained in `catalog.local.json` so they survive upstream refreshes without overwriting primary metadata.
 
+### CLōD
+- Official model catalog: https://app.clod.io/models; API documentation: https://app.clod.io/docs.
+- OpenAI-compatible endpoint: `https://api.clod.io/v1`. A free account and a user-created API key are required.
+- Imported only the three text models explicitly marked Free in the official catalog on 2026-12-24: `clod/trinity-mini`, `clod/gemma-4-31b-it`, and `clod/qwen3p5-9b`.
+- Published free allowance is shared across a team and across free text models: 50 requests and 200,000 tokens per day. Each free request is limited to 8,000 input and 2,000 output tokens. The catalog marks this as rate-limited free, not unlimited. The free model list and quotas may change upstream.
+
+### Self-hosted gateway compatibility
+The projects below are gateway software, not free hosted API accounts by themselves. AI Monster can connect to a running OpenAI-compatible instance through Settings → Custom API by using its base URL and the user's own key:
+- LiteLLM: https://github.com/BerriAI/litellm
+- New API: https://github.com/QuantumNous/new-api
+- Portkey Gateway: https://github.com/Portkey-AI/gateway
+- OmniRoute: https://github.com/gaurav-chakraborty/OmniRoute
+- 9RouterX: https://github.com/yanstd888/9routerx
+- freellmpool: https://github.com/0xzr/freellmpool
+- FreeLLMAPI: https://github.com/tashfeenahmed/freellmapi
+- Free-LLM catalog/router: https://github.com/nejib1/Free-LLM
+- Free LLM Gateway: https://github.com/MrFadiAi/free-llm-gateway
+- Free LLM Proxy Router: https://github.com/kaiser-data/free-llm-proxy-router
+- LLM API pool: https://github.com/GFardad/llm-apipool
+- free-llm-router: https://github.com/itsPremkumar/free-llm-router
+- free-llm-api-router: https://github.com/setan21/free-llm-api-router
+- Puter account pool: https://github.com/Parithosh-Varma/puter-pool
+- New API: https://github.com/QuantumNous/new-api
+- One API: https://github.com/songquanpeng/one-api
+- Bifrost: https://github.com/maximhq/bifrost
+- Respan Gateway: https://github.com/respanai/respan-gateway
+
+A gateway only exposes whichever credentials and upstream routes its operator configured. It is not marked as a built-in free provider until a concrete, compatible endpoint and its model/free-tier metadata can be verified.
+
 ## Routing behaviour
 
 ### `auto:quota`
@@ -46,3 +75,8 @@ A small provider-specific sampling-parameter compatibility rule is implemented i
 - Free Claude Code: https://github.com/Alishahryar1/free-claude-code is marked `AGPL-3.0-only`. No source code, assets or derived implementation files from that repository are included here. General interoperability concepts are implemented independently.
 
 - **AnyModel** (anymodel.org): endpoint and model IDs from its public model page, read 2026-12-24. Paid per token; marked `explicit_only`, so `auto` never picks it.
+
+
+### Retired or unavailable sources
+- GitHub Models is not imported: GitHub retired its playground, model catalog, inference API and BYOK on 2026-07-30. Official notice: https://docs.github.com/en/github-models.
+- A repository that combines upstream keys or runs a local proxy does not automatically grant AI Monster a public endpoint. Users must deploy it themselves and supply the endpoint/key through Custom API.

@@ -558,3 +558,56 @@ html[dir=rtl] .language-menu button{direction:rtl;text-align:right}
 .swarm-diff pre .del{color:var(--bad)}
 @media(max-width:900px){.swarm-toolbar{align-items:stretch}.swarm-project-name{flex:1 1 100%}.swarm-select{flex:1 1 30%}}
 @media(max-width:700px){.swarm-layout{padding:0 10px 18px}.swarm-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}.swarm-stage:last-child{grid-column:span 2}.swarm-task-footer{flex-wrap:wrap}.swarm-task-footer .muted{flex-basis:100%}.swarm-task-footer .grow{display:none}.swarm-task-footer .btn{flex:1}.swarm-panels{grid-template-columns:1fr}}
+
+
+/* Collapsed navigation: keep feature icons centered inside the narrow rail. */
+@media(min-width:901px){
+  .app.collapsed .feature-nav{padding-left:0;padding-right:0}
+  .app.collapsed .feature-nav a.nl,
+  .app.collapsed nav a.nl{width:32px;min-width:32px;margin-left:auto;margin-right:auto;padding:0;gap:0;justify-content:center;overflow:visible}
+  .app.collapsed nav a.nl .navico{display:grid;place-items:center;width:20px;height:20px;margin:0}
+}
+
+/* Swarm: use the whole workspace and let the user choose the board density. */
+#page-swarm.page{width:100%;max-width:none;margin:0;padding:38px clamp(16px,2.4vw,38px) 72px}
+#page-swarm .swarm-layout{width:100%;max-width:none;margin:0 auto 30px;padding:0;gap:18px}
+.swarm-workspace-toolbar{display:grid;grid-template-columns:auto auto minmax(160px,1fr);align-items:center;gap:10px}
+.swarm-config-grid{display:grid;grid-template-columns:minmax(230px,2fr) repeat(5,minmax(118px,1fr));align-items:end;gap:12px;margin-top:16px}
+.swarm-config-grid .swarm-select{min-width:0}
+.swarm-config-grid .swarm-select input,
+.swarm-config-grid .swarm-select select{width:100%;min-width:0;min-height:40px;padding:7px 10px;font-size:13px}
+.swarm-config-grid .swarm-select>span{font-size:12px}
+.swarm-project-name{min-width:0}
+.swarm-panels{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:16px}
+.swarm-panels>.card{min-width:0;min-height:360px}
+.swarm-agent-grid{grid-template-columns:repeat(var(--swarm-columns,2),minmax(0,1fr));align-content:start}
+.swarm-review-list{grid-template-columns:repeat(var(--swarm-columns,2),minmax(0,1fr));align-content:start}
+.swarm-agent-card,.swarm-review-card{padding:14px 15px}
+.swarm-agent-name{font-size:13px}
+.swarm-agent-model{font-size:11px}
+.swarm-agent-detail{font-size:12px;line-height:1.5}
+.swarm-tool-ok,.swarm-tool-error{font-size:11px}
+.swarm-review-card summary{font-size:13px}
+.swarm-log{max-height:360px;font-size:12px}
+.swarm-log-item{padding:5px 0}
+.swarm-task textarea{min-height:132px}
+.swarm-stage{min-height:92px;padding:15px}
+.swarm-stage>b{font-size:14px}
+.swarm-stage small{font-size:12px}
+@media(max-width:1250px){.swarm-config-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){
+  #page-swarm.page{padding:28px 18px 56px}
+  .swarm-config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .swarm-panels>.card{min-height:280px}
+  .swarm-agent-grid,.swarm-review-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  #page-swarm.page{padding:20px 10px 38px}
+  .swarm-workspace-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .swarm-workspace-toolbar .swarm-project-name{grid-column:1/-1;grid-row:2}
+  .swarm-config-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .swarm-config-grid .swarm-select:first-child{grid-column:1/-1}
+  .swarm-panels{grid-template-columns:1fr}
+  .swarm-panels>.card{min-height:0}
+  .swarm-agent-grid,.swarm-review-list{grid-template-columns:1fr}
+}

@@ -177,8 +177,10 @@
     if (publicPrompts) return publicPrompts;
     if (!publicPromptsRequest) {
       publicPromptsRequest = (async () => {
-        const manifestResponse = await fetch("data/prompts.json?v=20261224-r13", {
-          cache: "no-cache", signal: AbortSignal.timeout(60000)
+        const catalogUrl = new URL("./data/prompts.json", document.baseURI);
+        catalogUrl.searchParams.set("v", "20261224-r16");
+        const manifestResponse = await fetch(catalogUrl.href, {
+          cache: "no-cache", signal: AbortSignal.timeout(120000)
         });
         if (!manifestResponse.ok) throw new Error("Prompt catalog manifest returned HTTP " + manifestResponse.status);
         const manifest = await manifestResponse.json();
@@ -186,15 +188,25 @@
           throw new Error("Prompt catalog manifest has an unsupported format.");
         }
 
+        const progressList = $("publicPromptList");
+        let loadedFiles = 0;
+        const totalFiles = manifest.sources.reduce((total, source) => total + (Array.isArray(source.files) ? source.files.length : 0), 0);
         const sourcePayloads = await Promise.all(manifest.sources.map(async (source) => {
           if (!Array.isArray(source.files) || !source.files.length) throw new Error(source.name + " has no data files.");
           const parts = await Promise.all(source.files.map(async (file) => {
-            const response = await fetch(file, { cache: "force-cache", signal: AbortSignal.timeout(60000) });
-            if (!response.ok) throw new Error(file + " returned HTTP " + response.status);
-            return response.text();
+            const filePath = String(file).startsWith("./") ? String(file).slice(2) : String(file);
+            const dataUrl = new URL(filePath, new URL("./", document.baseURI));
+            dataUrl.searchParams.set("v", "20261224-r16");
+            const response = await fetch(dataUrl.href, { cache: "force-cache", signal: AbortSignal.timeout(120000) });
+            if (!response.ok) throw new Error(dataUrl.pathname + " returned HTTP " + response.status);
+            const text = await response.text();
+            loadedFiles++;
+            if (progressList) progressList.replaceChildren(el("div", "empty", "Loading prompt data… " + loadedFiles + " / " + totalFiles + " files"));
+            return text;
           }));
           return { source, parts };
         }));
+        if (progressList) progressList.replaceChildren(el("div", "empty", "Parsing " + Number(manifest.count || 0).toLocaleString() + " open prompts…"));
         const prompts = [];
         for (const payload of sourcePayloads) {
           const source = payload.source;
@@ -609,6 +621,9 @@
     $("publicPromptSource")?.addEventListener("change", () => { publicPromptLimit = 40; renderPublicPrompts(); });
     $("publicPromptMore")?.addEventListener("click", () => { publicPromptLimit += 40; renderPublicPrompts(); });
     renderLibrary();
+    // The app router may activate #library before this deferred module binds.
+    // Render the public catalog explicitly when the library is the initial page.
+    if ($("page-library")?.classList.contains("active")) renderPublicPrompts();
     $("libraryForm")?.addEventListener("submit", (event) => {
       event.preventDefault();
       const title = esc($("libraryTitle")?.value), prompt = esc($("libraryPrompt")?.value);
