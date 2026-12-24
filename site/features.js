@@ -26,6 +26,8 @@
   };
   const uid = () => (crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 9));
   const esc = (value) => String(value ?? "").trim();
+  const tr = (key, fallback, values) => window.MonsterI18n?.t(key, values) || fallback;
+  let publicPrompts = null, publicPromptsRequest = null, publicPromptLimit = 40;
 
   const starterPrompts = [
     { title: "Code review", prompt: "Review the code I provide for correctness, security, and maintainability. Prioritize concrete bugs, explain their impact, and suggest the smallest safe fix.", tags: ["Code", "Review"] },
@@ -72,7 +74,7 @@
     const items = getLibrary().filter((item) => !query || (item.title + " " + item.prompt + " " + (item.tags || []).join(" ")).toLowerCase().includes(query));
     list.replaceChildren();
     if (!items.length) {
-      list.append(el("div", "empty", "No matching saved prompts. Add one above or clear the search."));
+      list.append(el("div", "empty", tr("common.noPromptMatches", "No matching saved prompts. Add one above or clear the search.")));
       return;
     }
     items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).forEach((item) => {
@@ -84,15 +86,92 @@
       const content = el("p", "library-prompt", item.prompt);
       const actions = el("div", "row library-actions");
       actions.append(
-        button("Use in chat", "btn s p", () => useText(item.prompt, "chat")),
-        button("Use in Agent", "btn s", () => useText(item.prompt, "agent")),
-        button("Delete", "btn s ghost", () => {
+        button(tr("library.useChat", "Use in chat"), "btn s p", () => useText(item.prompt, "chat")),
+        button(tr("library.useAgent", "Use in Agent"), "btn s", () => useText(item.prompt, "agent")),
+        button(tr("library.delete", "Delete"), "btn s ghost", () => {
           saveLibrary(getLibrary().filter((entry) => entry.id !== item.id));
           renderLibrary();
         })
       );
       card.append(head, content, actions);
       list.append(card);
+    });
+  }
+
+  async function loadPublicPrompts() {
+    if (publicPrompts) return publicPrompts;
+    if (!publicPromptsRequest) {
+      publicPromptsRequest = (async () => {
+        const response = await fetch("data/prompts.json", { cache: "force-cache", signal: AbortSignal.timeout(15000) });
+        if (!response.ok) throw new Error("Prompt collection returned HTTP " + response.status);
+        const data = await response.json();
+        if (!Array.isArray(data.prompts)) throw new Error("Prompt collection has an invalid format.");
+        publicPrompts = data.prompts.filter((item) => item && typeof item.title === "string" && typeof item.prompt === "string" && item.prompt.length > 30);
+        const select = $("publicPromptCategory");
+        if (select) {
+          const categories = [...new Set(publicPrompts.map((item) => item.category).filter(Boolean))].sort();
+          select.replaceChildren(new Option(tr("library.allCategories", "All categories"), ""), ...categories.map((category) => new Option(category, category)));
+        }
+        return publicPrompts;
+      })().catch((error) => { publicPromptsRequest = null; throw error; });
+    }
+    return publicPromptsRequest;
+  }
+
+  function savePublicPrompt(item, index) {
+    const id = "prompts-chat-" + index;
+    const saved = getLibrary();
+    if (saved.some((entry) => entry.id === id)) {
+      window.MonsterApi?.toast?.(tr("library.alreadySaved", "This prompt is already in your Library."));
+      return;
+    }
+    saved.unshift({ id, title: item.title, prompt: item.prompt, tags: [item.category || "General", "prompts.chat"], createdAt: Date.now() });
+    saveLibrary(saved);
+    renderLibrary();
+    window.MonsterApi?.toast?.(tr("library.saved", "Added to your Library."));
+  }
+
+  function renderPublicPrompts() {
+    const list = $("publicPromptList");
+    if (!list) return;
+    const search = esc($("publicPromptSearch")?.value).toLowerCase();
+    const category = $("publicPromptCategory")?.value || "";
+    const count = $("publicPromptCount"), more = $("publicPromptMore");
+    loadPublicPrompts().then((items) => {
+      const filtered = items.map((item, index) => ({ ...item, index })).filter((item) =>
+        (!category || item.category === category) &&
+        (!search || (item.title + " " + item.prompt + " " + item.category + " " + item.author).toLowerCase().includes(search))
+      );
+      const shown = filtered.slice(0, publicPromptLimit);
+      if (count) count.textContent = filtered.length + " " + tr("library.savedPrompts", "prompts");
+      list.replaceChildren();
+      if (!shown.length) {
+        list.append(el("div", "empty", tr("common.noPromptMatches", "No matching prompts. Try another search or category.")));
+      } else {
+        shown.forEach((item) => {
+          const card = el("article", "card public-prompt-card");
+          const head = el("div", "library-card-head");
+          head.append(el("h3", "", item.title), el("span", "chip", item.category || "General"));
+          const body = el("p", "library-prompt public-prompt-text", item.prompt);
+          const author = el("p", "muted xs", item.author ? "By " + item.author + " · CC0" : "prompts.chat · CC0");
+          const actions = el("div", "row library-actions");
+          actions.append(
+            button(tr("library.useChat", "Use in chat"), "btn s p", () => useText(item.prompt, "chat")),
+            button(tr("library.useAgent", "Use in Agent"), "btn s", () => useText(item.prompt, "agent")),
+            button(tr("library.addToLibrary", "Add to my Library"), "btn s ghost", () => savePublicPrompt(item, item.index))
+          );
+          card.append(head, body, author, actions);
+          list.append(card);
+        });
+      }
+      if (more) {
+        more.hidden = shown.length >= filtered.length;
+        more.disabled = shown.length >= filtered.length;
+      }
+    }).catch((error) => {
+      list.replaceChildren(el("div", "empty", tr("library.loadFailed", "Could not load the prompt collection: ") + error.message));
+      if (count) count.textContent = tr("library.catalogUnavailable", "Prompt collection unavailable");
+      if (more) more.hidden = true;
     });
   }
 
@@ -298,37 +377,6 @@
     }
   }
 
-  function setupSupportWidget() {
-    const container = $("purchaseAlertWidget");
-    const frame = $("purchaseAlertFrame");
-    const activation = $("purchaseAlertActivation");
-    if (!container || !frame) return;
-    try {
-      if (sessionStorage.getItem("aimonster-purchase-widget-dismissed") === "1") {
-        container.hidden = true;
-        return;
-      }
-      if (sessionStorage.getItem("aimonster-purchase-widget-activated") === "1" && activation) activation.hidden = true;
-    } catch {}
-    const markActivated = () => {
-      if (!activation || activation.hidden) return;
-      activation.hidden = true;
-      container.classList.add("widget-activated");
-      try { sessionStorage.setItem("aimonster-purchase-widget-activated", "1"); } catch {}
-    };
-    $("purchaseAlertClose")?.addEventListener("click", () => {
-      container.hidden = true;
-      try { sessionStorage.setItem("aimonster-purchase-widget-dismissed", "1"); } catch {}
-    });
-    // The hint does not intercept pointer events. The visitor's real click lands inside
-    // the cross-origin Flovvy frame, which is the only place that can activate its own UI.
-    document.addEventListener("pointerdown", (event) => {
-      if (event.target === frame) markActivated();
-    }, true);
-    frame.addEventListener("focus", markActivated);
-    frame.addEventListener("load", () => container.classList.add("widget-ready"), { once: true });
-    // The parent cannot inspect, style or synthesize trusted clicks inside a cross-origin iframe.
-  }
   function setupProjectInstructions() {
     const bar = document.querySelector("#page-agent .chatbar");
     if (!bar || $("projectInstructions")) return;
@@ -352,15 +400,6 @@
   }
 
   function bind() {
-    document.querySelectorAll("nav a[data-p='connections']").forEach((link) => {
-      const label = link.querySelector(".nt");
-      if (label) label.textContent = "Plugins";
-      link.title = "Plugins and integrations";
-    });
-    const connectionTitle = $("page-connections")?.querySelector("h1");
-    if (connectionTitle) connectionTitle.textContent = "Plugins";
-    const intro = $("page-connections")?.querySelector(".muted.small");
-    if (intro) intro.textContent = "Connect real services to give chats and Agent access to the tools they provide. Account sign-ins stay encrypted in your local AI Monster Router; no plugin credentials are stored on this website.";
     const recents = document.querySelector(".recents");
     if (recents && !$("featureNav")) {
       const nav = el("div", "feature-nav");
@@ -375,6 +414,10 @@
       recents.parentNode.insertBefore(nav, recents);
     }
     $("librarySearch")?.addEventListener("input", renderLibrary);
+    $("publicPromptSearch")?.addEventListener("input", () => { publicPromptLimit = 40; renderPublicPrompts(); });
+    $("publicPromptCategory")?.addEventListener("change", () => { publicPromptLimit = 40; renderPublicPrompts(); });
+    $("publicPromptMore")?.addEventListener("click", () => { publicPromptLimit += 40; renderPublicPrompts(); });
+    renderLibrary(); renderPublicPrompts();
     $("libraryForm")?.addEventListener("submit", (event) => {
       event.preventDefault();
       const title = esc($("libraryTitle")?.value), prompt = esc($("libraryPrompt")?.value);
@@ -391,9 +434,10 @@
     window.addEventListener("free-monster:navigate", (event) => {
       const page = event.detail?.page;
       if (page === "projects") renderProjects();
-      if (page === "library") renderLibrary();
+      if (page === "library") { renderLibrary(); renderPublicPrompts(); }
       if (page === "settings") syncReasoningUI();
     });
+    window.addEventListener("aimonster:language-change", () => { renderLibrary(); renderPublicPrompts(); });
 
     $("globalSearchInput")?.addEventListener("input", (event) => renderSearch(event.target.value));
     $("searchChats")?.addEventListener("click", (event) => { event.preventDefault(); showSearch(); });
@@ -465,12 +509,11 @@
     }, true);
     addMicButton();
     setupProjectInstructions();
-    setupSupportWidget();
     window.MonsterI18n?.apply?.();
     syncReasoningUI();
   }
 
-  window.MonsterFeatures = { reasoningEffort, renderLibrary, renderProjects, showSearch, openSettings };
+  window.MonsterFeatures = { reasoningEffort, renderLibrary, renderPublicPrompts, renderProjects, showSearch, openSettings };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind, { once: true });
   else bind();
 })();

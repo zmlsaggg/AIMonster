@@ -548,6 +548,7 @@ export async function startServer({ port, host, quiet } = {}) {
     if (!isPage) res.setHeader('access-control-allow-origin', '*');
     res.setHeader('access-control-allow-headers', 'authorization, content-type, x-api-key, anthropic-version, anthropic-beta, openai-organization, x-stainless-arch, x-stainless-os, x-stainless-lang, x-stainless-package-version, x-stainless-runtime, x-stainless-runtime-version, x-stainless-retry-count, x-stainless-timeout, mcp-protocol-version, mcp-session-id');
     res.setHeader('access-control-allow-methods', 'GET, POST, DELETE, OPTIONS');
+    res.setHeader('access-control-expose-headers', 'x-aimonster-provider, x-aimonster-model, x-aimonster-attempts, x-aimonster-cache');
     res.setHeader('x-powered-by', `aimonster/${VERSION}`);
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
