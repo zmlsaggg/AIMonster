@@ -32,20 +32,45 @@
     location.reload();
   }
 
+  const dismissed = () => get(sessionStorage, "free-monster-update-later");
+  /** Someone is using the page: say that a new version is out and let them choose the moment. */
+  function offer(latest) {
+    if (document.querySelector(".updatebar") || dismissed() === latest) return;
+    const bar = document.createElement("div"), text = document.createElement("p"), title = document.createElement("b");
+    bar.className = "updatebar"; bar.setAttribute("role", "status");
+    title.textContent = "A new version is out. ";
+    text.append(title, "Reload the page to get it. Chats and keys stay.");
+    const button = (label, className, onClick) => { const b = document.createElement("button"); b.type = "button"; b.className = className; b.textContent = label; b.addEventListener("click", onClick); return b; };
+    bar.append(text, button("Later", "btn s ghost", () => { set(sessionStorage, "free-monster-update-later", latest); bar.remove(); }), button("Reload", "btn s p", refetch));
+    document.body.append(bar);
+  }
+
+  const EVERY = 5 * 60000;
+  let last = 0;
+  async function look(opening) {
+    last = Date.now();
+    try {
+      const response = await fetch("version.json", { cache: "no-store" });
+      const latest = response.ok ? (await response.json()).build : build;
+      if (!latest || latest === build) return;
+      // Just opened and nothing started: load the new version right away. One try per published build,
+      // so it never loops when the server itself still has the old page.
+      if (opening && !window.MonsterApi?.busy() && get(sessionStorage, "free-monster-refreshed") !== latest) {
+        set(sessionStorage, "free-monster-refreshed", latest);
+        if (get(sessionStorage, "free-monster-refreshed") === latest) return void await refetch();
+      }
+      offer(latest);
+    } catch { /* offline: keep the page that is open */ }
+  }
+
   async function check() {
     if (get(localStorage, "free-monster-build") !== build) {
       await dropLeftovers();
       set(localStorage, "free-monster-build", build);
     }
-    try {
-      const response = await fetch("version.json", { cache: "no-store" });
-      const latest = response.ok ? (await response.json()).build : build;
-      // One try per published build: never loop when the server itself still has the old page.
-      if (!latest || latest === build || get(sessionStorage, "free-monster-refreshed") === latest) return;
-      if (window.MonsterApi?.busy()) return;
-      set(sessionStorage, "free-monster-refreshed", latest);
-      if (get(sessionStorage, "free-monster-refreshed") === latest) await refetch();
-    } catch { /* offline: keep the page that is open */ }
+    await look(true);
+    setInterval(() => { if (!document.hidden) look(false); }, EVERY);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - last > 60000) look(false); });
   }
   window.MonsterFresh = { clearEverything };
   check();

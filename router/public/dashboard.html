@@ -136,15 +136,15 @@ try { KEY = KEY || localStorage.getItem('fllm_key'); } catch {}
 
 // ---- icons (stroke icons, drawn inline: no network, no build step) ----
 const ICONS = {
-  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
+  home: '<path d="m4 10.5 8-6.5 8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
   key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 6 3 3"/><path d="m13.5 8.5 2 2"/>',
-  plug: '<path d="M9 2v5"/><path d="M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
+  plug: '<path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-  layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
-  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
-  sliders: '<path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/>',
+  layers: '<path d="M6 4.5h12M5 8h14M4 11.5h16l-1.5 7a1.5 1.5 0 0 1-1.5 1.2H7a1.5 1.5 0 0 1-1.5-1.2z"/>',
+  activity: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/>',
+  sliders: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.7m0 11.6v2.7M3.5 12h2.7m11.6 0h2.7M6 6l1.9 1.9m8.2 8.2L18 18m0-12-1.9 1.9m-8.2 8.2L6 18"/>',
   globe: '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19"/><path d="M12 2.5a14.5 14.5 0 0 0 0 19"/>',
-  code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
+  code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>',
   theme: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>',
   panel: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
@@ -239,6 +239,35 @@ function navInfo(s) {
   nm.textContent = s.models; nm.classList.toggle('hide', !s.models);
 }
 
+// ---- a new version: offered on every page ----
+let updateLater = '';
+function showUpdate(u) {
+  const old = $('.updatebar');
+  const id = [u.current, u.installed, u.latest, u.error, u.command].join();
+  if (old?.dataset.id === id + LANG) return;
+  old?.remove();
+  const reload = u.current !== BOOT.version;
+  if (!(reload || u.installed || u.available) || updateLater === id) return;
+  const can = u.can_install && !u.installed;
+  const text = reload ? `<b>${t('AI Monster was updated.')}</b> ${t('Reload the page to see version {v}.', { v: esc(u.current) })}`
+    : u.installed ? `<b>${t('Version {v} is installed.', { v: esc(u.installed) })}</b> ${t('Close AI Monster and open it again: close its terminal window, then run {cmd}. Keys and settings stay.', { cmd: `<code>${esc(u.command)}</code>` })}`
+    : `<b>${t('Version {v} is out.', { v: esc(u.latest) })}</b> ${can ? (u.error ? t('It could not be installed: {e}', { e: esc(u.error) }) : '') : t('Close AI Monster, run {cmd} and open it again. Keys and settings stay.', { cmd: `<code>${esc(u.command)}</code>` })}`;
+  const bar = document.createElement('div');
+  bar.className = 'updatebar'; bar.dataset.id = id + LANG; bar.setAttribute('role', 'status');
+  bar.innerHTML = `<p>${text}</p><button class="btn s ghost" data-later>${t('Later')}</button>${reload ? '' : `<a class="btn s" href="${esc(u.notes_url)}" target="_blank" rel="noopener">${t('What changed')}</a>`}${reload ? `<button class="btn s p" data-do>${t('Reload')}</button>` : can ? `<button class="btn s p" data-do>${t('Install')}</button>` : copyBtn(u.command)}`;
+  bar.querySelector('[data-later]').onclick = () => { updateLater = id; bar.remove(); };
+  const go = bar.querySelector('[data-do]');
+  if (go) go.onclick = async () => {
+    if (reload) return location.reload();
+    go.disabled = true; go.textContent = t('Installing…');
+    try { const now = await api('/admin/api/update', { method: 'POST', body: { install: true } }); bar.remove(); showUpdate(now); } catch (e) { toast(e.message); bar.remove(); }
+  };
+  document.body.append(bar);
+}
+const lookForUpdate = () => { if (KEY && !document.hidden && !location.hash.startsWith('#pair')) api('/admin/api/update').then(showUpdate).catch(() => {}); };
+setInterval(lookForUpdate, 60000);
+document.addEventListener('visibilitychange', lookForUpdate);
+
 // ---------------- pages ----------------
 const pages = {};
 let STATUS = null;
@@ -276,8 +305,6 @@ pages.home = async () => {
         <div><span class="label">${t('Model')}</span><div class="field"><code>auto</code><span class="xs muted" style="padding-right:8px">${t('or')} auto:coding · auto:fast · auto:smart</span></div></div>
       </div>
     </div></div>
-    ${s.update && s.update.available ? `<div class="trust mb">${I('refresh')}<div class="grow"><b>${t('Version {v} is out', { v: esc(s.update.latest) })}</b>
-      <p>${t('You have {v}. Keys and settings are kept when you upgrade.', { v: esc(s.version) })} <code>${esc(s.update.command)}</code></p></div>${copyBtn(s.update.command)}<a class="btn" href="${esc(s.update.notes_url)}" target="_blank" rel="noopener">${t('What changed')}</a></div>` : ''}
     ${s.guest_mode || !s.providers_with_keys ? `<div class="trust">${I(s.guest_mode ? 'check' : 'key')}<div class="grow"><b>${s.guest_mode ? t('It already works, with no key at all') : t('One step left: add a free key')}</b>
       <p>${s.guest_mode ? t('You are in guest mode: a few no-account models answer right now. Want it faster? Add 2–3 free keys (a minute each, most without a card) to unlock dozens of strong models.') : t('The router needs at least one provider key before it can answer. Most take a minute and need no card.')}</p></div><a class="btn ${s.guest_mode ? '' : 'p'}" href="#providers">${s.guest_mode ? t('Make it faster') : t('Add a key')}</a></div>` : ''}
     <div class="grid g4 mb">
@@ -330,7 +357,7 @@ const TRUST = () => `<div class="trust">${I('shield')}<div class="grow"><b>${t('
   <details><summary>${t('How your keys are protected')}</summary><ul>
   <li>${t('<b>Stored only here</b>, encrypted (AES-256-GCM) in <code>~/.aimonster</code>. Not on free-llm.com, not in any cloud.')}</li>
   <li>${t('<b>Each key goes only to its own provider</b> (your Groq key only to <code>api.groq.com</code>) and is locked to that address: if it ever changed, the router would refuse to send it.')}</li>
-  <li>${t('<b>No telemetry, no analytics.</b> The only other download is the public list of free models; nothing about you is sent.')}</li>
+  <li>${t('<b>No telemetry, no analytics.</b> The only other downloads are the public list of free models and new versions from GitHub; nothing about you is sent.')}</li>
   <li>${t('<b>Open source</b>: every line is on <a href="https://github.com/zmlsaggg/AIMonster/tree/main/router" target="_blank" rel="noopener">GitHub</a>.')}</li></ul></details></div></div>`;
 // Where you stand: guest mode, a couple of keys, or enough providers to never get stuck.
 const LEVEL = (n, guest) => {
@@ -801,6 +828,7 @@ pages.settings = async () => {
         ${SW('think', s.strip_think_tags, 'Hide &lt;think&gt; reasoning', 'Remove reasoning blocks some models leak into answers.')}
         ${SW('cache', s.cache?.enabled, 'Cache identical requests', 'Saves quota when the same request is sent twice.')}
         ${SW('logs', s.log_requests, 'Keep a request log on disk', 'Powers the Activity page across restarts.')}
+        ${SW('autoupdate', s.auto_update !== false, 'Update automatically', 'Installs new versions from GitHub. They are used the next time AI Monster starts.')}
         ${SW('ollama', s.ollama?.enabled !== false, 'Ollama-compatible API', 'For Zed, JetBrains, Open WebUI and other Ollama clients.')}
         ${SW('mcp', s.mcp?.enabled !== false, 'MCP server at /mcp', 'Give MCP clients free models as a tool.')}
         ${SW('trim', s.trim_tool_outputs?.enabled !== false, 'Trim long tool outputs', 'Keeps the start and end of very long command outputs from coding agents, to save free context. Your own messages are never changed.')}
@@ -834,7 +862,7 @@ pages.settings = async () => {
     try { pproxy = $('#pproxy').value.trim() ? JSON.parse($('#pproxy').value) : {}; } catch { return toast(t('Per-provider proxies are not valid JSON')); }
     const body = {
       strategy: document.querySelector('input[name=strategy]:checked')?.value, fallback_to_auto: $('#fallback').checked, strip_think_tags: $('#think').checked,
-      log_requests: $('#logs').checked, cache: { enabled: $('#cache').checked }, ollama: { enabled: $('#ollama').checked }, mcp: { enabled: $('#mcp').checked },
+      log_requests: $('#logs').checked, auto_update: $('#autoupdate').checked, cache: { enabled: $('#cache').checked }, ollama: { enabled: $('#ollama').checked }, mcp: { enabled: $('#mcp').checked },
       sticky_minutes: Number($('#sticky').value), max_attempts: Number($('#attempts').value), first_token_timeout_s: Number($('#ftt').value),
       chain: $('#chain').value.split('\n').map((x) => x.trim()).filter(Boolean), aliases,
       chains, chain_fallback: $('#chainfb').checked, trim_tool_outputs: { enabled: $('#trim').checked, max_kb: Math.max(4, Number($('#trimkb').value) || 24) },
@@ -896,6 +924,8 @@ addEventListener('hashchange', route);
   sel.value = LANG;
   sel.onchange = async () => { await setLang(sel.value, true); route(); };
   route();
+  lookForUpdate();
+  setTimeout(lookForUpdate, 15000); // the router asks GitHub when it starts
 })();
 </script>
 </body>

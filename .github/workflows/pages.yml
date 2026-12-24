@@ -40,6 +40,14 @@ jobs:
           test -s site/navigation-runtime.js
           test -s site/data/providers.json
           node --input-type=module -e "import fs from 'node:fs'; const d=JSON.parse(fs.readFileSync('site/data/providers.json','utf8')); if (!Array.isArray(d.providers) || d.providers.length !== d.provider_count) process.exit(1); const n=d.providers.reduce((sum,p)=>sum+(p.models || []).length,0); if (n !== d.model_count) process.exit(1); console.log('Provider directory: '+d.provider_count+' providers / '+d.model_count+' models');"
+      - name: Give this version its own build id
+        # Open pages compare it with version.json and offer a reload, so every deployment must have a new one.
+        run: |
+          old=$(node -p "JSON.parse(require('fs').readFileSync('site/version.json','utf8')).build")
+          new="$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          sed -i "s/$old/$new/g" site/index.html site/version.json
+          grep -q "content=\"$new\"" site/index.html
+          grep -q "$new" site/version.json
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

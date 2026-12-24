@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { loadConfig, saveConfig, addKey, removeKey, providerCfg, providerKeys, providerAccountId, blockedKeys, hostOf, PATHS, STRATEGIES, cleanChains, CHAIN_NAME_RE, chainDef } from './config.js';
 import { parseProxy, proxyFor, redact } from './proxy.js';
 import { usageReport, pausedProviders } from './usage.js';
-import { loadCatalog, catalog, catalogStatus, routerUpdate, refreshCatalog, startCatalogRefresh, recommendScore } from './catalog.js';
+import { loadCatalog, catalog, catalogStatus, refreshCatalog, startCatalogRefresh, recommendScore } from './catalog.js';
 import * as st from './state.js';
 import { allTargets, listModels, recentRequests, runEmbeddings, PROFILES, cacheStats, cacheClear, probeGuests, capabilities, describeChain, toolConnected } from './router.js';
 import { handleChat, handleCompletions } from './adapters/openai.js';
@@ -18,6 +18,7 @@ import { handleMcp } from './mcp.js';
 import { testKey } from './upstream.js';
 import { initConnections, connectionsView, connectionAction, connectionTools, runConnectionTool, oauthCallback } from './connections.js';
 import { snippets, urls, sshTunnelHint, AGENTS } from './setup.js';
+import { updateInfo, checkForUpdate, startUpdateChecks } from './update.js';
 import { readJson, sendJson, HttpError, VERSION, APP_NAME, uid } from './util.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -67,6 +68,18 @@ function bearer(req) {
 function isLoopback(req) {
   const a = req.socket.remoteAddress || '';
   return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+}
+
+// The pages of this version stay in memory: an update replaces the files while the router runs,
+// and an old server must not serve the pages of a newer one.
+const ownFiles = new Map();
+function ownFile(file) {
+  if (!ownFiles.has(file)) ownFiles.set(file, fs.readFileSync(file));
+  return ownFiles.get(file);
+}
+function rememberOwnFiles() {
+  const langs = Object.keys(dashboardLangs()).map((l) => path.join(I18N_DIR, l + '.json'));
+  for (const f of [DASHBOARD, ...[...BRAND_ASSETS.values()].map((a) => a.file), ...langs]) try { ownFile(f); } catch { /* not in this package */ }
 }
 
 /** Host header check against DNS-rebinding when the dashboard embeds the key. */
@@ -171,9 +184,9 @@ function providerProxies(cfg, reveal = false) {
 }
 
 function settingsView(cfg) {
-  const { strategy, sticky_minutes, max_attempts, request_timeout_s, first_token_timeout_s, strip_think_tags, fallback_to_auto, cache, ollama, mcp, log_requests, chain, aliases, profiles, host, port, catalog: c, chains, chain_fallback, trim_tool_outputs } = cfg;
+  const { strategy, sticky_minutes, max_attempts, request_timeout_s, first_token_timeout_s, strip_think_tags, fallback_to_auto, cache, ollama, mcp, log_requests, auto_update, chain, aliases, profiles, host, port, catalog: c, chains, chain_fallback, trim_tool_outputs } = cfg;
   return {
-    strategy, strategies: STRATEGIES, sticky_minutes, max_attempts, request_timeout_s, first_token_timeout_s, strip_think_tags, fallback_to_auto, cache, ollama, mcp, log_requests, chain, aliases, profiles: profiles || {}, host, port, catalog: c,
+    strategy, strategies: STRATEGIES, sticky_minutes, max_attempts, request_timeout_s, first_token_timeout_s, strip_think_tags, fallback_to_auto, cache, ollama, mcp, log_requests, auto_update: auto_update !== false, chain, aliases, profiles: profiles || {}, host, port, catalog: c,
     chains: chains || {}, chain_fallback: chain_fallback !== false, trim_tool_outputs,
     proxy: cfg.proxy ? redact(cfg.proxy) : null, proxy_env: process.env.FREE_LLM_PROXY ? redact(process.env.FREE_LLM_PROXY) : null, provider_proxies: providerProxies(cfg),
   };
@@ -225,7 +238,7 @@ async function admin(cfg, req, res, p, body) {
       guest_mode: targets.length > 0 && targets.every((t) => t.key.anonymous),
       targets: targets.length, healthy_targets: healthy, models: new Set(targets.map((t) => t.model.key)).size,
       today: st.stats(1).totals, strategy: cfg.strategy, profiles: PROFILES, cache: cacheStats(),
-      update: routerUpdate(), tool_connected: toolConnected() || agentConfigured(cfg), chains: Object.keys(cfg.chains || {}), retired: st.retiredList().length, proxy: proxyFor(cfg, null) ? redact(proxyFor(cfg, null)) : null,
+      update: updateInfo(), tool_connected: toolConnected() || agentConfigured(cfg), chains: Object.keys(cfg.chains || {}), retired: st.retiredList().length, proxy: proxyFor(cfg, null) ? redact(proxyFor(cfg, null)) : null,
     });
   }
   if (p === 'providers' && m === 'GET') {
@@ -246,6 +259,8 @@ async function admin(cfg, req, res, p, body) {
     }
     return sendJson(res, 200, { keys: out }, { 'cache-control': 'no-store' });
   }
+  if (p === 'update' && m === 'GET') return sendJson(res, 200, updateInfo());
+  if (p === 'update' && m === 'POST') { await checkForUpdate({ install: body.install === true }); return sendJson(res, 200, updateInfo()); }
   if (p === 'connections' && m === 'GET') return sendJson(res, 200, { connections: connectionsView() });
   if (p === 'connections/tools' && m === 'GET') return sendJson(res, 200, { tools: connectionTools() });
   if (p === 'connections/call' && m === 'POST') return sendJson(res, 200, { result: await runConnectionTool(String(body.name || ''), body.args || {}, body.confirmed === true) });
@@ -331,7 +346,7 @@ async function admin(cfg, req, res, p, body) {
   }
   if (p === 'settings' && m === 'GET') return sendJson(res, 200, settingsView(cfg));
   if (p === 'settings' && m === 'POST') {
-    const allowed = ['strategy', 'sticky_minutes', 'max_attempts', 'request_timeout_s', 'first_token_timeout_s', 'strip_think_tags', 'fallback_to_auto', 'log_requests', 'chain', 'aliases', 'profiles', 'host', 'port', 'chain_fallback'];
+    const allowed = ['strategy', 'sticky_minutes', 'max_attempts', 'request_timeout_s', 'first_token_timeout_s', 'strip_think_tags', 'fallback_to_auto', 'log_requests', 'auto_update', 'chain', 'aliases', 'profiles', 'host', 'port', 'chain_fallback'];
     let chains;
     try {
       if (body.chains !== undefined) chains = cleanChains(body.chains);
@@ -410,7 +425,7 @@ export async function startServer({ port, host, quiet } = {}) {
       // ---- public ----
       if (p === '/health' || p === '/healthz') return sendJson(res, 200, { ok: true, app: APP_NAME, version: VERSION, uptime_s: Math.round((Date.now() - STARTED) / 1000) });
       if (p === '/' || p === '/dashboard') {
-        let html = fs.readFileSync(DASHBOARD, 'utf8');
+        let html = String(ownFile(DASHBOARD));
         // Following a link from another site is fine: that site cannot read the page or frame it. Its scripts are not.
         const opened = req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
         const trusted = isLoopback(req) && isLocalHost(req) && !foreignOrigin(req) && (opened || req.headers['sec-fetch-site'] !== 'cross-site');
@@ -430,7 +445,7 @@ export async function startServer({ port, host, quiet } = {}) {
       const brandAsset = BRAND_ASSETS.get(p);
       if (brandAsset && req.method === 'GET') {
         let body;
-        try { body = fs.readFileSync(brandAsset.file); } catch { return sendJson(res, 404, { error: 'brand asset not found' }); }
+        try { body = ownFile(brandAsset.file); } catch { return sendJson(res, 404, { error: 'brand asset not found' }); }
         res.writeHead(200, {
           'content-type': brandAsset.type,
           'content-length': body.length,
@@ -443,7 +458,7 @@ export async function startServer({ port, host, quiet } = {}) {
       const lang = p.match(/^\/i18n\/([a-z]{2}(?:-[A-Z]{2})?)\.json$/);
       if (lang && req.method === 'GET') {
         let body;
-        try { body = fs.readFileSync(path.join(I18N_DIR, lang[1] + '.json'), 'utf8'); } catch { return sendJson(res, 404, { error: 'no such language' }); }
+        try { body = ownFile(path.join(I18N_DIR, lang[1] + '.json')); } catch { return sendJson(res, 404, { error: 'no such language' }); }
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-cache' });
         res.end(body);
         return;
@@ -523,6 +538,7 @@ export async function startServer({ port, host, quiet } = {}) {
     server.listen(cfg.port, cfg.host, resolve);
   });
   initConnections(cfg, server.address().port);
+  rememberOwnFiles();
   try { fs.writeFileSync(PATHS.pid, String(process.pid)); } catch { /* ignore */ }
   const shutdown = () => {
     st.saveState();
@@ -533,6 +549,7 @@ export async function startServer({ port, host, quiet } = {}) {
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
   if (!quiet) printBanner(cfg);
+  if (!quiet) startUpdateChecks(cfg, (line) => console.log(line));
   if (!quiet) probeGuests(cfg).catch(() => {});
   return { server, cfg };
 }
@@ -561,8 +578,6 @@ function printBanner(cfg) {
     '  Use it with:  aimonster setup claude | codex | opencode | aider   (or see the dashboard → Connect)',
     '',
   ];
-  const up = routerUpdate();
-  if (up.available) lines.push(`  Update      version ${up.latest} is out (you have ${up.current}) → ${up.command}`, '');
   const tunnel = sshTunnelHint(cfg);
   if (tunnel) {
     lines.push(

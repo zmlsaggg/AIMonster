@@ -66,6 +66,7 @@ export const DEFAULTS = {
   ollama: { enabled: true },
   mcp: { enabled: true },
   log_requests: true,
+  auto_update: true, // install new releases from GitHub; they are used from the next start
   // Map what agents ask for ("claude-sonnet-4-5", "gpt-5-codex") to a router profile.
   aliases: {
     'claude-*opus*': 'auto:smart',

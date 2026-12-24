@@ -68,7 +68,7 @@ The router asks for your API keys, so here is exactly what happens to them:
 | 🏠 **Runs on your computer** | It's a small program on your own machine (listening on `localhost` only, by default). There is no AI Monster server in the middle. |
 | 🔐 **Keys stored only on your computer** | In `~/.aimonster/config.json`, encrypted with AES-256-GCM. Never uploaded anywhere — not to free-llm.com, not to any cloud. No account to create. |
 | 🎯 **Each key goes only to its own provider** | Your Groq key is only ever sent to `api.groq.com`, your Gemini key only to Google, and so on. Each key is **locked** to its provider's address the first time it's used: if that address ever changed, the router would refuse to send the key and warn you. |
-| 🙈 **No telemetry, no tracking** | Your prompts and answers go straight from your computer to the provider. The only other download is the public list of free models ([catalog.json](https://free-llm.com/catalog.json)) — that request carries no identifier, only the router version, the operating system family, the Node.js major version and how the router was installed, so a broken installer or release can be spotted (`AIMONSTER_UA=minimal` sends the version alone). The same file tells the router when a newer version is out. |
+| 🙈 **No telemetry, no tracking** | Your prompts and answers go straight from your computer to the provider. Besides new versions from GitHub (Settings → *Update automatically*), the only other download is the public list of free models ([catalog.json](https://free-llm.com/catalog.json)) — that request carries no identifier, only the router version, the operating system family, the Node.js major version and how the router was installed, so a broken installer or release can be spotted (`AIMONSTER_UA=minimal` sends the version alone). The same file tells the router when a newer version is out. |
 | 🔎 **Open source, MIT** | Every line is here. Every network call is in [`src/upstream.js`](src/upstream.js) (providers) and [`src/catalog.js`](src/catalog.js) (public catalog) — check them, or watch the traffic yourself. |
 | 🧹 **Easy to remove** | Delete a key from the dashboard or with `aimonster keys remove`. Uninstall = delete `~/.aimonster`. |
 
@@ -285,7 +285,7 @@ aimonster completion bash     tab completion (also zsh, fish): source <(aimonste
 
 **Where do my keys go?** Into `~/.aimonster/config.json`, encrypted with a key stored next to it (`master.key`, or `AIMONSTER_MASTER_KEY`). Requests go directly from your computer to each provider.
 
-**What leaves my computer?** Your requests (to the provider that answers them) and one download of the public catalog every few hours (it says which router version, system family, Node.js major and install method asked, and nothing else). No telemetry, no account.
+**What leaves my computer?** Your requests (to the provider that answers them) a question to GitHub every half hour whether a new version is out (Settings → *Update automatically* turns it off), and one download of the public catalog every few hours (it says which router version, system family, Node.js major and install method asked, and nothing else). No telemetry, no account.
 
 **Installed it on a server or a machine you reach over SSH?** The dashboard only answers on that machine by default. Open a tunnel from your own computer, `ssh -L 4000:127.0.0.1:4000 you@server`, then browse to http://localhost:4000 (the router prints this command for you when it starts in an SSH session).
 

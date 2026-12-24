@@ -368,3 +368,31 @@ test('browser providers: keys reach localStorage only when they are to be rememb
   providers.setRemember(true); assert.ok(JSON.stringify(local).includes('key-a'));
   providers.clear(); assert.ok(!JSON.stringify([local, session]).includes('key-a'));
 });
+
+test('fresh.js: reloads a page that was just opened, offers a reload to one in use', async () => {
+  const run = async ({ busy = false, builds }) => {
+    const store = {}, bars = [], timers = []; let reloads = 0;
+    const storage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
+    const el = (tag) => ({ tag, children: [], append(...c) { this.children.push(...c); }, setAttribute() {}, addEventListener(_, f) { this.click = f; }, remove() { bars.splice(bars.indexOf(this), 1); } });
+    const ctx = { window: { MonsterApi: { busy: () => busy } }, localStorage: storage, sessionStorage: storage, navigator: {}, Date, console,
+      location: { pathname: '/AIMonster/', origin: 'https://x', reload() { reloads++; } },
+      document: { hidden: false, cookie: '', body: { append: (b) => bars.push(b) }, createElement: el, addEventListener() {}, querySelector: (q) => (q.startsWith('meta') ? { content: 'a' } : bars[0] || null) },
+      setInterval: (f) => timers.push(f), fetch: async (url) => ({ ok: true, json: async () => ({ build: url === 'version.json' ? builds[0] : '' }) }) };
+    runInNewContext(read('fresh.js'), ctx);
+    const settle = () => new Promise((r) => setTimeout(r, 15));
+    await settle();
+    return { bars, builds, reloads: () => reloads, tick: async () => { timers.forEach((f) => f()); await settle(); } };
+  };
+  assert.equal((await run({ builds: ['b'] })).reloads(), 1);
+  const p = await run({ builds: ['a'] });
+  assert.equal(p.bars.length + p.reloads(), 0);
+  p.builds[0] = 'b'; await p.tick(); await p.tick();
+  assert.equal(p.reloads(), 0, 'a page in use is never reloaded by itself');
+  assert.equal(p.bars.length, 1);
+  p.bars[0].children[1].click(); await p.tick();
+  assert.equal(p.bars.length, 0, 'Later: quiet until the next version');
+  p.builds[0] = 'c'; await p.tick();
+  p.bars[0].children[2].click(); await p.tick();
+  assert.equal(p.reloads(), 1);
+  assert.equal((await run({ busy: true, builds: ['b'] })).bars.length, 1);
+});
