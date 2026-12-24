@@ -302,29 +302,29 @@
   </section>
 
   <section class="page" id="page-activity">
-    <header class="ph"><h1 data-i18n="page.activity">Activity</h1><button class="btn d" id="clearActivity">Clear activity</button></header>
+    <header class="ph"><h1 data-i18n="page.activity">Activity</h1><button class="btn d" id="clearActivity" data-i18n="activity.clear">Clear activity</button></header>
     <div class="grid g4 mb activity-stats">
-      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></span><div><b id="activityTotal">0</b><span>requests</span></div></div>
-      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><div><b id="activityOk">0</b><span>successful</span></div></div>
-      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></span><div><b id="activityFailed">0</b><span>failed</span></div></div>
-      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/></svg></span><div><b id="activityModels">0</b><span>models used</span></div></div>
+      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></span><div><b id="activityTotal">0</b><span data-i18n="activity.requests">requests</span></div></div>
+      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><div><b id="activityOk">0</b><span data-i18n="activity.successful">successful</span></div></div>
+      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></span><div><b id="activityFailed">0</b><span data-i18n="activity.failed">failed</span></div></div>
+      <div class="card kpi"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/></svg></span><div><b id="activityModels">0</b><span data-i18n="activity.modelsUsed">models used</span></div></div>
     </div>
     <div class="card activity-log-card">
       <div class="activity-toolbar">
         <div class="seg" id="activityStatusFilters" role="group" aria-label="Request result">
-          <button type="button" data-activity-status="all" class="on" aria-pressed="true">All</button>
-          <button type="button" data-activity-status="success" aria-pressed="false">Successful</button>
-          <button type="button" data-activity-status="failed" aria-pressed="false">Failed</button>
+          <button type="button" data-activity-status="all" class="on" aria-pressed="true" data-i18n="activity.all">All</button>
+          <button type="button" data-activity-status="success" aria-pressed="false" data-i18n="activity.successful">Successful</button>
+          <button type="button" data-activity-status="failed" aria-pressed="false" data-i18n="activity.failed">Failed</button>
         </div>
         <select id="activityDurationFilter" aria-label="Filter by duration">
-          <option value="all">Any duration</option><option value="under1">Under 1 s</option><option value="1to5">1–5 s</option><option value="5to15">5–15 s</option><option value="over15">Over 15 s</option>
+          <option value="all" data-i18n="activity.anyDuration">Any duration</option><option value="under1" data-i18n="activity.under1">Under 1 s</option><option value="1to5" data-i18n="activity.1to5">1–5 s</option><option value="5to15" data-i18n="activity.5to15">5–15 s</option><option value="over15" data-i18n="activity.over15">Over 15 s</option>
         </select>
         <span class="grow"></span>
-        <button class="btn" id="activityMostUsed" type="button" aria-pressed="false">Most used model</button>
+        <button class="btn" id="activityMostUsed" type="button" aria-pressed="false" data-i18n="activity.mostUsed">Most used model</button>
         <span class="muted small activity-most-used-value" id="activityMostUsedValue"></span>
       </div>
-      <div class="ch"><h2>Recent requests</h2><span class="muted small" id="activityVisibleCount">0 shown</span></div>
-      <div class="tw"><table><thead><tr><th>Time</th><th>Model</th><th>Result</th><th>Duration</th></tr></thead><tbody id="activityList"><tr><td colspan="4"><div class="empty">No requests recorded yet. Activity is saved on this device.</div></td></tr></tbody></table></div>
+      <div class="ch"><h2 data-i18n="activity.recent">Recent requests</h2><span class="muted small" id="activityVisibleCount">0 shown</span></div>
+      <div class="tw"><table><thead><tr><th data-i18n="activity.time">Time</th><th data-i18n="activity.model">Model</th><th data-i18n="activity.result">Result</th><th data-i18n="activity.duration">Duration</th></tr></thead><tbody id="activityList"><tr><td colspan="4"><div class="empty" data-i18n="activity.savedEmpty">No requests recorded yet. Activity is saved on this device.</div></td></tr></tbody></table></div>
     </div>
   </section>
 
