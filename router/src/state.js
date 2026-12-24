@@ -269,10 +269,21 @@ export function recordFailure(p, m, k, kind, { message = '', retryAfterMs = null
     case 'rate_limit':
       tg.cooldown_until = t + (retryAfterMs ?? backoff(20e3, 15 * 60e3));
       break;
-    case 'quota': // daily/monthly allowance used up
-      // Trust the provider's own "retry after" when it gives one; otherwise assume a daily reset.
-      tg.cooldown_until = t + (retryAfterMs != null ? Math.max(retryAfterMs, 30e3) : Math.max(Math.min(msUntilUtcMidnight(), 12 * 3600e3), 30 * 60e3));
+    case 'quota': { // The free allowance belongs to the provider key, not to one model.
+      // Trust an upstream reset header; daily limits reset at UTC midnight, while
+      // recharge-required accounts are held until the bounded cooldown expires.
+      const until = t + (retryAfterMs != null
+        ? Math.max(retryAfterMs, 30e3)
+        : Math.max(Math.min(msUntilUtcMidnight(), 12 * 3600e3), 30 * 60e3));
+      tg.cooldown_until = until;
+      kf.rl = {
+        ...(kf.rl || {}),
+        remaining_requests: 0,
+        reset_at: until,
+        seen_at: t,
+      };
       break;
+    }
     case 'auth':
       kf.invalid_until = t + 6 * 3600e3;
       kf.invalid_reason = message ? String(message).slice(0, 120) : 'unauthorized';
