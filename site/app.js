@@ -13,6 +13,7 @@
   const SIDEBAR_STORAGE = "free-monster-sidebar-v1";
   const MAX_FILE_BYTES = 200*1024;
   const ACTIVITY_STORAGE = "free-monster-activity-v1";
+  const ACTIVITY_LIMIT = 5000;
   let chatPipWindow=null;
   // The chat page moves into another document while the floating window is open.
   const $ = (id) => document.getElementById(id) || chatPipWindow?.document.getElementById(id) || null;
@@ -23,7 +24,7 @@
     config:blankConfig(), keys:{router:"",custom:""}, routerProviders:null
   };
   const providers=window.MonsterProviders.createProviders({local:storageOf("localStorage"),session:storageOf("sessionStorage")});
-  let browserList,routerList,catalogReady;
+  let browserList,catalogReady;
   const el = {
     remember:$("rememberKey"), customModel:$("customModel"), model:$("chatModel"), prompt:$("promptInput"),
     stream:$("chatStream"), result:$("connectionResult"), toast:$("toast"),
@@ -72,6 +73,26 @@
   }
   function safeStore(storage,key,value){try{storage.setItem(key,value);return true;}catch{return false;}}
   const readJson=(storage,key)=>{try{return JSON.parse(storage.getItem(key)||"null");}catch{return null;}};
+  const activityIdentity=(item)=>String(item?.id||[item?.at,item?.model,item?.duration,item?.ok].join("|"));
+  function persistActivity(){
+    const full=state.activity.slice(0,ACTIVITY_LIMIT);
+    for(const limit of [ACTIVITY_LIMIT,1000,500,100]){
+      const candidate=full.slice(0,limit);
+      if(safeStore(localStorage,ACTIVITY_STORAGE,JSON.stringify(candidate))){
+        state.activity=candidate;try{sessionStorage.removeItem(ACTIVITY_STORAGE);}catch{}return true;
+      }
+    }
+    safeStore(sessionStorage,ACTIVITY_STORAGE,JSON.stringify(full.slice(0,100)));
+    return false;
+  }
+  function restoreActivity(){
+    const local=readJson(localStorage,ACTIVITY_STORAGE),session=readJson(sessionStorage,ACTIVITY_STORAGE),merged=new Map();
+    for(const item of [...(Array.isArray(local)?local:[]),...(Array.isArray(session)?session:[])]){
+      if(!item||typeof item!=="object")continue;const key=activityIdentity(item);if(!merged.has(key))merged.set(key,item);
+    }
+    state.activity=[...merged.values()].sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0)).slice(0,ACTIVITY_LIMIT);
+    persistActivity();
+  }
   function loadSettings(){
     const saved=readJson(localStorage,STORAGE),old=saved?null:readJson(localStorage,OLD_STORAGE);
     if(saved&&typeof saved==="object")state.config={...state.config,...saved,models:{...state.config.models,...saved.models}};
@@ -79,7 +100,7 @@
     if(old&&typeof old==="object")adoptOldConnection(old);
     else state.keys={...state.keys,...readJson(localStorage,KEY_STORAGE),...readJson(sessionStorage,KEY_STORAGE)};
     providers.setRemember(state.config.rememberKey);
-    state.activity=(readJson(sessionStorage,ACTIVITY_STORAGE)||[]).slice(-100);
+    restoreActivity();
     providers.setUsageHistory?.(state.activity);
     loadChats();
     showSettings();saveSettings();renderChat();renderActivity();
@@ -160,14 +181,17 @@
     showProviders();
   }
   function showProviders(){
-    document.querySelectorAll("[data-source]").forEach(box=>box.classList.toggle("hide",box.dataset.source!==source()));
-    if($("providerSource"))$("providerSource").value=source();
     if(state.view!=="mine")return;
-    if(source()==="multi")browserList?.open();
-    if(source()==="router"){
-      $("routerOffline").classList.toggle("hide",Boolean(state.routerProviders));$("routerOnline").classList.toggle("hide",!state.routerProviders);
-      if(state.routerProviders)routerList?.open();
-    }
+    const localReady=Array.isArray(state.routerProviders);
+    $("routerOffline")?.classList.toggle("hide",localReady);
+    $("routerOnline")?.classList.toggle("hide",!localReady);
+    const status=$("providerSyncStatus");
+    if(status)status.textContent=!localReady
+      ?"One provider list · connect the local server to share keys with your computer."
+      :state.config.syncKeys
+        ?"Browser and local-server keys are kept in sync; each provider appears once."
+        :"Both key stores are visible here. Use Sync keys to copy only missing keys.";
+    browserList?.open();
   }
   const plural=(n,word)=>n+" "+word+(n===1?"":"s");
   function sourceName(){
@@ -201,7 +225,7 @@
     if(page==="providers"&&!state.providerCatalogLoaded) loadProviderDirectory();
     if(page==="providers")showView(state.view);
     if(page==="settings")showSection(state.section);
-    if((page==="settings"||page==="providers")&&source()==="router"&&state.keys.router&&!state.routerProviders)connect("router",true);
+    if((page==="settings"||page==="providers")&&state.keys.router&&!state.routerProviders)connect("router",true);
     if(page==="connections")openConnections();else{connectionList?.stop();connectionList=null;}
     if(page==="router") loadRouterStatus();
     if(page==="activity") renderActivity();
@@ -340,6 +364,7 @@
     saveSyncNotes(fresh);
     if(sent||removed){await loadRouterProviders();refreshRouterModels();}
     if(got.length||plan.drop.length)afterProviderChange();
+    browserList?.draw();
     if((sent||removed||got.length||plan.drop.length)&&state.page==="providers")showProviders();
     if(tell)toast(got.length||sent?"Keys are in sync: "+got.length+" from the local server, "+sent+" to it":"Keys are in sync");
   }
@@ -379,7 +404,10 @@
     const on=window.MonsterConnections.enabled();
     document.querySelectorAll(".use-accounts").forEach(b=>{b.setAttribute("aria-pressed",String(on));b.querySelector("span").textContent="Use connected accounts: "+(on?"on":"off");});
   }
-  async function loadRouterProviders(){state.routerProviders=((await routerAdmin("providers")).providers||[]).filter(p=>p.usable&&p.chat_models>0).sort((a,b)=>(b.score||0)-(a.score||0));}
+  async function loadRouterProviders(){
+    state.routerProviders=((await routerAdmin("providers")).providers||[]).filter(p=>p.usable&&p.chat_models>0).sort((a,b)=>(b.score||0)-(a.score||0));
+    browserList?.draw();showProviders();
+  }
   function closeModelPicker(restoreFocus=false){
     const menu=$("modelPickerMenu"),trigger=$("modelPickerToggle");
     if(menu)menu.hidden=true;
@@ -390,26 +418,19 @@
     const menu=$("modelPickerMenu"),list=$("modelPickerOptions"),trigger=$("modelPickerToggle");
     const label=$("modelPickerLabel"),detail=$("modelPickerDetail"),summary=$("modelPickerSummary");
     if(!menu||!list||!trigger||!el.model)return;
-    const from=source(),selected=el.model.value;
-    const selectedOption=Array.from(el.model.options).find(option=>option.value===selected);
-    label.textContent=selectedOption?.textContent||selected||"Select a model";
-    trigger.title=selectedOption?selectedOption.textContent:"Choose a model";
-    if(from==="multi"){
-      detail.textContent=state.models.length+" models available";
-      summary.textContent=state.models.length+" models";
-    }else if(from==="router"){
-      detail.textContent="Local Router · smart routing";
-      summary.textContent=state.models.length+" models";
-    }else{
-      detail.textContent="Custom API · model list";
-      summary.textContent=state.models.length+" models";
-    }
-    list.replaceChildren();
+    const from=source(),selected=el.model.value,raw=Array.from(el.model.options),selectedOption=raw.find(option=>option.value===selected);
+    const query=($("modelPickerSearch")?.value||"").trim().toLowerCase();
+    const options=raw.filter(option=>{
+      const group=option.parentElement?.tagName==="OPTGROUP"?option.parentElement.label:"";
+      return !query||(option.textContent+" "+option.value+" "+group).toLowerCase().includes(query);
+    });
+    label.textContent=selectedOption?.textContent||selected||"Select a model";trigger.title=selectedOption?selectedOption.textContent:"Choose a model";
+    detail.textContent=from==="multi"?state.models.length+" models available":from==="router"?"Local Router · smart routing":"Custom API · model list";
+    summary.textContent=query?options.length+" / "+raw.length+" models":raw.length+" models";list.replaceChildren();
     const addHeading=(title,meta)=>{
       const row=document.createElement("div");row.className="model-picker-group";
       const name=document.createElement("span");name.textContent=title;row.append(name);
-      if(meta){const count=document.createElement("small");count.textContent=meta;row.append(count);}
-      list.append(row);
+      if(meta){const count=document.createElement("small");count.textContent=meta;row.append(count);}list.append(row);
     };
     const addOption=(option,description,badge)=>{
       const item=document.createElement("button");item.type="button";item.className="model-picker-option";
@@ -420,53 +441,23 @@
       copy.append(title,sub);item.append(copy);
       if(badge){const tag=document.createElement("span");tag.className="model-picker-badge";tag.textContent=badge;item.append(tag);}
       const mark=document.createElement("span");mark.className="model-picker-check";mark.textContent=option.value===selected?"✓":"";item.append(mark);
-      item.addEventListener("click",()=>{
-        closeModelPicker();
-        if(el.model.value!==option.value){el.model.value=option.value;el.model.dispatchEvent(new Event("change",{bubbles:true}));}
-      });
+      item.addEventListener("click",()=>{closeModelPicker();if(el.model.value!==option.value){el.model.value=option.value;el.model.dispatchEvent(new Event("change",{bubbles:true}));}});
       list.append(item);
     };
-    const options=Array.from(el.model.options),automatic=options.filter(option=>option.value==="auto");
-    const presets=options.filter(option=>option.value.startsWith("chain:"));
+    const automatic=options.filter(option=>option.value==="auto"),presets=options.filter(option=>option.value.startsWith("chain:"));
     const groups=new Map(),loose=[];
     options.filter(option=>option.value!=="auto"&&!option.value.startsWith("chain:")).forEach(option=>{
       const parent=option.parentElement;
-      if(parent&&parent.tagName==="OPTGROUP"){
-        if(!groups.has(parent.label))groups.set(parent.label,[]);
-        groups.get(parent.label).push(option);
-      }else loose.push(option);
+      if(parent&&parent.tagName==="OPTGROUP"){if(!groups.has(parent.label))groups.set(parent.label,[]);groups.get(parent.label).push(option);}else loose.push(option);
     });
-    if(automatic.length){
-      addHeading("Automatic routing",from==="multi"?"Your connected providers":"Smart failover");
+    if(automatic.length){addHeading("Automatic routing",from==="multi"?"Your connected providers":"Smart failover");
       const activeCount=from==="multi"?providers.active().length:state.models.length;
-      addOption(automatic[0],from==="multi"
-        ?(activeCount?activeCount+" providers · "+state.models.length+" available models":"Turn on a provider to start")
-        :from==="router"?"The Router selects and retries available providers":"Use the API's default model","AUTO");
-    }
-    if(presets.length){
-      addHeading("Your presets",presets.length+" saved");
-      presets.forEach(option=>addOption(option,"Saved fallback chain","PRESET"));
-    }
-    for(const [name,items] of groups){
-      addHeading(name,items.length+" models"+(from==="multi"?" · connected":""));
-      items.forEach(option=>{
-        const model=state.models.find(entry=>entry.id===option.value);
-        addOption(option,model?.owned_by||option.value,from==="multi"?"ON":"");
-      });
-    }
-    if(loose.length){
-      addHeading("Available models",loose.length+" models");
-      loose.forEach(option=>{
-        const model=state.models.find(entry=>entry.id===option.value);
-        addOption(option,model?.owned_by||option.value,"");
-      });
-    }
-    if(!automatic.length&&!presets.length&&!groups.size&&!loose.length){
-      const empty=document.createElement("div");empty.className="model-picker-empty";
-      const title=document.createElement("b");title.textContent="No models available yet";
-      const copy=document.createElement("p");copy.textContent=from==="multi"?"Connect or turn on a provider to see its models here.":"Connect your API to load its models here.";
-      empty.append(title,copy);list.append(empty);
-    }
+      addOption(automatic[0],from==="multi"?(activeCount?activeCount+" providers · "+state.models.length+" available models":"Turn on a provider to start"):from==="router"?"The Router selects and retries available providers":"Use the API's default model","AUTO");}
+    if(presets.length){addHeading("Your presets",presets.length+" saved");presets.forEach(option=>addOption(option,"Saved fallback chain","PRESET"));}
+    for(const [name,items] of groups){addHeading(name,items.length+" models"+(from==="multi"?" · connected":""));items.forEach(option=>{const model=state.models.find(entry=>entry.id===option.value);addOption(option,model?.owned_by||option.value,from==="multi"?"ON":"");});}
+    if(loose.length){addHeading("Available models",loose.length+" models");loose.forEach(option=>{const model=state.models.find(entry=>entry.id===option.value);addOption(option,model?.owned_by||option.value,"");});}
+    if(!options.length){const empty=document.createElement("div");empty.className="model-picker-empty";const title=document.createElement("b");title.textContent=query?"No matching models":"No models available yet";
+      const copy=document.createElement("p");copy.textContent=query?"Try another model name or provider.":from==="multi"?"Connect or turn on a provider to see its models here.":"Connect your API to load its models here.";empty.append(title,copy);list.append(empty);}
   }
   function populateModelSelect(){
     if(!el.model)return;
@@ -555,7 +546,7 @@
     list.forEach(p=>{
       const card=document.createElement("article");card.className="card provider-directory-card";
       const header=document.createElement("div");header.className="provider-directory-head";
-      const mark=providerText("span",(p.name||"?").trim().charAt(0).toUpperCase());mark.className="provider-monogram";
+      const mark=window.MonsterProviders.providerIcon(p.name||p.slug,p.website||p.openai_base_url||p.base_url);
       const titleWrap=document.createElement("div");titleWrap.className="provider-directory-title";
       const title=providerText("h2",p.name||p.slug);
       const sub=providerText("p",(p.type||"API")+" · "+String(p.category||"provider").replaceAll("_"," "));
@@ -853,10 +844,9 @@
     generate();
   }
   function recordActivity(item){
-    state.activity.unshift(item);state.activity=state.activity.slice(0,100);
-    safeStore(sessionStorage,ACTIVITY_STORAGE,JSON.stringify(state.activity));
-    providers.setUsageHistory?.(state.activity);
-    renderActivity();updateOverview();
+    state.activity.unshift({...item,id:item.id||((crypto.randomUUID&&crypto.randomUUID())||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8))});
+    state.activity=state.activity.slice(0,ACTIVITY_LIMIT);persistActivity();
+    providers.setUsageHistory?.(state.activity);renderActivity();updateOverview();
   }
   async function readStream(response,onText,onModel=()=>{}){
     if(!/event-stream/i.test(response.headers.get("content-type")||"")||!response.body?.getReader){
@@ -1075,14 +1065,14 @@
     ["routerResult","connectionResult"].forEach(id=>$(id).classList.add("hide"));
     showSettings();saveSettings();populateModelSelect();renderModels();renderCustomChains();toast("Providers are off and keys are deleted");
   }
-  function afterProviderChange(){refreshBrowserModels();updateConnection();updateOverview();renderModels();populateModelSelect();}
+  function afterProviderChange(){refreshBrowserModels();updateConnection();updateOverview();renderModels();populateModelSelect();browserList?.draw();}
   const maskKey=(key)=>key.length>12?key.slice(0,4)+"…"+key.slice(-4):"••••";
   const describe=(count,limit)=>plural(count,"model")+(limit?" · "+String(limit).slice(0,90):"");
   // The same list for both places: providers called from this browser, and those of the local server.
   const browserSource={
     testsWithoutKey:true,
     items:()=>providers.all.map(p=>({slug:p.slug,name:p.name,meta:describe(providers.modelCount(p),p.rate_limit),on:providers.ready(p),noKey:providers.noKey(p),
-      keys:providers.keyOf(p.slug)?[{id:"key",text:maskKey(providers.keyOf(p.slug))}]:[],keyUrl:p.key_help_url||p.website,signIn:p.slug==="openrouter"?openRouterSignIn:null})),
+      keys:providers.keyOf(p.slug)?[{id:"key",text:"Browser · "+maskKey(providers.keyOf(p.slug))}]:[],keyUrl:p.website||p.openai_base_url,website:p.website,signIn:p.slug==="openrouter"?openRouterSignIn:null})),
     toggle(slug,on){providers.toggle(slug,on);afterProviderChange();},
     async addKey(slug,key){
       const before=providers.keyOf(slug);providers.setKey(slug,key);const result=await providers.test(slug);
@@ -1117,20 +1107,20 @@
       await catalogReady;noteKey("openrouter",providers.keyOf("openrouter"),data.key);providers.setKey("openrouter",data.key);afterProviderChange();showProviders();toast("OpenRouter is connected");
     }catch(error){toast("OpenRouter sign-in failed: "+error.message);}
   }
-  const routerProvider=(slug)=>state.routerProviders.find(p=>p.slug===slug);
+  const routerProvider=(slug)=>state.routerProviders?.find(p=>p.slug===slug);
   // The router's own model list depends on what is on.
   let routerModelsTimer;const refreshRouterModels=()=>{clearTimeout(routerModelsTimer);routerModelsTimer=setTimeout(async()=>{
     try{const response=await fetch(secureBase("router")+"/models",{headers:headers(false,"router")}),data=await response.json();if(response.ok&&source()==="router"&&Array.isArray(data.data)){state.models=data.data;renderModels();populateModelSelect();updateOverview();}}catch{}
   },600);};
   const routerSource={
     items:()=>(state.routerProviders||[]).map(p=>({slug:p.slug,name:p.name,meta:describe(p.chat_models,p.needs?.length&&!p.has_account_id?"needs an account ID: add it in the router dashboard":p.rate_limit),
-      on:p.enabled&&(p.keys.length>0||p.guest&&p.guest_enabled),noKey:p.guest,keys:p.keys.map(k=>({id:k.id,text:k.masked,bad:k.invalid})),keyUrl:p.help_url||p.website,
+      on:p.enabled&&(p.keys.length>0||p.guest&&p.guest_enabled),noKey:p.guest,keys:p.keys.map(k=>({id:"router:"+k.id,text:"Local · "+k.masked,bad:k.invalid})),keyUrl:p.website||p.base_url,website:p.website||p.base_url,
       signIn:ROUTER_SIGN_IN[p.slug]?async()=>{await window.MonsterConnections.signIn(routerAdmin,ROUTER_SIGN_IN[p.slug]);await loadRouterProviders();refreshRouterModels();return {ok:true,text:"Signed in"};}:null})),
     async toggle(slug,on){
-      const p=routerProvider(slug);
+      const p=routerProvider(slug);if(!p)return;
       await routerAdmin("providers/toggle","POST",{provider:slug,enabled:on});p.enabled=on;
       if(on&&p.guest&&!p.keys.length&&!p.guest_enabled){await routerAdmin("providers/toggle","POST",{provider:slug,guest:true});p.guest_enabled=true;}
-      refreshRouterModels();
+      refreshRouterModels();browserList?.draw();
     },
     async addKey(slug,key){
       const r=await routerAdmin("keys","POST",{provider:slug,key});await loadRouterProviders();refreshRouterModels();syncKeys();
@@ -1141,6 +1131,45 @@
       const {results=[]}=await routerAdmin("keys/test","POST",{provider:slug});await loadRouterProviders();
       if(!results.length)return {ok:false,text:"Turn it on to test the key"};
       const bad=results.find(r=>!r.ok);return bad?{ok:false,text:bad.error||"The key does not work"}:{ok:true,text:"The key works"};
+    }
+  };
+  const combinedProviderSource={
+    testsWithoutKey:true,
+    items(){
+      const merged=new Map();
+      for(const item of browserSource.items())merged.set(item.slug,{...item,browser:true,keys:[...item.keys],website:item.website||item.keyUrl});
+      for(const local of routerSource.items()){
+        const current=merged.get(local.slug);
+        if(!current){merged.set(local.slug,{...local,local:true,keys:[...local.keys]});continue;}
+        current.local=true;current.on=Boolean(current.on||local.on);current.noKey=Boolean(current.noKey||local.noKey);
+        current.keys.push(...local.keys);current.website=current.website||local.website;current.keyUrl=current.keyUrl||local.keyUrl;
+        current.signIn=local.signIn||current.signIn;
+        if(!current.meta)current.meta=local.meta;
+      }
+      return [...merged.values()].sort((a,b)=>Number(b.on)-Number(a.on)||a.name.localeCompare(b.name));
+    },
+    async toggle(slug,on){
+      if(providers.has(slug))providers.toggle(slug,on);
+      if(state.keys.router&&routerProvider(slug))await routerSource.toggle(slug,on);
+      afterProviderChange();
+    },
+    async addKey(slug,key){
+      if(providers.has(slug)){
+        const result=await browserSource.addKey(slug,key);
+        if(result.status!==401&&state.config.syncKeys&&state.keys.router)await syncKeys(true);
+        return result;
+      }
+      if(state.keys.router&&routerProvider(slug))return routerSource.addKey(slug,key);
+      return {ok:false,text:"This provider is not available in the connected catalog."};
+    },
+    async removeKey(slug,id){
+      if(String(id).startsWith("router:"))return routerSource.removeKey(slug,String(id).slice(7));
+      return browserSource.removeKey(slug);
+    },
+    async test(slug){
+      if(providers.has(slug)&&providers.keyOf(slug))return browserSource.test(slug);
+      if(state.keys.router&&routerProvider(slug))return routerSource.test(slug);
+      return {ok:false,text:"Add an API key before testing this provider."};
     }
   };
   async function copyText(value){
@@ -1208,11 +1237,10 @@
     $("refreshConnections").addEventListener("click",openConnections);
     document.querySelectorAll(".use-accounts").forEach(b=>b.addEventListener("click",()=>{window.MonsterConnections.setEnabled(!window.MonsterConnections.enabled());showAccountsSwitch();}));
     showAccountsSwitch();
-    $("providerSource").addEventListener("change",event=>setSource(event.target.value));
+    // Provider keys from both locations are managed in one combined list.
     document.querySelectorAll("[data-os]").forEach(b=>b.addEventListener("click",()=>showOs(b.dataset.os)));
     document.querySelectorAll("[data-show]").forEach(b=>b.addEventListener("click",()=>{const input=$(b.dataset.show);input.type=input.type==="password"?"text":"password";b.textContent=input.type==="password"?"Show":"Hide";}));
-    browserList=window.MonsterProviders.createList($("browserProviders"),browserSource,{onError:e=>toast(friendlyError(e))});
-    routerList=window.MonsterProviders.createList($("routerProviders"),routerSource,{onError:e=>toast(friendlyError(e,"router"))});
+    browserList=window.MonsterProviders.createList($("combinedProviders"),combinedProviderSource,{onError:e=>toast(friendlyError(e,state.keys.router?"router":"multi"))});
     showOs(detectOs());
     document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>{
       navigate("playground");el.prompt.value=b.dataset.prompt;el.prompt.focus();el.prompt.dispatchEvent(new Event("input"));
@@ -1280,9 +1308,11 @@
       const copy=event.target.closest("[data-provider-copy]");
       if(connect){
         const slug=connect.dataset.slug;
-        if(providers.has(slug)){
-          if(source()!=="multi")setSource("multi");
-          const p=providers.all.find(x=>x.slug===slug);if(providers.noKey(p)){providers.toggle(slug,true);afterProviderChange();toast(p.name+" is on");}
+        if(providers.has(slug)||routerProvider(slug)){
+          if(providers.has(slug)){
+            const p=providers.all.find(item=>item.slug===slug);
+            if(providers.noKey(p)&&!providers.isOn(slug)){providers.toggle(slug,true);afterProviderChange();toast(p.name+" is on");}
+          }
           openSettings("providers");browserList.reveal(slug);
         }else{
           el.base.custom.value=connect.dataset.base.replace(/\/+$/,"");el.customModel.value="";readForm();
@@ -1292,7 +1322,7 @@
     });
     $("modelSearch").addEventListener("input",renderModels);
     $("refreshStatus").addEventListener("click",()=>loadRouterStatus().catch(e=>showResult(friendlyError(e),"error")));
-    $("clearActivity").addEventListener("click",()=>{state.activity=[];activityTopModelOnly=false;activityTopModel="";safeStore(sessionStorage,ACTIVITY_STORAGE,"[]");providers.setUsageHistory?.([]);renderActivity();updateOverview();toast("Activity cleared");});
+    $("clearActivity").addEventListener("click",()=>{state.activity=[];activityTopModelOnly=false;activityTopModel="";try{localStorage.removeItem(ACTIVITY_STORAGE);sessionStorage.removeItem(ACTIVITY_STORAGE);}catch{}providers.setUsageHistory?.([]);renderActivity();updateOverview();toast("Activity cleared");});
     $("activityStatusFilters").addEventListener("click",event=>{
       const button=event.target.closest("[data-activity-status]");if(!button)return;
       activityStatusFilter=button.dataset.activityStatus;
@@ -1314,8 +1344,9 @@
     pickerToggle.addEventListener("click",()=>{
       const open=pickerMenu.hidden;
       pickerMenu.hidden=!open;pickerToggle.setAttribute("aria-expanded",String(open));
-      if(open)pickerMenu.querySelector('[role="option"]')?.focus();
+      if(open)$("modelPickerSearch")?.focus();
     });
+    $("modelPickerSearch")?.addEventListener("input",renderModelPicker);
     pickerToggle.addEventListener("keydown",event=>{
       if(event.key==="ArrowDown"){event.preventDefault();pickerMenu.hidden=false;pickerToggle.setAttribute("aria-expanded","true");pickerMenu.querySelector('[role="option"]')?.focus();}
     });
@@ -1394,8 +1425,11 @@
   }
   const isDark=()=>(document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))==="dark";
   function showThemeLabel(){$("themeLabel").textContent=window.MonsterI18n?.t(isDark()?"menu.themeLight":"menu.themeDark")||(isDark()?"Light theme":"Dark theme");}
-  window.addEventListener("aimonster:language-change",showThemeLabel);
-  window.addEventListener("aimonster:language-change",()=>{browserList?.draw();routerList?.draw();});
+  window.addEventListener("aimonster:language-change",()=>{
+    showThemeLabel();browserList?.draw();
+    if(state.view==="catalog")renderProviderDirectory();
+    renderModelPicker();renderActivity();window.MonsterModelPicker?.refreshAll();
+  });
   function initAppearance(){
     try{
       const saved=localStorage.getItem("fllm_theme");
