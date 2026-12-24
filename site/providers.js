@@ -62,7 +62,7 @@
         const value = headers?.get?.("retry-after") || headers?.get?.("x-ratelimit-reset-requests") || headers?.get?.("ratelimit-reset") || "";
         if (!value) return null;
         const seconds = Number(value);
-        const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now();
+        const ms = Number.isFinite(seconds) ? (seconds > 1e9 ? seconds * 1000 - now() : seconds * 1000) : Date.parse(value) - now();
         return Number.isFinite(ms) && ms > 0 ? Math.min(24 * 3600e3, Math.max(1000, ms)) : null;
       };
       const isQuota = (message) => /(?:daily|monthly|weekly|per[- ]day|per[- ]month).{0,90}(?:limit|quota|request|token|credit)|(?:quota|credits?).{0,70}(?:exceed|exhaust|reached|used up)|(?:limit|allowance).{0,70}(?:exceed|exhaust|reached|used up)|out of (?:free )?credits|insufficient credits/i.test(message);
@@ -100,7 +100,7 @@
             else cooldown = 5 * 60e3;
           }
           // Rate limits and exhausted quotas are usually scoped to the provider key, not one model.
-          const providerWide = quota || status === 429 || status === 401 || status === 402 || status === 403 || status >= 500;
+          const providerWide = quota || status === 401 || status === 402 || status === 403 || status >= 500;
           resting.set(providerWide ? p.slug : served, now() + cooldown);
           failed.push(p.name + ": " + failure);
           notifyFallback(index, served, failure);
