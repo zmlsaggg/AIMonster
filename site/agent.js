@@ -378,6 +378,20 @@
   async function pickFolder() {
     api.closeMenus();
     if (busy() || !discardOk()) return;
+    const invoke = window.__TAURI__?.core?.invoke;
+    if (typeof invoke === "function") {
+      try {
+        const snapshot = await invoke("read_project_folder");
+        if (!snapshot) return;
+        const files = new Map(snapshot.files.map(file => [file.path, async () => file.content]));
+        const remote = {
+          type: "desktop-folder", label: "Local folder", shortLabel: "Folder",
+          apply: changes => invoke("write_project_changes", { files: changes.map(([path, content]) => ({ path, content })) })
+        };
+        openProject(files, snapshot.rootName, null, {}, remote);
+      } catch (error) { api.toast("Could not open the local folder: " + error.message); }
+      return;
+    }
     if (!canWrite) { $("agentUpload").click(); return; }
     let handle; try { handle = await window.showDirectoryPicker(); } catch (error) { if (error.name !== "AbortError") api.toast(error.message); return; }
     const files = new Map();
