@@ -491,14 +491,18 @@ const TOOLS = {
       return { id: d.id, url: `https://${d.url}`, state: d.readyState };
     }],
   drive_search: ['gdrive', false, 'Search files in Google Drive by name or content. An empty query lists the newest files.', { query: str('Words to find') }, [],
-    async (a) => { const text = String(a.query || '').replace(/[\\']/g, '\\  drive_search: ['gdrive', false, 'Search files in Google Drive by name or content. An empty query lists the newest files.', { query: str('Words to find') }, [],
-    async (a) => { const text = String(a.query || '').replace(/[\\']/g, '\\$&'); const q = `trashed = false${text ? ` and (name contains '${text}' or fullText contains '${text}')` : ''}`; return (await call('gdrive', `${DRIVE}?${new URLSearchParams({ q, pageSize: 40, fields: 'files(id,name,mimeType,modifiedTime)', ...(text ? {} : { orderBy: 'modifiedTime desc' }) })}`)).files; }],
-'); const q = `trashed = false${text ? ` and (name contains '${text}' or fullText contains '${text}')` : ''}`; return (await call('gdrive', `${DRIVE}?${new URLSearchParams({ q, pageSize: 40, fields: 'files(id,name,mimeType,modifiedTime)', ...(text ? {} : { orderBy: 'modifiedTime desc' }) })}`)).files; }],
+    async (a) => {
+      const text = String(a.query || '').replace(/[\\']/g, '\\$&');
+      const q = 'trashed = false' + (text ? " and (name contains '" + text + "' or fullText contains '" + text + "')" : '');
+      const params = new URLSearchParams({ q, pageSize: 40, fields: 'files(id,name,mimeType,modifiedTime)', ...(text ? {} : { orderBy: 'modifiedTime desc' }) });
+      return (await call('gdrive', DRIVE + '?' + params)).files;
+    }],
   drive_list_folder: ['gdrive', false, 'List the direct files and folders inside a Google Drive folder.', { folder_id: str('Folder ID; use root for My Drive') }, [],
     async (a) => {
       const folder = String(a.folder_id || 'root').replace(/['\\]/g, '');
       const q = "'" + folder + "' in parents and trashed = false";
-      return call('gdrive', DRIVE + '?' + new URLSearchParams({ q, pageSize: 1000, orderBy: 'folder,name', fields: 'files(id,name,mimeType,modifiedTime,parents,webViewLink,size)' }));
+      const params = new URLSearchParams({ q, pageSize: 1000, orderBy: 'folder,name', fields: 'files(id,name,mimeType,modifiedTime,parents,webViewLink,size)' });
+      return call('gdrive', DRIVE + '?' + params);
     }],
   drive_create_folder: ['gdrive', true, 'Create a folder in Google Drive.', { name: str('Folder name'), folder_id: str('Parent folder ID; optional') }, ['name'],
     async (a) => call('gdrive', DRIVE + '?fields=id,name,mimeType,parents', post({ name: a.name, mimeType: 'application/vnd.google-apps.folder', ...(a.folder_id ? { parents: [a.folder_id] } : {}) }))],
@@ -513,7 +517,7 @@ const TOOLS = {
     async (a) => {
       const mark = 'm' + random();
       const metadata = { name: a.name, ...(a.folder_id ? { parents: [a.folder_id] } : {}) };
-      const body = '--' + mark + '\\r\\ncontent-type: application/json; charset=UTF-8\\r\\n\\r\\n' + JSON.stringify(metadata) + '\\r\\n--' + mark + '\\r\\ncontent-type: text/plain; charset=UTF-8\\r\\n\\r\\n' + a.content + '\\r\\n--' + mark + '--';
+      const body = '--' + mark + '\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(metadata) + '\r\n--' + mark + '\r\ncontent-type: text/plain; charset=UTF-8\r\n\r\n' + a.content + '\r\n--' + mark + '--';
       return call('gdrive', 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink', { method: 'POST', headers: { 'content-type': 'multipart/related; boundary=' + mark }, body });
     }],
   yadisk_list: ['yandex', false, 'List a folder of Yandex Disk.', { path: str('Folder, for example /Documents; empty for the root') }, [],
