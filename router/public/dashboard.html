@@ -68,11 +68,20 @@
   <a class="nl" id="newChat" href="#playground" data-p="playground" data-new data-i="plus" data-tt="New"><span class="nt" data-t="New">New</span></a>
   <a class="nl" href="#models" data-p="models" data-i="layers" data-tt="Models"><span class="nt" data-t="Models">Models</span><span class="count hide" id="nmodels"></span></a>
   <a class="nl" href="#providers" data-p="providers" data-i="key" data-tt="Providers"><span class="nt" data-t="Providers">Providers</span><span class="count hide" id="nkeys"></span></a>
-  <a class="nl" href="#connections" data-p="connections" data-i="plug" data-tt="Connections"><span class="nt" data-t="Connections">Connections</span></a>
+  <a class="nl" href="#plugins" data-p="plugins" data-i="plug" data-tt="Plugins"><span class="nt" data-t="Plugins">Plugins</span></a>
   <a class="nl" href="https://zmlsaggg.github.io/AIMonster/#agent" target="_blank" rel="noopener" data-i="code" data-tt="Agent (opens the website)"><span class="nt" data-t="Agent">Agent</span></a>
   <a class="nl" href="#connect" data-p="connect" data-i="terminal" data-tt="Connect tools"><span class="nt" data-t="Connect tools">Connect tools</span></a>
   <a class="nl" href="#activity" data-p="activity" data-i="activity" data-tt="Activity"><span class="nt" data-t="Activity">Activity</span></a>
-  <div class="recents"><div class="navlabel"><span data-t="Chats">Chats</span></div><div id="recentChats"></div></div>
+  <div class="recents" id="recentsGroup">
+    <div class="navlabel">
+      <button class="iconbtn sm chev" id="recentsToggle" type="button" aria-expanded="true" data-tt="Hide chats"></button>
+      <span data-t="Recent">Recent</span><span class="grow"></span>
+      <button class="iconbtn sm" id="recentsFilter" type="button" aria-haspopup="true" aria-expanded="false" data-tt="Sort chats"></button>
+      <button class="iconbtn sm" id="recentsNew" type="button" data-new data-tt="New chat"></button>
+    </div>
+    <div id="recentChats"></div>
+    <button class="recents-more" id="recentsMore" type="button" hidden></button>
+  </div>
   <div class="navfoot">
     <div class="menu account-menu" id="accountMenu" hidden>
       <div class="menu-head"><span data-t="Runs on this computer">Runs on this computer</span><br><span id="navaddr">—</span></div>
@@ -95,8 +104,11 @@
   <div id="main" class="page active"></div>
 </main>
 </div>
+<div class="menu chat-menu" id="chatMenu" hidden></div>
+<div class="menu chat-sort-menu" id="recentsMenu" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/ui/markdown.js"></script>
+<script src="/ui/plugin-catalog.js"></script>
 <script src="/ui/connections.js"></script>
 <script>
 window.BOOT = __BOOT__;
@@ -164,12 +176,21 @@ const ICONS = {
   refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
   plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
   trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
+  dots: '<circle cx="6" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18" cy="12" r="1.4" fill="currentColor"/>',
+  lines: '<path d="M4 7h16M4 12h10M4 17h13"/>',
+  pin: '<path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3z"/><path d="M12 12v8.5"/>',
+  archive: '<rect x="3.5" y="4.5" width="17" height="4" rx="1.3"/><path d="M5 8.5v10a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-10"/><path d="M10 12.5h4"/>',
+  pen: '<path d="m4.5 19.5 1-4L16 5l3 3L8.5 18.5zM14 7l3 3"/>',
+  branch: '<circle cx="7" cy="5.5" r="2.2"/><circle cx="7" cy="18.5" r="2.2"/><circle cx="17" cy="10" r="2.2"/><path d="M7 7.7v8.6M9.2 5.5H13a4 4 0 0 1 4 4v.3"/>',
   terminal: '<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>',
   box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
 };
 const I = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const MARK = '/ui/assets/monster-mark.png';
 document.querySelectorAll('[data-i]').forEach((el) => el.insertAdjacentHTML('afterbegin', I(el.dataset.i)));
+$('#recentsToggle').innerHTML = I('down') + $('#recentsToggle').innerHTML;
+$('#recentsFilter').innerHTML = I('lines');
+$('#recentsNew').innerHTML = I('pen');
 
 function toast(text) { const el = $('#toast'); el.textContent = text; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2400); }
 async function api(path, opts = {}) {
@@ -477,6 +498,78 @@ async function addKey(slug) {
   pages.providers();
 }
 
+// ---- plugins: one directory shared with the website (/ui/plugin-catalog.js) ----
+const PLUGINS_KEY = 'fllm_plugins';
+const pluginList = () => {
+  try { const list = JSON.parse(localStorage.getItem(PLUGINS_KEY) || '[]'); return Array.isArray(list) ? list : []; } catch { return []; }
+};
+const addPlugin = (id) => {
+  const list = pluginList(), at = list.indexOf(id);
+  if (at < 0) list.push(id); else list.splice(at, 1);
+  try { localStorage.setItem(PLUGINS_KEY, JSON.stringify(list)); } catch { toast(t('Browser storage is full. This plugin was not saved.')); }
+  return list;
+};
+const PLUGIN_TYPES = { connector: t('Connector'), mcp: t('Local MCP server'), skill: t('Skill'), bundle: t('Connectors and skills') };
+function pluginCard(p, added) {
+  const on = added.includes(p.id);
+  return `<article class="plugin" data-plugin="${esc(p.id)}">
+    <div class="plugin-head">${avatar(p.name)}<div class="plugin-title"><b>${esc(p.name)}</b><small>${esc(PLUGIN_TYPES[p.type] || p.type)} · ${esc(p.by)}</small></div>${p.builtin ? `<span class="chip ok">${t('Built in')}</span>` : ''}</div>
+    <p class="plugin-desc">${esc(p.desc)}</p>
+    <div class="plugin-actions"><button type="button" class="btn s ${on ? '' : 'p'}" data-plugin-add="${esc(p.id)}" aria-pressed="${on}">${on ? t('Added') : t('Add')}</button><button type="button" class="btn s ghost" data-plugin-open="${esc(p.id)}">${p.builtin ? t('Connect') : t('Open page')}</button></div>
+  </article>`;
+}
+function drawPluginDirectory(view = 'popular', query = '') {
+  const catalog = window.MonsterPluginCatalog || { plugins: [] };
+  const added = pluginList(), q = String(query).trim().toLowerCase();
+  let items = (catalog.plugins || []).filter((p) => !q || (p.name + ' ' + p.by + ' ' + p.desc).toLowerCase().includes(q));
+  if (view === 'added') items = items.filter((p) => added.includes(p.id));
+  if (view === 'popular' && !q) items = items.slice(0, 24);
+  const box = $('#pluginDirectory');
+  if (!box) return;
+  box.innerHTML = items.length ? items.map((p) => pluginCard(p, added)).join('') : `<div class="empty plugin-empty">${view === 'added' ? t('No plugins added yet. Add one from the list: it then appears here and in the website chat menu.') : t('No plugins match this search.')}</div>`;
+  const count = $('#pluginAddedCount');
+  if (count) count.textContent = added.length ? ' · ' + added.length : '';
+  document.querySelectorAll('[data-plugin-tab]').forEach((b) => { const on = b.dataset.pluginTab === view; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  box.querySelectorAll('[data-plugin-add]').forEach((b) => { b.onclick = () => { addPlugin(b.dataset.pluginAdd); drawPluginDirectory(view, $('#pluginSearch')?.value || ''); }; });
+  box.querySelectorAll('[data-plugin-open]').forEach((b) => { b.onclick = () => {
+    const plugin = items.find((p) => p.id === b.dataset.pluginOpen);
+    if (!plugin) return;
+    if (plugin.builtin) { setPluginTab('accounts'); return; }
+    window.open(plugin.url, '_blank', 'noopener,noreferrer');
+  }; });
+}
+function mountAccounts() {
+  if (!$('#connList')) return;
+  connections = MonsterConnections.mount($('#connList'), { request: connRequest, onError: (e) => toast(e.message), onChange: MonsterConnections.forget });
+  const showSites = ({ sites }) => {
+    if (!$('#siteList')) return;
+    $('#siteList').innerHTML = sites.length ? `<div class="sec">${t('Websites that share your provider keys')}</div><div class="card">${sites.map((o) => `<div class="prov"><div class="grow"><h3><code>${esc(o)}</code></h3></div><div class="acts"><button class="btn s" data-unshare="${esc(o)}">${t('Stop sharing')}</button></div></div>`).join('')}</div>` : '';
+    document.querySelectorAll('[data-unshare]').forEach((b) => b.onclick = () => api('/admin/api/keys/sites', { method: 'POST', body: { origin: b.dataset.unshare } }).then(showSites).catch((e) => toast(e.message)));
+  };
+  api('/admin/api/keys/sites').then(showSites).catch(() => {});
+}
+function setPluginTab(view) {
+  const accounts = view === 'accounts';
+  $('#pluginAccounts')?.classList.toggle('hide', !accounts);
+  $('#pluginDirectory')?.classList.toggle('hide', accounts);
+  if (accounts) mountAccounts(); else drawPluginDirectory(view, $('#pluginSearch')?.value || '');
+}
+pages.plugins = async () => {
+  $('#main').innerHTML = `${header(t('Plugins'), t('Add a service once and chats, the Agent and the playground can use it. Built-in accounts are signed in on this computer.'))}
+    <label class="search big mb">${I('search')}<input id="pluginSearch" type="search" placeholder="${t('Search plugins and accounts…')}" aria-label="${t('Search plugins and accounts…')}"></label>
+    <div class="seg plugin-tabs" id="pluginTabs" role="tablist">
+      <button type="button" class="on" data-plugin-tab="popular" role="tab" aria-selected="true">${t('Popular')}</button>
+      <button type="button" data-plugin-tab="all" role="tab" aria-selected="false">${t('All plugins')}</button>
+      <button type="button" data-plugin-tab="added" role="tab" aria-selected="false">${t('Added')}<span id="pluginAddedCount"></span></button>
+      <button type="button" data-plugin-tab="accounts" role="tab" aria-selected="false">${t('Connected accounts')}</button>
+    </div>
+    <div class="plugin-grid" id="pluginDirectory"></div>
+    <div id="pluginAccounts" class="hide"><div class="card" id="connList"></div><div id="siteList"></div></div>`;
+  drawPluginDirectory('popular', '');
+  document.querySelectorAll('[data-plugin-tab]').forEach((b) => { b.onclick = () => setPluginTab(b.dataset.pluginTab); });
+  $('#pluginSearch').oninput = (e) => { const view = document.querySelector('[data-plugin-tab].on')?.dataset.pluginTab || 'popular'; if (view === 'accounts') return; drawPluginDirectory(view === 'added' ? 'added' : 'all', e.target.value); };
+};
+
 // ---- accounts the user signed in to; the list itself is shared with the website (/ui/connections.js) ----
 let connections = null;
 const connRequest = (path, method = 'GET', body) => api('/admin/api/' + path, { method, body });
@@ -568,21 +661,120 @@ function openChat(c) {
   $('#sidebar').classList.remove('open');
   if (onChatPage()) { renderChat(); $('#q').focus(); } else if (location.hash === '#playground') route(); else location.hash = '#playground';
 }
+const RECENT_LIMIT = 15, CHAT_VIEW = 'fllm_chats_view';
+const chatView = (() => {
+  const base = { sort: 'date', expanded: false, collapsed: false, archive: false };
+  try { return { ...base, ...(JSON.parse(localStorage.getItem(CHAT_VIEW) || '{}') || {}) }; } catch { return base; }
+})();
+const saveChatView = () => { try { localStorage.setItem(CHAT_VIEW, JSON.stringify(chatView)); } catch {} };
+const chatSize = (c) => (c.messages?.length || 0) + (c.messages || []).reduce((n, m) => n + (Array.isArray(m.files) ? m.files.length : 0), 0);
+function sortChats(list) {
+  const cmp = {
+    date: (a, b) => (b.updated || 0) - (a.updated || 0),
+    'date-asc': (a, b) => (a.updated || 0) - (b.updated || 0),
+    size: (a, b) => chatSize(b) - chatSize(a) || (b.updated || 0) - (a.updated || 0),
+    'size-asc': (a, b) => chatSize(a) - chatSize(b) || (b.updated || 0) - (a.updated || 0),
+    alpha: (a, b) => String(a.title || '').localeCompare(String(b.title || '')),
+    'alpha-desc': (a, b) => String(b.title || '').localeCompare(String(a.title || '')),
+  }[chatView.sort];
+  return [...list].sort(cmp || ((a, b) => (b.updated || 0) - (a.updated || 0)));
+}
+function placeChatMenu(menu, anchor) {
+  menu.hidden = false; menu.style.left = '0px'; menu.style.top = '0px';
+  const box = anchor.getBoundingClientRect(), size = menu.getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(box.right + 6, innerWidth - size.width - 8)) + 'px';
+  menu.style.top = Math.max(8, Math.min(box.top, innerHeight - size.height - 8)) + 'px';
+}
+function closeChatMenus() {
+  ['chatMenu', 'recentsMenu'].forEach((id) => { const menu = $('#' + id); if (menu) menu.hidden = true; });
+  $('#recentsFilter')?.setAttribute('aria-expanded', 'false');
+  document.querySelectorAll('[data-chatmore][aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+}
+function openChatMenu(c, anchor) {
+  const menu = $('#chatMenu');
+  menu.innerHTML = `
+    <button type="button" data-chat-do="pin">${I('pin')}<span>${c.pinned ? t('Unpin from the top') : t('Pin to the top')}</span></button>
+    <button type="button" data-chat-do="rename">${I('pen')}<span>${t('Rename')}</span></button>
+    <button type="button" data-chat-do="branch">${I('branch')}<span>${t('Branch into a new chat')}</span></button>
+    <button type="button" data-chat-do="archive">${I('archive')}<span>${c.archived ? t('Restore from the archive') : t('Archive')}</span></button>
+    <hr><button type="button" class="danger" data-chat-do="delete">${I('trash')}<span>${t('Delete chat')}</span></button>`;
+  menu.onclick = (event) => {
+    const button = event.target.closest('[data-chat-do]');
+    if (!button) return;
+    const action = button.dataset.chatDo;
+    closeChatMenus();
+    if (action === 'pin') { c.pinned = !c.pinned; if (c.pinned) c.archived = false; saveChats(); renderRecents(); }
+    if (action === 'rename') {
+      const name = prompt(t('Name this chat'), c.title || '');
+      if (name !== null && String(name).trim()) { c.title = String(name).replace(/\s+/g, ' ').trim().slice(0, 80); saveChats(); renderRecents(); if (chat === c) renderChat(); }
+    }
+    if (action === 'branch') {
+      const copy = { ...blankChat(), title: (c.title || t('New chat')) + ' · branch', messages: c.messages.map((m) => ({ ...m })), updated: Date.now() };
+      chats = [copy, ...chats]; saveChats(); renderRecents(); openChat(copy);
+    }
+    if (action === 'archive') { c.archived = !c.archived; if (c.archived) c.pinned = false; if (c.archived) chatView.archive = true; saveChats(); saveChatView(); renderRecents(); }
+    if (action === 'delete') {
+      if (!confirm(t('Delete this chat? It cannot be restored.'))) return;
+      if (running?.chat === c) running.ac.abort();
+      chats = chats.filter((x) => x !== c); saveChats();
+      if (chat === c) { chat = blankChat(); renderChat(); }
+      renderRecents();
+    }
+  };
+  placeChatMenu(menu, anchor);
+  anchor.setAttribute('aria-expanded', 'true');
+}
 function renderRecents() {
   document.body.classList.toggle('in-chat', chat.messages.length > 0);
   const here = location.hash === '#playground';
-  $('#recentChats').innerHTML = chats.length ? chats.slice(0, 30).map((c) => `<div class="recent-row"><button type="button" class="recent${here && c === chat ? ' on' : ''}" data-chat="${esc(c.id)}" title="${esc(c.title)}"><span>${esc(c.title)}</span></button><button type="button" class="iconbtn sm" data-chatdel="${esc(c.id)}" title="${t('Delete chat')}" aria-label="${t('Delete chat')}">${I('trash')}</button></div>`).join('') : `<div class="recents-empty">${t('Your chats will show up here.')}</div>`;
+  const box = $('#recentChats');
+  if (!box) return;
+  $('#recentsGroup')?.classList.toggle('collapsed', chatView.collapsed);
+  $('#recentsToggle')?.setAttribute('aria-expanded', String(!chatView.collapsed));
+  const row = (c) => `<div class="recentrow${here && c === chat ? ' on' : ''}"><button type="button" class="recent" data-chat="${esc(c.id)}" title="${esc(c.title)}">${c.pinned ? I('pin') : ''}<span>${esc(c.title)}</span></button><button type="button" class="iconbtn sm chat-more" data-chatmore="${esc(c.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${t('Chat actions')}">${I('dots')}</button></div>`;
+  const live = chats.filter((c) => !c.archived), pinned = sortChats(live.filter((c) => c.pinned)), rest = sortChats(live.filter((c) => !c.pinned));
+  const shown = chatView.expanded ? rest : rest.slice(0, RECENT_LIMIT);
+  const archived = sortChats(chats.filter((c) => c.archived));
+  let html = '';
+  if (!live.length) html += `<div class="recents-empty">${t('Your chats will show up here.')}</div>`;
+  if (pinned.length) html += `<div class="recent-group">${I('pin')}<span>${t('Pinned')}</span></div>` + pinned.map(row).join('');
+  html += shown.map(row).join('');
+  if (archived.length && chatView.archive) html += `<div class="recent-group">${I('archive')}<span>${t('Archive')}</span></div>` + archived.map(row).join('');
+  box.innerHTML = html;
+  const more = $('#recentsMore');
+  if (more) {
+    const hidden = rest.length - shown.length;
+    more.hidden = !chatView.expanded && hidden <= 0;
+    more.textContent = chatView.expanded ? t('Show fewer') : t('Show all chats ({n})', { n: rest.length });
+  }
 }
 $('#recentChats').onclick = (e) => {
-  const open = e.target.closest('[data-chat]'), del = e.target.closest('[data-chatdel]');
-  if (open) { const c = chats.find((x) => x.id === open.dataset.chat); if (c) openChat(c); }
-  if (!del) return;
-  const c = chats.find((x) => x.id === del.dataset.chatdel);
-  if (running?.chat === c) running.ac.abort();
-  chats = chats.filter((x) => x !== c); saveChats();
-  if (chat === c) { chat = blankChat(); renderChat(); }
-  renderRecents();
+  const open = e.target.closest('[data-chat]'), more = e.target.closest('[data-chatmore]');
+  if (open) { const c = chats.find((x) => x.id === open.dataset.chat); if (c) openChat(c); return; }
+  if (more) {
+    const c = chats.find((x) => x.id === more.dataset.chatmore);
+    if (c) { if (more.getAttribute('aria-expanded') === 'true') closeChatMenus(); else openChatMenu(c, more); }
+  }
 };
+$('#recentsToggle').onclick = () => { chatView.collapsed = !chatView.collapsed; saveChatView(); renderRecents(); };
+$('#recentsMore').onclick = () => { chatView.expanded = !chatView.expanded; saveChatView(); renderRecents(); };
+$('#recentsNew').onclick = () => { closeChatMenus(); openChat(blankChat()); };
+$('#recentsFilter').onclick = (event) => {
+  event.stopPropagation();
+  const menu = $('#recentsMenu'), button = $('#recentsFilter');
+  if (!menu.hidden) { closeChatMenus(); return; }
+  const pick = (sort, label) => `<button type="button" data-chat-sort="${sort}"><span>${label}</span>${chatView.sort === sort ? I('check') : ''}</button>`;
+  menu.innerHTML = `<div class="menu-head">${t('Sort chats')}</div>` + pick('date', t('Newest first')) + pick('date-asc', t('Oldest first')) + pick('size', t('Largest first')) + pick('size-asc', t('Smallest first')) + pick('alpha', t('Name A to Z')) + pick('alpha-desc', t('Name Z to A'))
+    + `<hr><button type="button" data-chat-archive="1">${I('archive')}<span>${chatView.archive ? t('Hide the archive') : t('Show the archive')}</span></button>`;
+  menu.onclick = (e) => {
+    const sortButton = e.target.closest('[data-chat-sort]'), archiveButton = e.target.closest('[data-chat-archive]');
+    if (sortButton) { chatView.sort = sortButton.dataset.chatSort; saveChatView(); closeChatMenus(); renderRecents(); }
+    if (archiveButton) { chatView.archive = !chatView.archive; saveChatView(); closeChatMenus(); renderRecents(); }
+  };
+  placeChatMenu(menu, button); button.setAttribute('aria-expanded', 'true');
+};
+document.addEventListener('click', (event) => { if (!event.target.closest('#chatMenu,#recentsMenu,#recentsFilter,[data-chatmore]')) closeChatMenus(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeChatMenus(); });
 const greeting = () => { const h = new Date().getHours(); return h < 5 || h >= 23 ? t('Up late?') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening'); };
 const SUGG = () => [t('Explain what an API rate limit is, in two sentences'), t('Write a Python function that checks if a string is a palindrome'), t('Give me three name ideas for a coffee shop')];
 pages.playground = async () => {

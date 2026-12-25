@@ -24,9 +24,17 @@ The website calls `http://127.0.0.1:4000/v1`. The Router stays bound to loopback
 
 Open **Models → Your model presets** while connected to the local Router. Enter a preset name and one or more `provider/model` IDs. Saving calls the Router's authenticated `/admin/api/chains` endpoint and stores the chain in the Router's `~/.aimonster/config.json`. Use the resulting model ID `chain:<name>` in the Playground or compatible clients. Chains can be edited by saving the same name again or deleted in the UI.
 
+## Plugins
+
+`plugins.js` and the shared `plugin-catalog.js` turn the Plugins page into a directory: 94 connectors, skills and local MCP servers, most popular first, with search, tags, *Popular / All / Added* and a details window. *Add* keeps a plugin in *My plugins* in the chat menu. Only Google Drive, Google Docs, Google Sheets and Vercel are marked *Built in*: the router signs in to them in *Connected accounts*. Every other card is a shortcut to the plugin's own page and stores nothing. The dashboard reads the same catalog from `/ui/plugin-catalog.js`.
+
+## Chats
+
+The sidebar shows the last 15 chats under *Recent*, with *Show all chats*, a chevron to hide the list and a pencil for a new chat. Every row has a three-dot menu: pin, rename, branch into a new chat, archive and delete. The three-line button sorts by date, size (messages and files) or name in both directions and starts a selection for bulk archive or delete. The Chats page adds an *Archive* tab and the same menu. Pinned and archived flags live in the chat objects of `free-monster-chats-v2`, so they follow the optional router sync.
+
 ## What works
 
-- Several chats per browser session (sidebar, search, delete), temporary chats, text-file attachments, Markdown answers, stop and retry.
+- Several chats per browser session (sidebar, search, delete, pin, archive, sort, branch), temporary chats, text-file attachments, Markdown answers, stop and retry.
 - Chat, model discovery, Router status and local request activity.
 - Same-domain provider directory from the bundled data snapshot.
 - Browser-based creation and deletion of named Router model chains.

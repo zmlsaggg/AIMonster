@@ -1,7 +1,7 @@
 // Small shared helpers. No dependencies.
 import crypto from 'node:crypto';
 
-export const VERSION = '1.12.0';
+export const VERSION = '1.13.0';
 export const APP_NAME = 'AI Monster';
 export const USER_AGENT = `aimonster/${VERSION} (+https://github.com/zmlsaggg/AIMonster)`;
 
