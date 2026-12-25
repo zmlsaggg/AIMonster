@@ -21,6 +21,8 @@
   };
   let modal, list, crumb, hint, useButton, cancelButton, branchInput, tabs, currentMode = "github";
   let resolver = null, selectedRepo = null, driveId = "root", drivePath = "", yandexPath = "/";
+  let modeRequest = 0;
+  const requestIsCurrent = (request, mode) => request === modeRequest && mode === currentMode && Boolean(modal?.open);
   let driveItems = [], yandexItems = [];
   let accountsCache = null;
 
@@ -81,6 +83,7 @@
     document.body.append(modal);
   }
   function finish(value) {
+    modeRequest++;
     if (!modal) return;
     if (modal.open) modal.close();
     const done = resolver; resolver = null;
@@ -113,20 +116,23 @@
     currentMode = mode;
     selectedRepo = null;
     driveId = "root"; drivePath = ""; yandexPath = "/";
+    const request = ++modeRequest;
     updateTabs();
-    await loadMode();
+    await loadMode(request, mode);
   }
-  async function loadMode() {
+  async function loadMode(request = ++modeRequest, mode = currentMode) {
     updateTabs();
-    if (currentMode === "github") return loadGithub();
-    if (currentMode === "drive") return loadDriveFolder(driveId, drivePath);
-    return loadYandexFolder(yandexPath);
+    if (mode === "github") return loadGithub(request);
+    if (mode === "drive") return loadDriveFolder(driveId, drivePath, request);
+    return loadYandexFolder(yandexPath, request);
   }
-  async function loadGithub() {
+  async function loadGithub(request = modeRequest) {
+    const mode = "github";
     status("Loading your repositories…", true);
     crumb.replaceChildren(el("span", "", "Your repositories"));
     try {
       const repos = decodeResult(await run("github_list_repos"));
+      if (!requestIsCurrent(request, mode)) return;
       if (!Array.isArray(repos) || !repos.length) {
         status("No repositories were returned. Check the GitHub connection and repository permissions.");
         return;
@@ -144,7 +150,7 @@
         }));
       });
       hint.textContent = repos.length + " repositories · choose one, then select a branch";
-    } catch (error) { status(error.message); }
+    } catch (error) { if (requestIsCurrent(request, mode)) status(error.message); }
   }
   function eventlessSelect(repoName) {
     const selected = [...list.querySelectorAll(".workspace-picker-item")].find(button => button.querySelector("b")?.textContent === repoName);
@@ -167,23 +173,25 @@
     };
     return { files, name: repoName + " · " + branch, remote };
   }
-  async function loadDriveFolder(folderId, pathLabel) {
+  async function loadDriveFolder(folderId, pathLabel, request = ++modeRequest) {
+    const mode = "drive";
     driveId = folderId; drivePath = pathLabel;
     status("Loading Google Drive folder…", true);
     crumb.replaceChildren(el("span", "", pathLabel || "My Drive"));
     try {
       const response = decodeResult(await run("drive_list_folder", { folder_id: folderId || "root" }));
+      if (!requestIsCurrent(request, mode)) return;
       driveItems = Array.isArray(response?.files) ? response.files : [];
       list.replaceChildren();
       driveItems.forEach(file => {
         const folder = file.mimeType === "application/vnd.google-apps.folder";
         list.append(itemButton(folder ? "DIR" : "FILE", file.name, folder ? "Folder" : file.mimeType + (file.size ? " · " + file.size + " bytes" : ""), () => {
-          if (folder) loadDriveFolder(file.id, pathLabel ? pathLabel + "/" + file.name : file.name);
+          if (folder) { const next = ++modeRequest; loadDriveFolder(file.id, pathLabel ? pathLabel + "/" + file.name : file.name, next); }
         }));
       });
       hint.textContent = driveItems.length + " items · choose a folder to browse or use the current folder";
       useButton.disabled = false;
-    } catch (error) { status(error.message); }
+    } catch (error) { if (requestIsCurrent(request, mode)) status(error.message); }
   }
   async function collectDrive(folderId, prefix, files, metadata, folders, depth = 0) {
     if (depth > 10 || files.size >= MAX_FILES) return;
@@ -240,12 +248,14 @@
     const clean = String(path || "/").replace(/^disk:/, "");
     return clean.startsWith("/") ? clean.replace(/\/+$/, "") || "/" : "/" + clean.replace(/\/+$/, "");
   }
-  async function loadYandexFolder(path) {
+  async function loadYandexFolder(path, request = ++modeRequest) {
+    const mode = "yandex";
     yandexPath = normalizeYandexPath(path);
     status("Loading Yandex Disk folder…", true);
     crumb.replaceChildren(el("span", "", yandexPath === "/" ? "Disk" : yandexPath));
     try {
       const response = decodeResult(await run("yadisk_list", { path: yandexPath }));
+      if (!requestIsCurrent(request, mode)) return;
       yandexItems = Array.isArray(response) ? response : [];
       list.replaceChildren();
       yandexItems.forEach(item => {
@@ -253,12 +263,12 @@
         const folder = item.type === "dir";
         const name = full.split("/").pop() || full;
         list.append(itemButton(folder ? "DIR" : "FILE", name, folder ? "Folder" : (item.size ? item.size + " bytes" : "File"), () => {
-          if (folder) loadYandexFolder(full);
+          if (folder) { const next = ++modeRequest; loadYandexFolder(full, next); }
         }));
       });
       hint.textContent = yandexItems.length + " items · choose a folder to browse or use the current folder";
       useButton.disabled = false;
-    } catch (error) { status(error.message); }
+    } catch (error) { if (requestIsCurrent(request, mode)) status(error.message); }
   }
   async function collectYandex(folderPath, basePath, files, folders, depth = 0) {
     if (depth > 10 || files.size >= MAX_FILES) return;
@@ -313,28 +323,30 @@
   }
   async function choose() {
     useButton.disabled = true;
+    const mode = currentMode, request = modeRequest, repository = selectedRepo;
     try {
       let workspace;
-      if (currentMode === "github") {
-        if (!selectedRepo) return;
-        const branch = branchInput.value.trim() || selectedRepo.default_branch || "main";
+      if (mode === "github") {
+        if (!repository) return;
+        const branch = branchInput.value.trim() || repository.default_branch || "main";
         status("Loading repository tree…", true);
-        workspace = await makeGithubWorkspace(selectedRepo, branch);
-      } else if (currentMode === "drive") {
+        workspace = await makeGithubWorkspace(repository, branch);
+      } else if (mode === "drive") {
         status("Reading folder structure…", true);
         workspace = await makeDriveWorkspace();
       } else {
         status("Reading folder structure…", true);
         workspace = await makeYandexWorkspace();
       }
+      if (!requestIsCurrent(request, mode)) return;
       finish(workspace);
     } catch (error) {
-      status(error.message);
-      useButton.disabled = false;
+      if (requestIsCurrent(request, mode)) { status(error.message); useButton.disabled = false; }
     }
   }
   function open() {
     ensureModal();
+    const request = ++modeRequest;
     currentMode = "github"; selectedRepo = null; driveId = "root"; drivePath = ""; yandexPath = "/";
     accountsCache = null;
     updateTabs();
@@ -342,7 +354,7 @@
       resolver = resolve;
       modal.showModal();
       tools(true).catch(() => {});
-      loadMode();
+      loadMode(request, currentMode);
     });
   }
   window.MonsterWorkspacePicker = { open };

@@ -42,12 +42,18 @@
   }
 
   /** box: element to fill. request(path, method, body) talks to the router's admin API. */
-  function mount(box, { request, onError = () => {}, onChange = () => {}, toolsPage = "#connect" }) {
+  function mount(box, { request, onError = () => {}, onChange = () => {}, onConnected = () => {}, toolsPage = "#connect" }) {
     let list = [], timer = null, stopped = false, setup = "", signature = "";
     const busy = new Set();
+    let initialized = false;
     const show = (items) => {
       const connected = (l) => l.filter((c) => c.state === "on").map((c) => c.id).join();
-      if (list.length && connected(list) !== connected(items)) onChange();
+      if (initialized) {
+        const previous = new Map(list.map((item) => [item.id, item.state]));
+        for (const item of items) if (item.state === "on" && previous.get(item.id) !== "on") onConnected(item);
+        if (connected(list) !== connected(items)) onChange();
+      }
+      initialized = true;
       list = items;
       const next = JSON.stringify(items);
       if (next !== signature) { signature = next; draw(); }

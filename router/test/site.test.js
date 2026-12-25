@@ -1147,34 +1147,81 @@ test('browser and local Router provider list styles remain synchronized', () => 
   assert.equal(read('styles.css'), fs.readFileSync(path.resolve('router/public/ui/styles.css'), 'utf8'));
 });
 
-test('the plugin directory is bundled, popular first, and only links out', () => {
+test('plugin directory only lists integrations with real Router sign-in and working tools', () => {
   const sandbox = { window: {} };
   runInNewContext(read('plugin-catalog.js'), sandbox);
   const { plugins, types } = sandbox.window.MonsterPluginCatalog;
-  assert.ok(plugins.length >= 90, 'a broad directory, not a stub');
-  assert.equal(plugins.slice(0, 5).map((p) => p.id).join(), 'google-drive,gmail,google-calendar,google-sheets,microsoft-365');
-  assert.equal(new Set(plugins.map((p) => p.id)).size, plugins.length, 'plugin ids are unique');
+  assert.deepEqual(plugins.map((plugin) => plugin.id), ['google-drive', 'google-sheets', 'github', 'vercel', 'yandex-disk']);
+  assert.equal(new Set(plugins.map((plugin) => plugin.id)).size, plugins.length, 'plugin ids are unique');
   for (const plugin of plugins) {
     assert.ok(plugin.name && plugin.by && plugin.desc, plugin.id + ' needs a name, a developer and a description');
     assert.ok(types[plugin.type], plugin.id + ' has an unknown type');
     assert.match(plugin.url, /^https:\/\//, plugin.id + ' must link out over HTTPS');
     assert.ok(Array.isArray(plugin.tags) && plugin.tags.length, plugin.id + ' needs at least one tag');
+    assert.ok(plugin.builtin, plugin.id + ' must be backed by a real Router connection');
   }
-  // Only accounts the router can really sign in to are called built in; everything else is a shortcut.
-  const builtin = new Set(plugins.filter((p) => p.builtin).map((p) => p.builtin));
-  assert.deepEqual([...builtin].sort(), ['gdrive', 'vercel']);
+  const builtin = new Set(plugins.map((plugin) => plugin.builtin));
+  assert.deepEqual([...builtin].sort(), ['gdrive', 'github', 'vercel', 'yandex']);
+  for (const removed of ['gmail', 'google-calendar', 'microsoft-365', 'canva']) {
+    assert.ok(!plugins.some((plugin) => plugin.id === removed), removed + ' is not a working connector yet');
+  }
   const pluginsUi = read('plugins.js');
+  assert.match(pluginsUi, /providerIcon/);
+  assert.doesNotMatch(pluginsUi, /window\.open\(plugin\.url/);
   assert.doesNotMatch(pluginsUi, /api[_-]?key|Bearer|Authorization/i, 'the plugin page sends no credentials anywhere');
   const html = read('index.html');
   assert.match(html, /<script defer src="plugin-catalog\.js\?v=[^"]+"><\/script>/);
   assert.match(html, /<script defer src="plugins\.js\?v=[^"]+"><\/script>/);
   for (const id of ['pluginSearch', 'pluginDirectory', 'pluginTags', 'pluginTabs', 'pluginAccounts', 'pluginDialog', 'pluginMenu', 'connectionsList']) assert.ok(html.includes(`id="${id}"`), id);
-  // The dashboard reads the same catalog file, copied by npm run sync-ui.
   const dashboard = fs.readFileSync(path.resolve('router/public/dashboard.html'), 'utf8');
   assert.match(dashboard, /<script src="\/ui\/plugin-catalog\.js"><\/script>/);
-  assert.match(dashboard, /data-plugin-tab="popular"/);
   assert.ok(fs.readFileSync(path.resolve('router/public/ui/plugin-catalog.js')).equals(fs.readFileSync(path.join(root, 'plugin-catalog.js'))), 'run npm run sync-ui');
 });
+
+test('notifications synthesize distinct WebAudio alerts and wire update, chat, provider and plugin events', () => {
+  const notifications = read('notifications.js');
+  assert.match(notifications, /createOscillator/);
+  assert.match(notifications, /createDynamicsCompressor/);
+  assert.match(notifications, /MonsterNotifications/);
+  assert.match(read('fresh.js'), /MonsterNotifications\?\.play\("update"\)/);
+  const app = read('app.js');
+  assert.match(app, /activeRuns:new Map\(\)/);
+  assert.match(app, /notify\("chat","Your chat is ready"/);
+  assert.match(app, /notify\("plugin","Plugin connected"/);
+  assert.match(app, /notify\("transfer","Device migration completed"/);
+  assert.match(app, /openSwarmHistory/);
+});
+
+test('background Agent and Swarm buffer DOM updates until their page is visible', () => {
+  const agent = read('agent.js');
+  const swarm = read('swarm.js');
+  assert.match(agent, /pendingAgentEvents/);
+  assert.match(agent, /pendingAgentChanges = true/);
+  assert.match(agent, /visibilitychange.*flushAgentUi/s);
+  assert.match(swarm, /deferredLogs/);
+  assert.match(swarm, /agentSnapshots/);
+  assert.match(swarm, /changesDirty = true/);
+  assert.match(swarm, /flushSwarmUi/);
+});
+
+test('cloud workspace chooser ignores late results from a previously selected provider', () => {
+  const picker = read('workspace-picker.js');
+  assert.match(picker, /let modeRequest = 0/);
+  assert.match(picker, /requestIsCurrent\(request, mode\)/);
+  assert.match(picker, /const request = \+\+modeRequest/);
+  assert.match(picker, /if \(!requestIsCurrent\(request, mode\)\) return/);
+});
+
+test('Swarm can start an empty workspace and saves running work into Recent chats', () => {
+  const swarm = read('swarm.js');
+  const html = read('index.html');
+  assert.match(swarm, /projectName = "Empty workspace"/);
+  assert.match(swarm, /saveSwarmHistory\("running"/);
+  assert.match(swarm, /notify\("swarm", "Swarm finished"/);
+  assert.match(html, /Run summary/);
+  assert.doesNotMatch(html, /No file is written until you explicitly apply the reviewed changes/);
+});
+
 
 test('chat history: fifteen recent chats, pins, archive, sorting, selection and branching', () => {
   const app = read('app.js');

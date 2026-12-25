@@ -70,7 +70,8 @@
     const item = el("article", "plugin");
     item.dataset.plugin = plugin.id;
     const head = el("div", "plugin-head");
-    head.append(el("span", "provider-monogram", mono(plugin.name)));
+    const iconHosts = { "google-drive":"https://drive.google.com/", "google-sheets":"https://sheets.google.com/", github:"https://github.com/", vercel:"https://vercel.com/", "yandex-disk":"https://disk.yandex.com/" };
+    head.append(window.MonsterProviders?.providerIcon(plugin.name, iconHosts[plugin.id] || plugin.url) || el("span", "provider-monogram", mono(plugin.name)));
     const title = el("div", "plugin-title");
     const name = el("b", "", plugin.name);
     const meta = el("small", "muted", (catalog.types[plugin.type] || plugin.type) + " · " + plugin.by);
@@ -83,9 +84,9 @@
     add.type = "button";
     add.setAttribute("aria-pressed", String(isAdded(plugin.id)));
     add.addEventListener("click", (event) => { event.stopPropagation(); toggle(plugin.id); });
-    const open = el("button", "btn s ghost", plugin.builtin ? say("plugins.connect", "Connect") : say("plugins.openPage", "Open page ↗"));
+    const open = el("button", "btn s ghost", say("plugins.connect", "Connect"));
     open.type = "button";
-    open.addEventListener("click", (event) => { event.stopPropagation(); if (plugin.builtin) connectBuiltin(plugin); else window.open(plugin.url, "_blank", "noopener,noreferrer"); });
+    open.addEventListener("click", (event) => { event.stopPropagation(); connectBuiltin(plugin); });
     foot.append(add, open);
     item.append(foot);
     item.addEventListener("click", (event) => { if (!event.target.closest("button")) showDetail(plugin); });
@@ -172,9 +173,9 @@
     const add = el("button", "btn " + (isAdded(plugin.id) ? "" : "p"), isAdded(plugin.id) ? say("plugins.remove", "Remove from my plugins") : say("plugins.addToMine", "Add to my plugins"));
     add.type = "button";
     add.addEventListener("click", () => { toggle(plugin.id); showDetail(plugin); });
-    const link = el("button", "btn", plugin.builtin ? say("plugins.connect", "Connect") : say("plugins.openPage", "Open page ↗"));
+    const link = el("button", "btn", say("plugins.connect", "Connect"));
     link.type = "button";
-    link.addEventListener("click", () => { dialog.close(); if (plugin.builtin) connectBuiltin(plugin); else window.open(plugin.url, "_blank", "noopener,noreferrer"); });
+    link.addEventListener("click", () => { dialog.close(); connectBuiltin(plugin); });
     row.append(add, link);
     if (!plugin.builtin) row.append(el("span", "muted small", say("plugins.shortcutNote", "This page is a shortcut: connect the account there, and keep the plugin one click away here.")));
     body.append(row);

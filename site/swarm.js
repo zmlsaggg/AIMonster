@@ -243,7 +243,39 @@
 
   const api = window.MonsterApi;
   let workspace = null, folderHandle = null, remoteWorkspace = null, projectName = "", controller = null, runNumber = 0;
-  const cards = new Map();
+  const cards = new Map(), agentSnapshots = new Map(), stageSnapshots = new Map(), reviewSnapshots = [], deferredLogs = [], runLogLines = [];
+  let routeStatusText = "", changesDirty = false, historyContext = null, historyLastSaved = 0;
+  let activeFinalStatus = "done";
+  const swarmVisible = () => !document.hidden && Boolean($("page-swarm")?.classList.contains("active"));
+  function saveSwarmHistory(status, progress, force = false, transcript = "") {
+    if (!historyContext || !force && Date.now() - historyLastSaved < 900) return;
+    historyLastSaved = Date.now();
+    const messages = [{ role: "user", content: historyContext.task }, { role: "assistant", content: transcript || progress || "Swarm is working…" }];
+    api.saveHistoryChat?.({ id: historyContext.id, mode: "swarm", title: historyContext.task, messages, updated: Date.now(), runStatus: status, runProgress: progress });
+  }
+  function appendSwarmLog(message) {
+    const box = $("swarmLog"), item = node("div", "swarm-log-item", message);
+    box.append(item); while (box.children.length > 120) box.firstElementChild.remove(); box.scrollTop = box.scrollHeight;
+  }
+  function flushSwarmUi() {
+    if (!swarmVisible()) return;
+    for (const [name, value] of stageSnapshots) renderStage(name, value.status, value.label);
+    if (routeStatusText) { const status = $("swarmRouteStatus"); if (status) { status.textContent = routeStatusText; status.hidden = false; } }
+    const agents = $("swarmAgents");
+    agents.replaceChildren(); cards.clear();
+    for (const snapshot of agentSnapshots.values()) {
+      const card = agentCard(snapshot.id, snapshot.title, snapshot.model, snapshot.status, snapshot.detail);
+      if (card) snapshot.activity.forEach(item => appendAgentActivity(card, item.text, item.failed));
+    }
+    const reviews = $("swarmReviews");
+    reviews.replaceChildren();
+    reviewSnapshots.forEach(review => appendReview(review));
+    if (deferredLogs.length) {
+      const pending = deferredLogs.splice(0);
+      pending.forEach(appendSwarmLog);
+    }
+    if (changesDirty) { changesDirty = false; renderChanges(); }
+  }
   let validModels = new Set();
   const node = (tag, cls, value) => { const item = document.createElement(tag); if (cls) item.className = cls; if (value !== undefined) item.textContent = value; return item; };
   const modelCall = (model, body, signal, onFallback, maxTries = 4) => api.complete({ model, ...body, ...(window.MonsterFeatures?.reasoningEffort(model) ? { reasoning_effort: window.MonsterFeatures.reasoningEffort(model) } : {}) }, signal, { timeoutMs: 15000, maxTries, onFallback });
@@ -272,27 +304,31 @@
   }
   function busy() { return Boolean(controller); }
   function log(message) {
-    const box = $("swarmLog"), item = node("div", "swarm-log-item", new Date().toLocaleTimeString() + " · " + message);
-    box.append(item); while (box.children.length > 120) box.firstElementChild.remove(); box.scrollTop = box.scrollHeight;
+    const line = new Date().toLocaleTimeString() + " · " + String(message);
+    runLogLines.push(line); if (runLogLines.length > 200) runLogLines.shift();
+    if (!swarmVisible()) { deferredLogs.push(line); if (deferredLogs.length > 100) deferredLogs.shift(); return; }
+    appendSwarmLog(line);
   }
   function setRouteStatus(worker, from, to) {
-    const status = $("swarmRouteStatus");
-    if (!status) return;
     const translate = window.MonsterI18n?.t;
-    status.textContent = translate
-      ? translate("swarm.routeFallback", { worker, from, to })
-      : worker + " · " + from + " → " + to;
-    status.hidden = false;
+    routeStatusText = translate ? translate("swarm.routeFallback", { worker, from, to }) : worker + " · " + from + " → " + to;
+    if (!swarmVisible()) return;
+    const status = $("swarmRouteStatus"); if (status) { status.textContent = routeStatusText; status.hidden = false; }
   }
-  function clearRouteStatus() { const status = $("swarmRouteStatus"); if (status) { status.textContent = ""; status.hidden = true; } }
-  function stage(name, status, label) {
+  function clearRouteStatus() { routeStatusText = ""; const status = $("swarmRouteStatus"); if (status) { status.textContent = ""; status.hidden = true; } }
+  function renderStage(name, status, label) {
     document.querySelectorAll("[data-swarm-stage]").forEach((item) => {
       item.classList.toggle("is-active", item.dataset.swarmStage === name && status === "active");
       item.classList.toggle("is-done", item.dataset.swarmStage === name && status === "done");
       item.classList.toggle("is-error", item.dataset.swarmStage === name && status === "error");
     });
-    const badge = $("swarmStatus"); badge.textContent = label || (status === "done" ? "Ready" : status === "error" ? "Needs attention" : status === "active" ? "Working…" : "Ready");
-    badge.className = "chip " + (status === "error" ? "bad" : status === "done" ? "ok" : status === "active" ? "warn" : "");
+    const badge = $("swarmStatus");
+    if (badge) { badge.textContent = label || (status === "done" ? "Ready" : status === "error" ? "Needs attention" : status === "active" ? "Working…" : "Ready"); badge.className = "chip " + (status === "error" ? "bad" : status === "done" ? "ok" : status === "active" ? "warn" : ""); }
+  }
+  function stage(name, status, label) {
+    stageSnapshots.set(name, { status, label });
+    saveSwarmHistory(status === "error" ? "error" : status === "done" && name === "final" ? "done" : "running", label || name);
+    if (swarmVisible()) renderStage(name, status, label);
   }
   function agentGlyph(title) {
     const value = String(title || "").toLowerCase();
@@ -313,6 +349,9 @@
     return svg;
   }
   function setAgentStatus(id, status, detail) {
+    const snapshot = agentSnapshots.get(id);
+    if (snapshot) { snapshot.status = status; if (detail) snapshot.detail = detail; }
+    if (!swarmVisible()) return;
     const card = cards.get(id); if (!card) return;
     card._badge.textContent = status;
     card._badge.className = "chip swarm-agent-state " + (status === "Working" ? "warn" : status === "Failed" ? "bad" : status === "Done" ? "ok" : "");
@@ -321,6 +360,10 @@
     if (card._progressTrack) card._progressTrack.classList.toggle("is-failed", status === "Failed");
   }
   function agentCard(id, title, model, status, detail = "") {
+    const snapshot = agentSnapshots.get(id) || { id, title, model, status, detail, activity: [] };
+    Object.assign(snapshot, { title, model, status, ...(detail ? { detail } : {}) });
+    agentSnapshots.set(id, snapshot);
+    if (!swarmVisible()) return null;
     let card = cards.get(id);
     if (!card) {
       card = node("article", "swarm-agent-card");
@@ -338,15 +381,24 @@
     }
     setAgentStatus(id, status, detail); return card;
   }
-  function activity(id, text, failed = false) {
-    const card = cards.get(id); if (!card) return;
+  function appendAgentActivity(card, text, failed = false) {
     card._activity.append(node("div", failed ? "swarm-tool-error" : "swarm-tool-ok", text));
     while (card._activity.children.length > 10) card._activity.firstElementChild.remove();
   }
-  function addReview(review) {
+  function activity(id, text, failed = false) {
+    const snapshot = agentSnapshots.get(id);
+    if (snapshot) { snapshot.activity.push({ text, failed }); if (snapshot.activity.length > 10) snapshot.activity.shift(); }
+    if (!swarmVisible()) return;
+    const card = cards.get(id); if (card) appendAgentActivity(card, text, failed);
+  }
+  function appendReview(review) {
     const prefix = review.cycle ? "Cycle " + review.cycle + " · " : "";
     const card = node("details", "swarm-review-card"), summary = node("summary", "", prefix + review.role + " · " + review.model), body = node("pre", "", review.text);
     card.append(summary, body); $("swarmReviews").append(card);
+  }
+  function addReview(review) {
+    reviewSnapshots.push(review);
+    if (swarmVisible()) appendReview(review);
   }
   function updateModelInfo() {
     const input = $("swarmModel"), config = api.config(), selected = input.value.trim();
@@ -503,12 +555,13 @@
     if (!task) return;
     if (!model) { api.toast("Turn on a model provider first."); api.openSettings("providers"); return; }
     if (validModels.size && !validModels.has(model)) { api.toast("Choose a coordinator model from the suggestions."); $("swarmModel").focus(); return; }
-    if (!workspace) { api.toast("Open a project folder or start an empty workspace first."); return; }
+    if (!workspace) { workspace = new agent.Workspace(new Map()); folderHandle = null; remoteWorkspace = null; projectName = "Empty workspace"; renderWorkspace(); }
     if (!discardChanges()) return;
-    workspace.changes.clear(); cards.clear(); $("swarmAgents").replaceChildren(); $("swarmReviews").replaceChildren(); $("swarmLog").replaceChildren();
+    workspace.changes.clear(); cards.clear(); agentSnapshots.clear(); stageSnapshots.clear(); reviewSnapshots.length = 0; deferredLogs.length = 0; runLogLines.length = 0; $("swarmAgents").replaceChildren(); $("swarmReviews").replaceChildren(); $("swarmLog").replaceChildren();
     $("swarmApplyResult").classList.add("hide"); $("swarmTask").value = "";
     const runId = ++runNumber, historyId = "swarm:" + (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)), base = cloneWorkspace(workspace), config = api.config(), routes = failoverRoutesFor(config, model);
     if (!routes.length) { api.toast(config.preset === "multi" ? "Turn on at least one provider in Providers before starting Swarm." : "No model route is available."); return; }
+    historyContext = { id: historyId, task }; historyLastSaved = 0; activeFinalStatus = "done"; saveSwarmHistory("running", "Preparing the specialist team…", true);
     clearRouteStatus();
     const routePool = config.preset === "multi" ? createSwarmRoutePool(routes) : null;
     const requested = Math.max(1, Math.min(10, Number($("swarmWorkers").value) || 4));
@@ -590,6 +643,7 @@
       log("Swarm finished · " + changed + " staged file(s). No project files have been written yet.");
     } catch (error) {
       if (signal.aborted) {
+        activeFinalStatus = "stopped";
         const staged = workspace?.changes.size || 0;
         log("Swarm stopped. Completed work remains staged for review.");
         $("swarmFinalSummary").textContent = staged
@@ -597,6 +651,7 @@
           : "Stopped before any file changes were staged. Apply is unavailable until an agent edits a file.";
       }
       else {
+        activeFinalStatus = "error";
         const detail = String(error?.message || error);
         const staged = workspace?.changes.size || 0;
         log("Swarm failed · " + detail);
@@ -607,16 +662,18 @@
       }
     } finally {
       if (current()) { controller = null; busyControls(false); renderChanges(); }
-      const logLines = [...$("swarmLog").querySelectorAll(".swarm-log-item")].slice(-45).map(item => item.textContent).filter(Boolean);
-      const summary = $("swarmFinalSummary")?.textContent || "Swarm run ended.";
-      api.saveHistoryChat?.({
-        id: historyId, mode: "swarm", title: task,
-        messages: [{ role: "user", content: task }, { role: "assistant", content: summary + (logLines.length ? "\n\nExecution log:\n" + logLines.join("\n") : "") }],
-        updated: Date.now()
-      });
+      const logLines = runLogLines.slice(-45);
+      const summary = $("swarmFinalSummary")?.textContent || (activeFinalStatus === "done" ? "Swarm completed." : activeFinalStatus === "error" ? "Swarm failed." : "Swarm stopped.");
+      const transcript = summary + (logLines.length ? "\n\nExecution log:\n" + logLines.join("\n") : "");
+      saveSwarmHistory(activeFinalStatus, summary, true, transcript);
+      if (!api.isPageVisible?.("swarm") && activeFinalStatus === "done") {
+        window.MonsterNotifications?.notify("swarm", "Swarm finished", task, { actionLabel: "Open Swarm", tag: "swarm-ready-" + historyId, onClick: () => api.openSwarmHistory?.(historyId) });
+      }
     }
   }
   function renderChanges() {
+    if (!swarmVisible()) { changesDirty = true; return; }
+    changesDirty = false;
     const box = $("swarmChanges"), card = $("swarmChangesCard"); if (!box || !card) return;
     const changes = workspace ? [...workspace.changes.entries()] : [];
     card.classList.toggle("hide", !changes.length);
@@ -637,7 +694,7 @@
       ? changes.length + " file(s) staged. Inspect the diffs, then apply or download the changes."
       : workspace
         ? "No file changes are staged yet. Apply becomes available after an agent edits at least one file."
-        : "Open an existing project folder or create an empty workspace before running Swarm.";
+        : "An empty workspace is ready. Run Swarm to create new files.";
   }
   async function readDiskFile(dir, fileName) {
     try { return await decodeFile(await (await dir.getFileHandle(fileName)).getFile(), fileName); }
@@ -697,12 +754,28 @@
   }
   function resetRun() {
     if (busy() || !discardChanges()) return;
-    workspace?.changes.clear(); cards.clear(); $("swarmAgents").replaceChildren(); $("swarmReviews").replaceChildren(); $("swarmLog").replaceChildren(); clearRouteStatus();
+    historyContext = null;
+    workspace?.changes.clear(); cards.clear(); agentSnapshots.clear(); stageSnapshots.clear(); reviewSnapshots.length = 0; deferredLogs.length = 0; runLogLines.length = 0; $("swarmAgents").replaceChildren(); $("swarmReviews").replaceChildren(); $("swarmLog").replaceChildren(); clearRouteStatus();
     $("swarmFinalSummary").textContent = "Ready for a new task."; $("swarmApplyResult").classList.add("hide");
     ["planning", "workers", "integration", "review", "final"].forEach((name) => stage(name, "idle", "Ready")); renderChanges();
   }
   function resizeTask() { const input = $("swarmTask"); input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 260) + "px"; }
   function bind() {
+    window.addEventListener("free-monster:open-swarm-history", (event) => {
+      const chat = event.detail?.chat;
+      if (!chat) return;
+      if (busy() && historyContext?.id === chat.id) { flushSwarmUi(); return; }
+      if (busy()) return;
+      const userText = chat.messages?.find(message => message.role === "user")?.content || chat.title || "";
+      const transcript = chat.messages?.slice().reverse().find(message => message.role === "assistant")?.content || "No saved run details.";
+      const split = transcript.split("\n\nExecution log:\n");
+      $("swarmTask").value = userText; $("swarmFinalSummary").textContent = split[0];
+      $("swarmAgents").replaceChildren(node("div", "empty", "Open a new run to build the team again. Previous run details are shown in the recent chat."));
+      $("swarmReviews").replaceChildren(node("div", "empty", "No live review cards are stored for a previous run."));
+      $("swarmLog").replaceChildren(...(split[1] || "").split("\n").filter(Boolean).map(line => node("div", "swarm-log-item", line)));
+      renderStage("final", chat.runStatus === "error" ? "error" : chat.runStatus === "done" ? "done" : "idle", chat.runProgress || "Previous run");
+      renderChanges();
+    });
     $("swarmOpen").addEventListener("click", pickFolder);
     $("swarmRemote").addEventListener("click", async () => {
       if (busy() || !discardChanges()) return;
@@ -727,8 +800,9 @@
     $("swarmApply").addEventListener("click", applyChanges);
     $("swarmDiscard").addEventListener("click", () => { if (!busy() && discardChanges()) { workspace?.changes.clear(); renderChanges(); $("swarmApplyResult").classList.add("hide"); } });
     $("swarmEmpty").addEventListener("click", () => { if (busy() || !discardChanges()) return; workspace = new agent.Workspace(); folderHandle = null; remoteWorkspace = null; projectName = "new-project"; renderWorkspace(); });
-    window.addEventListener("free-monster:navigate", (event) => { if (event.detail?.page === "swarm") { fillModels(); $("swarmTask").focus(); } });
-    window.addEventListener("free-monster:models", fillModels);
+    window.addEventListener("free-monster:navigate", (event) => { if (event.detail?.page === "swarm") { flushSwarmUi(); fillModels(); $("swarmTask").focus(); } });
+    window.addEventListener("visibilitychange", () => { if (!document.hidden) flushSwarmUi(); });
+    window.addEventListener("free-monster:models", () => { if (swarmVisible()) fillModels(); });
     window.addEventListener("beforeunload", (event) => { if (busy() || workspace?.changes.size) event.preventDefault(); });
     fillModels(); applyLayouts(); renderWorkspace(); stage("planning", "idle", "Ready"); renderChanges(); resizeTask();
   }
