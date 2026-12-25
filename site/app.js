@@ -1552,6 +1552,7 @@
         if(!currentRouterKey)throw new Error("Browser data imported. Connect the destination's local Router, then repeat the transfer to import its configuration.");
         await routerAdmin("migration/import","POST",{router:pack.router});
       }
+      window.dispatchEvent(new Event("aimonster:migration-imported"));
       location.reload();
     },
     busy:()=>state.loading||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.()),

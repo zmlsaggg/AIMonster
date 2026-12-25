@@ -20,7 +20,7 @@
     channel=ch;channel.binaryType="arraybuffer";
     channel.onopen=()=>{if(role==="send")sendPackage();else say("Secure peer connection established. Receiving migration data…");};
     channel.onmessage=async e=>{
-      if(typeof e.data==="string"){try{const m=JSON.parse(e.data);if(m.type==="start"){partCount=m.total;if(!Number.isInteger(partCount)||partCount<1||partCount>1500)throw new Error("Invalid transfer block count");parts=new Array(partCount);say("Receiving "+m.total+" encrypted-channel data blocks…");}else if(m.type==="chunk"){if(!Number.isInteger(m.index)||m.index<0||m.index>=partCount||typeof m.data!=="string")throw new Error("Invalid transfer block");parts[m.index]=m.data;}else if(m.type==="end"){if(parts.some(x=>typeof x!=="string"))throw new Error("Transfer is incomplete");const joined=parts.join("");const raw=decodeURIComponent(escape(atob(joined)));if(raw.length>MAX_BYTES)throw new Error("Migration package is too large");const pack=JSON.parse(raw);say("Importing browser data and local Router configuration…");channel?.send(JSON.stringify({type:"complete"}));await window.MonsterApi.importDeviceMigration(pack);}else if(m.type==="complete")say("Migration imported successfully on the new device.");else if(m.type==="error")say(m.message);}catch(err){say("Transfer error: "+err.message);}}else{ /* payload blocks are sent as base64 text to keep cross-browser framing deterministic */ }
+      if(typeof e.data==="string"){try{const m=JSON.parse(e.data);if(m.type==="start"){partCount=m.total;if(!Number.isInteger(partCount)||partCount<1||partCount>1500)throw new Error("Invalid transfer block count");parts=new Array(partCount);say("Receiving "+m.total+" encrypted-channel data blocks…");}else if(m.type==="chunk"){if(!Number.isInteger(m.index)||m.index<0||m.index>=partCount||typeof m.data!=="string")throw new Error("Invalid transfer block");parts[m.index]=m.data;}else if(m.type==="end"){if(parts.some(x=>typeof x!=="string"))throw new Error("Transfer is incomplete");const joined=parts.join("");const raw=decodeURIComponent(escape(atob(joined)));if(raw.length>MAX_BYTES)throw new Error("Migration package is too large");const pack=JSON.parse(raw);say("Importing browser data and local Router configuration…");await window.MonsterApi.importDeviceMigration(pack);}else if(m.type==="complete")say("Migration imported successfully on the new device.");else if(m.type==="error")say(m.message);}catch(err){say("Transfer error: "+err.message);}}else{ /* payload blocks are sent as base64 text to keep cross-browser framing deterministic */ }
     };
   }
   async function sendPackage(){
@@ -34,6 +34,7 @@
       channel.send(JSON.stringify({type:"end"}));say("All data sent. Waiting for the new device to finish importing…");
     }catch(error){say("Could not send migration: "+error.message);}
   }
+  window.addEventListener("aimonster:migration-imported",()=>{try{channel?.send(JSON.stringify({type:"complete"}));}catch{}});
   $("transferSend").addEventListener("click",async()=>{
     fresh();role="send";expires=Date.now()+5*60*1000;peer();bindChannel(pc.createDataChannel("aimonster-migration",{ordered:true}));
     const offer=await pc.createOffer();await pc.setLocalDescription(offer);await waitIce(pc);
