@@ -270,6 +270,7 @@ test('GitHub: a private app of the user, then a sign-in without a code; later on
     if (u.endsWith('/git/ref/heads/main')) return json({ object: { sha: 'base-head' } });
     if (u.endsWith('/git/refs') && init.method === 'POST') return json({ ref: 'refs/heads/aimonster/test' });
     if (u.endsWith('/git/commits/base-head')) return json({ sha: 'base-head', tree: { sha: 'base-tree' } });
+    if (u.endsWith('/git/commits/new-head')) return json({ sha: 'new-head', tree: { sha: 'base-tree' } });
     if (u.endsWith('/git/blobs') && init.method === 'POST') return json({ sha: 'blob-' + (++blobNumber) });
     if (u.endsWith('/git/trees') && init.method === 'POST') {
       assert.equal(init.body ? JSON.parse(init.body).base_tree : null, 'base-tree');

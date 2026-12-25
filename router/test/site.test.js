@@ -91,7 +91,7 @@ test('Windows and Android builds package the same AI Monster site', () => {
   assert.match(workflow, /aimonster-windows-x64/);
   assert.match(rust, /read_project_folder/);
   assert.match(rust, /write_project_changes/);
-  assert.match(rust, /starts_with\\(&root\\)/);
+  assert.match(rust, /starts_with\(&root\)/);
   assert.match(rust, /MAX_TOTAL_BYTES/);
   assert.doesNotThrow(() => JSON.parse(fs.readFileSync(path.resolve('apps/desktop/src-tauri/capabilities/default.json'), 'utf8')));
 });
