@@ -1856,7 +1856,7 @@
       window.dispatchEvent(new Event("aimonster:migration-imported"));
       setTimeout(()=>location.reload(),450);
     },
-    busy:()=>state.activeRuns.size>0||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.()),
+    busy:()=>state.activeRuns.size>0||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.())||Boolean(window.MonsterSwarm?.busy?.()),
     config:()=>({preset:source(),model:source()==="multi"&&!state.connected?"":currentModel(),models:state.models,activeModels:source()==="multi"?providers.models():[]}),
     async complete(body,signal,options={}){
       const started=performance.now();let ok=false,error,model=body.model;

@@ -267,9 +267,11 @@
       const card = agentCard(snapshot.id, snapshot.title, snapshot.model, snapshot.status, snapshot.detail);
       if (card) snapshot.activity.forEach(item => appendAgentActivity(card, item.text, item.failed));
     }
+    if (!agentSnapshots.size) agents.append(node("div", "empty", "Saved Swarm run · open a new run to build the specialist team again."));
     const reviews = $("swarmReviews");
     reviews.replaceChildren();
     reviewSnapshots.forEach(review => appendReview(review));
+    if (!reviewSnapshots.length) reviews.append(node("div", "empty", "No live review cards are stored for this previous run."));
     if (deferredLogs.length) {
       const pending = deferredLogs.splice(0);
       pending.forEach(appendSwarmLog);
@@ -769,11 +771,18 @@
       const userText = chat.messages?.find(message => message.role === "user")?.content || chat.title || "";
       const transcript = chat.messages?.slice().reverse().find(message => message.role === "assistant")?.content || "No saved run details.";
       const split = transcript.split("\n\nExecution log:\n");
+      const lines = (split[1] || "").split("\n").filter(Boolean);
+      const status = chat.runStatus === "error" ? "error" : chat.runStatus === "done" ? "done" : "idle";
+      const label = chat.runProgress || "Previous run";
+      historyContext = null; routeStatusText = "";
+      cards.clear(); agentSnapshots.clear(); stageSnapshots.clear(); reviewSnapshots.length = 0;
+      deferredLogs.splice(0, deferredLogs.length, ...lines); runLogLines.splice(0, runLogLines.length, ...lines);
+      stageSnapshots.set("final", { status, label });
       $("swarmTask").value = userText; $("swarmFinalSummary").textContent = split[0];
-      $("swarmAgents").replaceChildren(node("div", "empty", "Open a new run to build the team again. Previous run details are shown in the recent chat."));
-      $("swarmReviews").replaceChildren(node("div", "empty", "No live review cards are stored for a previous run."));
-      $("swarmLog").replaceChildren(...(split[1] || "").split("\n").filter(Boolean).map(line => node("div", "swarm-log-item", line)));
-      renderStage("final", chat.runStatus === "error" ? "error" : chat.runStatus === "done" ? "done" : "idle", chat.runProgress || "Previous run");
+      $("swarmAgents").replaceChildren(node("div", "empty", "Saved Swarm run · open a new run to build the specialist team again."));
+      $("swarmReviews").replaceChildren(node("div", "empty", "No live review cards are stored for this previous run."));
+      $("swarmLog").replaceChildren(...lines.map(line => node("div", "swarm-log-item", line)));
+      renderStage("final", status, label);
       renderChanges();
     });
     $("swarmOpen").addEventListener("click", pickFolder);
