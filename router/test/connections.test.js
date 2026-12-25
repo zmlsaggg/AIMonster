@@ -259,14 +259,16 @@ test('GitHub: a private app of the user, then a sign-in without a code; later on
   assert.doesNotMatch(fs.readFileSync(path.join(HOME, 'connections.json'), 'utf8'), /shh|ghu_1/);
 
   const gitCalls = [];
-  let blobNumber = 0;
+  let blobNumber = 0, branchLookups = 0;
   handler = (u, init = {}) => {
     gitCalls.push({ url: u, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
-    if (u.endsWith('/git/ref/heads/aimonster/test') && !init.method) return json({ message: 'not found' }, 404);
+    if (u.endsWith('/git/ref/heads/aimonster/test') && !init.method) {
+      branchLookups++;
+      return branchLookups === 1 ? json({ message: 'not found' }, 404) : json({ object: { sha: 'new-head' } });
+    }
     if (u.endsWith('/repos/octo/demo')) return json({ default_branch: 'main' });
     if (u.endsWith('/git/ref/heads/main')) return json({ object: { sha: 'base-head' } });
     if (u.endsWith('/git/refs') && init.method === 'POST') return json({ ref: 'refs/heads/aimonster/test' });
-    if (u.endsWith('/git/ref/heads/aimonster/test')) return json({ object: { sha: 'new-head' } });
     if (u.endsWith('/git/commits/base-head')) return json({ sha: 'base-head', tree: { sha: 'base-tree' } });
     if (u.endsWith('/git/blobs') && init.method === 'POST') return json({ sha: 'blob-' + (++blobNumber) });
     if (u.endsWith('/git/trees') && init.method === 'POST') {
