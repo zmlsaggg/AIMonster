@@ -412,7 +412,7 @@
       cached.el.append(body); cached.body = body; cached.bodySignature = bodySignature;
       return cached.el;
     }
-    function draw() {    function draw() {
+    function draw() {
       search.placeholder = tr("providers.search", "Search providers"); search.setAttribute("aria-label", search.placeholder);
       const focused = document.activeElement?.dataset?.focus, typed = document.activeElement?.dataset?.key, items = source.items(), value = typed && document.activeElement.value;
       const activeSlugs = new Set(items.map((item) => item.slug));
