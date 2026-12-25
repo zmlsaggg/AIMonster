@@ -25,6 +25,7 @@
   };
   const providers=window.MonsterProviders.createProviders({local:storageOf("localStorage"),session:storageOf("sessionStorage")});
   let browserList,catalogReady;
+  let resumeFrame=0;
   const el = {
     remember:$("rememberKey"), customModel:$("customModel"), model:$("chatModel"), prompt:$("promptInput"),
     stream:$("chatStream"), result:$("connectionResult"), toast:$("toast"),
@@ -217,6 +218,21 @@
   function toast(message){
     el.toast.textContent=message;el.toast.classList.add("on");
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.toast.classList.remove("on"),2600);
+  }
+  // Browsers throttle background tabs and may restore a stale layout surface.
+  // Re-measure only the visible page; do not rebuild messages or restart requests.
+  function refreshVisibleLayout(){
+    if(document.hidden)return;
+    if(resumeFrame)cancelAnimationFrame(resumeFrame);
+    resumeFrame=requestAnimationFrame(()=>{
+      resumeFrame=0;
+      const page=$("page-"+state.page);
+      if(!page?.classList.contains("active"))return;
+      void page.getBoundingClientRect().height;
+      const wrap=page.querySelector(".chatwrap");
+      if(wrap)void wrap.getBoundingClientRect().height;
+      if(state.page==="playground")resizePrompt();
+    });
   }
   function onPageChanged(page){
     state.page=page;
@@ -1294,7 +1310,14 @@
       safeStore(sessionStorage,KEY_STORAGE,JSON.stringify(state.keys));
       if(key)connect("router",true);else{state.routerProviders=null;showSettings();if(state.page==="providers")showProviders();}
     });
-    window.addEventListener("focus",pull);document.addEventListener("visibilitychange",pull);setInterval(pull,60000);
+    const resume=()=>{if(document.hidden)return;pull();refreshVisibleLayout();};
+    window.addEventListener("focus",resume);
+    window.addEventListener("pageshow",resume);
+    document.addEventListener("visibilitychange",resume);
+    window.addEventListener("resize",refreshVisibleLayout,{passive:true});
+    // Poll while managing providers; the chat page syncs once when it resumes.
+    const periodicPull=()=>{if(state.page==="providers"||state.page==="settings")pull();};
+    setInterval(periodicPull,60000);
     $("refreshConnections").addEventListener("click",openConnections);
     document.querySelectorAll(".use-accounts").forEach(b=>b.addEventListener("click",()=>{window.MonsterConnections.setEnabled(!window.MonsterConnections.enabled());showAccountsSwitch();}));
     showAccountsSwitch();

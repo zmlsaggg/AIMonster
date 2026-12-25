@@ -100,10 +100,10 @@ svg.chev{width:14px;height:14px;color:var(--muted)}
 }
 
 /* pages */
-main{min-width:0}
+main{min-width:0;min-height:100dvh;background:var(--bg)}
 main .logo{font-size:20px}
 .mobilebar{display:none}
-.page{display:none;min-width:0}.page.active{display:block}
+.page{display:none;min-width:0;background:var(--bg)}.page.active{display:block;background:var(--bg)}
 .page:not(#page-playground,#page-agent){max-width:1024px;margin:0 auto;padding:44px 32px 72px}
 #page-chats.page{max-width:832px}
 .ph{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;min-height:36px;margin-bottom:24px}
@@ -166,6 +166,10 @@ textarea{resize:vertical;line-height:1.5}
 .planpill .sep{opacity:.5}
 .welcome-chat{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 20px;margin-bottom:28px}
 .welcome-chat img{height:36px}
+/* Give the main home mark room to breathe on wide screens. */
+#welcomeState{gap:18px}
+#welcomeState img{width:clamp(76px,5.5vw,92px);height:clamp(76px,5.5vw,92px);padding:12px;object-fit:contain;border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,var(--panel),var(--panel2));box-shadow:0 12px 32px color-mix(in srgb,var(--brand) 13%,transparent)}
+#welcomeState h2{font-size:clamp(36px,3vw,46px)}
 .welcome-chat h2{font:330 40px/1.2 var(--serif);letter-spacing:-.03em;text-align:left}
 .is-empty{justify-content:center}
 .is-empty .chatbar{position:absolute;top:0;left:0;right:0}
@@ -402,6 +406,9 @@ td{padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:middle}t
   .g2,.g3,.how,.level,.custom-model-form,.custom-chains-list,.provider-model-tags{grid-template-columns:minmax(0,1fr)}
   .hero .in{padding:20px}
   .welcome-chat h2{font-size:30px}.welcome-chat img{height:28px}
+  #welcomeState{gap:12px}
+  #welcomeState img{width:60px;height:60px;padding:8px;border-radius:18px}
+  #welcomeState h2{font-size:30px}
   .modelsel select{max-width:min(150px,36vw)}
   .model-picker-trigger{width:min(210px,42vw)}
   .model-picker-menu{right:-2px;width:min(360px,calc(100vw - 24px))}
