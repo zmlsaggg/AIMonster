@@ -41,7 +41,7 @@ test('playground home mark scales up and tab resume refreshes layout without rep
   assert.match(app, /function refreshVisibleLayout\(\)/);
   assert.match(app, /window\.addEventListener\("pageshow",event=>\{if\(event\.persisted\)resume\(\);\}\)/);
   assert.match(app, /document\.addEventListener\("visibilitychange",resume\)/);
-  assert.match(app, /page\.getBoundingClientRect\(\)/);
+  assert.doesNotMatch(app, /page\.getBoundingClientRect/);
   assert.match(app, /const periodicPull=\(\)=>\{if\(state\.page==="providers"\|\|state\.page==="settings"\)pull\(\);\};/);
   assert.match(app, /setInterval\(periodicPull,60000\)/);
 });
