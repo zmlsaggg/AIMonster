@@ -532,6 +532,14 @@ const TOOLS = {
       return { path: '/' + raw };
     }],
   yadisk_write_file: ['yandex', true, 'Create or replace a text file on Yandex Disk.', { path: str('File path'), content: str('Text') }, ['path', 'content'],
+    async (a) => {
+      const raw = String(a.path || '').replace(/^disk:/, '').replace(/^\/+/, '');
+      const path = 'disk:/' + raw;
+      const href = (await call('yandex', YA + '/upload?overwrite=true&path=' + encodeURIComponent(path))).href;
+      const r = await http(href, { method: 'PUT', body: a.content });
+      if (!r.ok) throw new HttpError(502, 'Yandex Disk: HTTP ' + r.status);
+      return { saved: '/' + raw };
+    }],
     async (a) => { const { href } = await call('yandex', `${YA}/upload?overwrite=true&path=${encodeURIComponent(a.path)}`); const r = await http(href, { method: 'PUT', body: a.content }); if (!r.ok) throw new HttpError(502, `Yandex Disk: HTTP ${r.status}`); return { saved: a.path }; }],
 };
 

@@ -41,8 +41,10 @@
     return decodeResult(result);
   }
   async function runText(name, args) {
-    const result = await run(name, args);
-    return typeof result === "string" ? result : JSON.stringify(result);
+    const available = await tools();
+    if (!available.some(tool => tool.function?.name === name)) throw new Error("The connected account does not expose " + name + ".");
+    const result = await api.runAccountTool(available, name, args, () => true);
+    return typeof result === "string" ? result : String(result ?? "");
   }
   function ensureModal() {
     if (modal) return;
