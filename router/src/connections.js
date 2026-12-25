@@ -435,6 +435,49 @@ const TOOLS = {
       const r = await call('github', `${base}/contents/${seg(a.path)}`, post({ message: a.message, branch: a.branch, content: Buffer.from(a.content).toString('base64'), ...(old?.sha ? { sha: old.sha } : {}) }, 'PUT'));
       return { commit: r.commit?.html_url };
     }],
+  github_commit_files: ['github', true, 'Commit multiple edited files to one Git branch in a single commit. Creates the branch from the repository default branch when it does not exist.', {
+    ...REPO, branch: str('Target branch; use a feature branch for review'), message: str('Commit message'),
+    files: { type: 'array', items: { type: 'object', properties: { path: str('Repository-relative path'), content: str('Full file content') }, required: ['path', 'content'] } }
+  }, ['repo', 'branch', 'message', 'files'],
+    async (a) => {
+      const base = repo(a), branch = String(a.branch || '').trim(), files = Array.isArray(a.files) ? a.files : [];
+      if (!/^[A-Za-z0-9._/-]{1,120}$/.test(branch) || branch.startsWith('/') || branch.split('/').some((part) => !part || part === '.' || part === '..')) throw new HttpError(400, 'Invalid Git branch name');
+      if (!files.length || files.length > 100) throw new HttpError(400, 'Commit between 1 and 100 files at a time');
+      let total = 0;
+      const clean = files.map((file) => {
+        const path = String(file?.path || '');
+        const content = String(file?.content ?? '');
+        if (!path || path.startsWith('/') || path.includes('\\') || path.split('/').some((part) => !part || part === '.' || part === '..')) throw new HttpError(400, 'Every file needs a safe repository-relative path');
+        if (/^(?:\.env(?:\.|$)|\.git(?:\/|$)|node_modules(?:\/|$)|.*(?:id_rsa|\.pem|\.key)$)/i.test(path)) throw new HttpError(400, 'Secret and dependency files cannot be committed from a workspace');
+        if (Buffer.byteLength(content) > 512 * 1024) throw new HttpError(400, 'A changed file exceeds 512 KB: ' + path);
+        total += Buffer.byteLength(content);
+        return { path, content };
+      });
+      if (new Set(clean.map((file) => file.path)).size !== clean.length) throw new HttpError(400, 'The same file path was supplied more than once');
+      if (total > 5 * 1024 * 1024) throw new HttpError(400, 'The workspace commit exceeds 5 MB');
+      const missing = (error) => { if (error.upstream === 404) return null; throw error; };
+      let ref = await call('github', base + '/git/ref/heads/' + seg(branch)).catch(missing);
+      if (!ref) {
+        const defaultBranch = (await call('github', base)).default_branch;
+        const root = await call('github', base + '/git/ref/heads/' + seg(defaultBranch));
+        try {
+          await call('github', base + '/git/refs', post({ ref: 'refs/heads/' + branch, sha: root.object.sha }));
+        } catch (error) {
+          if (error.upstream !== 422) throw error; // another client created the same branch
+        }
+        ref = await call('github', base + '/git/ref/heads/' + seg(branch));
+      }
+      const parent = await call('github', base + '/git/commits/' + encodeURIComponent(ref.object.sha));
+      const blobs = [];
+      for (const file of clean) {
+        const blob = await call('github', base + '/git/blobs', post({ content: file.content, encoding: 'utf-8' }));
+        blobs.push({ path: file.path, mode: '100644', type: 'blob', sha: blob.sha });
+      }
+      const tree = await call('github', base + '/git/trees', post({ base_tree: parent.tree.sha, tree: blobs }));
+      const commit = await call('github', base + '/git/commits', post({ message: String(a.message || 'Update workspace'), tree: tree.sha, parents: [parent.sha] }));
+      await call('github', base + '/git/refs/heads/' + seg(branch), post({ sha: commit.sha, force: false }, 'PATCH'));
+      return { commit: commit.html_url, branch, files: clean.length };
+    }],
   github_create_pull_request: ['github', true, 'Open a pull request.', { ...REPO, title: str('Title'), body: str('Text, Markdown'), head: str('Branch with the changes'), base: str('Target branch; empty for the default one') }, ['repo', 'title', 'head'],
     async (a) => ({ url: (await call('github', `${repo(a)}/pulls`, post({ title: a.title, body: a.body || '', head: a.head, base: a.base || (await call('github', repo(a))).default_branch }))).html_url })],
   vercel_list_projects: ['vercel', false, 'List the Vercel projects of the signed-in account.', {}, [],
@@ -448,7 +491,17 @@ const TOOLS = {
       return { id: d.id, url: `https://${d.url}`, state: d.readyState };
     }],
   drive_search: ['gdrive', false, 'Search files in Google Drive by name or content. An empty query lists the newest files.', { query: str('Words to find') }, [],
+    async (a) => { const text = String(a.query || '').replace(/[\\']/g, '\\  drive_search: ['gdrive', false, 'Search files in Google Drive by name or content. An empty query lists the newest files.', { query: str('Words to find') }, [],
     async (a) => { const text = String(a.query || '').replace(/[\\']/g, '\\$&'); const q = `trashed = false${text ? ` and (name contains '${text}' or fullText contains '${text}')` : ''}`; return (await call('gdrive', `${DRIVE}?${new URLSearchParams({ q, pageSize: 40, fields: 'files(id,name,mimeType,modifiedTime)', ...(text ? {} : { orderBy: 'modifiedTime desc' }) })}`)).files; }],
+'); const q = `trashed = false${text ? ` and (name contains '${text}' or fullText contains '${text}')` : ''}`; return (await call('gdrive', `${DRIVE}?${new URLSearchParams({ q, pageSize: 40, fields: 'files(id,name,mimeType,modifiedTime)', ...(text ? {} : { orderBy: 'modifiedTime desc' }) })}`)).files; }],
+  drive_list_folder: ['gdrive', false, 'List the direct files and folders inside a Google Drive folder.', { folder_id: str('Folder ID; use root for My Drive') }, [],
+    async (a) => {
+      const folder = String(a.folder_id || 'root').replace(/['\\]/g, '');
+      const q = "'" + folder + "' in parents and trashed = false";
+      return call('gdrive', DRIVE + '?' + new URLSearchParams({ q, pageSize: 1000, orderBy: 'folder,name', fields: 'files(id,name,mimeType,modifiedTime,parents,webViewLink,size)' }));
+    }],
+  drive_create_folder: ['gdrive', true, 'Create a folder in Google Drive.', { name: str('Folder name'), folder_id: str('Parent folder ID; optional') }, ['name'],
+    async (a) => call('gdrive', DRIVE + '?fields=id,name,mimeType,parents', post({ name: a.name, mimeType: 'application/vnd.google-apps.folder', ...(a.folder_id ? { parents: [a.folder_id] } : {}) }))],
   drive_read_file: ['gdrive', false, 'Read a text file, document or spreadsheet from Google Drive.', { file_id: str('File ID') }, ['file_id'],
     async (a) => {
       const url = `${DRIVE}/${encodeURIComponent(a.file_id)}`;
@@ -456,16 +509,19 @@ const TOOLS = {
       const native = mimeType.startsWith('application/vnd.google-apps.');
       return textOf(await call('gdrive', native ? `${url}/export?mimeType=${encodeURIComponent(mimeType.endsWith('.spreadsheet') ? 'text/csv' : 'text/plain')}` : `${url}?alt=media`, {}, true));
     }],
-  drive_create_file: ['gdrive', true, 'Create a text file in Google Drive.', { name: str('File name'), content: str('Text') }, ['name', 'content'],
+  drive_create_file: ['gdrive', true, 'Create a text file in Google Drive. Existing source files are read-only; save edited copies beside the originals.', { name: str('File name'), content: str('Text'), folder_id: str('Parent folder ID; optional') }, ['name', 'content'],
     async (a) => {
-      const mark = `m${random()}`;
-      const body = `--${mark}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: a.name })}\r\n--${mark}\r\ncontent-type: text/plain; charset=UTF-8\r\n\r\n${a.content}\r\n--${mark}--`;
-      return call('gdrive', 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink', { method: 'POST', headers: { 'content-type': `multipart/related; boundary=${mark}` }, body });
+      const mark = 'm' + random();
+      const metadata = { name: a.name, ...(a.folder_id ? { parents: [a.folder_id] } : {}) };
+      const body = '--' + mark + '\\r\\ncontent-type: application/json; charset=UTF-8\\r\\n\\r\\n' + JSON.stringify(metadata) + '\\r\\n--' + mark + '\\r\\ncontent-type: text/plain; charset=UTF-8\\r\\n\\r\\n' + a.content + '\\r\\n--' + mark + '--';
+      return call('gdrive', 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink', { method: 'POST', headers: { 'content-type': 'multipart/related; boundary=' + mark }, body });
     }],
   yadisk_list: ['yandex', false, 'List a folder of Yandex Disk.', { path: str('Folder, for example /Documents; empty for the root') }, [],
     async (a) => (await call('yandex', `${YA}?${new URLSearchParams({ path: `disk:/${String(a.path || '').replace(/^(disk:)?\/+/, '')}`, limit: 200, sort: '-modified' })}`))._embedded?.items.map((i) => ({ path: i.path, type: i.type, size: i.size, modified: i.modified })) || 'Not a folder'],
   yadisk_read_file: ['yandex', false, 'Read a text file from Yandex Disk.', { path: str('File path') }, ['path'],
     async (a) => { const { href } = await call('yandex', `${YA}/download?path=${encodeURIComponent(a.path)}`); const r = await http(href); if (!r.ok) throw new HttpError(502, `Yandex Disk: HTTP ${r.status}`); return textOf(r); }],
+  yadisk_create_folder: ['yandex', true, 'Create a folder on Yandex Disk.', { path: str('Full folder path, such as /Projects/My App') }, ['path'],
+    async (a) => { await call('yandex', YA + '?' + new URLSearchParams({ path: a.path }), { method: 'PUT' }); return { path: a.path }; }],
   yadisk_write_file: ['yandex', true, 'Create or replace a text file on Yandex Disk.', { path: str('File path'), content: str('Text') }, ['path', 'content'],
     async (a) => { const { href } = await call('yandex', `${YA}/upload?overwrite=true&path=${encodeURIComponent(a.path)}`); const r = await http(href, { method: 'PUT', body: a.content }); if (!r.ok) throw new HttpError(502, `Yandex Disk: HTTP ${r.status}`); return { saved: a.path }; }],
 };
