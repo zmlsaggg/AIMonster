@@ -24,9 +24,13 @@
   let driveItems = [], yandexItems = [];
   let accountsCache = null;
 
-  async function tools() {
-    accountsCache = await api.accountTools();
-    return accountsCache || [];
+  let accountsLoading = null;
+  async function tools(refresh = false) {
+    if (refresh) accountsCache = null;
+    if (accountsCache) return accountsCache;
+    accountsLoading ||= api.accountTools().finally(() => { accountsLoading = null; });
+    accountsCache = await accountsLoading || [];
+    return accountsCache;
   }
   async function run(name, args = {}) {
     const available = await tools();
@@ -330,10 +334,12 @@
   function open() {
     ensureModal();
     currentMode = "github"; selectedRepo = null; driveId = "root"; drivePath = ""; yandexPath = "/";
+    accountsCache = null;
     updateTabs();
     return new Promise(resolve => {
       resolver = resolve;
       modal.showModal();
+      tools(true).catch(() => {});
       loadMode();
     });
   }

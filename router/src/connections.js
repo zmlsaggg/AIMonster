@@ -525,7 +525,12 @@ const TOOLS = {
   yadisk_read_file: ['yandex', false, 'Read a text file from Yandex Disk.', { path: str('File path') }, ['path'],
     async (a) => { const { href } = await call('yandex', `${YA}/download?path=${encodeURIComponent(a.path)}`); const r = await http(href); if (!r.ok) throw new HttpError(502, `Yandex Disk: HTTP ${r.status}`); return textOf(r); }],
   yadisk_create_folder: ['yandex', true, 'Create a folder on Yandex Disk.', { path: str('Full folder path, such as /Projects/My App') }, ['path'],
-    async (a) => { await call('yandex', YA + '?' + new URLSearchParams({ path: a.path }), { method: 'PUT' }); return { path: a.path }; }],
+    async (a) => {
+      const raw = String(a.path || '').replace(/^disk:/, '').replace(/^\/+/, '');
+      const path = 'disk:/' + raw;
+      await call('yandex', YA + '?' + new URLSearchParams({ path }), { method: 'PUT' });
+      return { path: '/' + raw };
+    }],
   yadisk_write_file: ['yandex', true, 'Create or replace a text file on Yandex Disk.', { path: str('File path'), content: str('Text') }, ['path', 'content'],
     async (a) => { const { href } = await call('yandex', `${YA}/upload?overwrite=true&path=${encodeURIComponent(a.path)}`); const r = await http(href, { method: 'PUT', body: a.content }); if (!r.ok) throw new HttpError(502, `Yandex Disk: HTTP ${r.status}`); return { saved: a.path }; }],
 };
