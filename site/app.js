@@ -1544,7 +1544,10 @@
         for(const [key,value] of Object.entries(values))if(typeof value==="string")target.setItem(key,value);
       }
       // Preserve the destination Router's own authentication key and machine binding.
-      if(currentRouterKey){state.keys.router=currentRouterKey;saveSettings();}
+      if(currentRouterKey){
+        state.keys.router=currentRouterKey;
+        for(const name of ["localStorage","sessionStorage"]){try{const store=window[name],saved=JSON.parse(store.getItem(KEY_STORAGE)||"{}");saved.router=currentRouterKey;store.setItem(KEY_STORAGE,JSON.stringify(saved));}catch{}}
+      }
       if(pack.router){
         if(!currentRouterKey)throw new Error("Browser data imported. Connect the destination's local Router, then repeat the transfer to import its configuration.");
         await routerAdmin("migration/import","POST",{router:pack.router});
