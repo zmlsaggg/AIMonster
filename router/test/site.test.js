@@ -31,6 +31,19 @@ const csvPromptRows = (text) => {
 };
 
 
+test('playground home mark scales up and tab resume refreshes layout without replaying chat', () => {
+  const html = read('index.html');
+  const css = read('styles.css');
+  const app = read('app.js');
+  assert.match(html, /id="welcomeState"/);
+  assert.match(css, /#welcomeState img\s*\{[^}]*width:clamp\(76px,5\.5vw,92px\)/);
+  assert.match(css, /#welcomeState img\s*\{[^}]*border-radius:24px/);
+  assert.match(app, /function refreshVisibleLayout\(\)/);
+  assert.match(app, /window\.addEventListener\("pageshow",resume\)/);
+  assert.match(app, /document\.addEventListener\("visibilitychange",resume\)/);
+  assert.match(app, /page\.getBoundingClientRect\(\)/);
+});
+
 test('Pages app has every section and only bundled assets', () => {
   const html = read('index.html');
   for (const section of ['overview','providers','connect','playground','chats','models','activity','agent','swarm','settings','projects','library']) {
