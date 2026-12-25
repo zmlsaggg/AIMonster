@@ -1,6 +1,6 @@
 // The Plugins page: a directory of the plugins people use most, a search, filters and a personal shelf.
 // Nothing here sends keys anywhere. A plugin is either built in (AI Monster signs in to the account in Connections)
-// or a shortcut that opens the plugin's own page, where the account is connected.
+// Every visible entry is backed by a real Router connection. Unsupported shortcuts are not shown.
 (() => {
   "use strict";
   const ADDED_KEY = "aimonster-plugins-v1";
@@ -217,8 +217,7 @@
       b.append(el("span", "plugin-dot", mono(plugin.name)), el("span", "", plugin.name));
       b.addEventListener("click", () => {
         window.MonsterApi?.closeMenus?.();
-        if (plugin.builtin) { window.MonsterApi?.navigate?.("connections"); connectBuiltin(plugin); }
-        else window.open(plugin.url, "_blank", "noopener,noreferrer");
+        window.MonsterApi?.navigate?.("connections"); connectBuiltin(plugin);
       });
       items.append(b);
     }
