@@ -1526,6 +1526,31 @@
     },
     openPluginsSearch(query){navigate("connections");const input=$("pluginSearch");if(input){input.value=query||"";input.dispatchEvent(new Event("input",{bubbles:true}));}},
     toast,navigate,openSettings,explain:friendlyError,closeMenus:()=>toggleMenus(),
+    async exportDeviceMigration(){
+      const storage={local:{},session:{}};
+      for(const [name,target] of [["localStorage",storage.local],["sessionStorage",storage.session]]){
+        try{const source=window[name];for(let i=0;i<source.length;i++){const key=source.key(i);target[key]=source.getItem(key);}}catch{}
+      }
+      let router=null;
+      if(state.keys.router){try{router=await routerAdmin("migration/export");}catch(error){throw new Error("Could not export local Router data: "+error.message);}}
+      return {format:"aimonster-device-migration",version:1,createdAt:new Date().toISOString(),storage,router};
+    },
+    async importDeviceMigration(pack){
+      if(!pack||pack.format!=="aimonster-device-migration"||pack.version!==1)throw new Error("Unsupported or damaged migration package");
+      const currentRouterKey=state.keys.router;
+      for(const [name,values] of [["localStorage",pack.storage?.local],["sessionStorage",pack.storage?.session]]){
+        if(!values||typeof values!=="object")continue;
+        const target=window[name];for(let i=target.length-1;i>=0;i--)target.removeItem(target.key(i));
+        for(const [key,value] of Object.entries(values))if(typeof value==="string")target.setItem(key,value);
+      }
+      // Preserve the destination Router's own authentication key and machine binding.
+      if(currentRouterKey){state.keys.router=currentRouterKey;saveSettings();}
+      if(pack.router){
+        if(!currentRouterKey)throw new Error("Browser data imported. Connect the destination's local Router, then repeat the transfer to import its configuration.");
+        await routerAdmin("migration/import","POST",{router:pack.router});
+      }
+      location.reload();
+    },
     busy:()=>state.loading||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.()),
     config:()=>({preset:source(),model:source()==="multi"&&!state.connected?"":currentModel(),models:state.models,activeModels:source()==="multi"?providers.models():[]}),
     async complete(body,signal,options={}){

@@ -8,7 +8,7 @@
 <meta name="build" content="20261225-r26">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://api.qrserver.com; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self';">
 <title>AI Monster</title>
 <meta name="description" content="AI Monster — one workspace for free AI models and smart routing.">
 <link rel="icon" href="assets/icon.png" type="image/png">
@@ -21,7 +21,8 @@
 <script defer src="connections.js?v=20261225-r26"></script>
 <script defer src="i18n.js?v=20261225-r26"></script>
 <script defer src="model-picker.js?v=20261225-r26"></script>
-<script defer src="app.js?v=20261225-r26"></script>
+<script defer src="app.js?v=20261225-r27"></script>
+<script defer src="device-transfer.js?v=20261225-r27"></script>
 <script defer src="agent.js?v=20261225-r26"></script>
 <script defer src="swarm.js?v=20261225-r26"></script>
 <script defer src="features.js?v=20261225-r26"></script>
@@ -513,7 +514,7 @@
   </section>
 
   <section class="page" id="page-settings">
-    <header class="ph"><div><h1 data-i18n="page.settings">Settings</h1></div></header>
+    <header class="ph"><div><h1 data-i18n="page.settings">Settings</h1></div><button class="btn p" id="deviceTransferOpen" type="button">⇄ Transfer to another device</button></header>
     <div class="setlayout">
       <div class="setnav" role="group" aria-label="Settings sections">
         <button type="button" data-section="local"><svg class="i" aria-hidden="true"><use href="#i-router"/></svg><span data-i18n="settings.localServer">Local server</span></button>
@@ -598,6 +599,22 @@
     <div class="global-search-inputrow"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Search chats, projects, prompts, models…" data-i18n-placeholder="search.placeholder"><button class="iconbtn" id="globalSearchClose" type="button" aria-label="Close search" data-i18n="search.close" data-i18n-attr="aria-label">×</button></div>
     <div class="global-search-results" id="globalSearchResults"></div>
     <div class="global-search-footer"><span data-i18n="search.navigate">Navigate</span><kbd>↑</kbd><kbd>↓</kbd><span data-i18n="search.open">Open</span><kbd>↵</kbd><span data-i18n="search.closeHint">Close</span><kbd>Esc</kbd></div>
+  </div>
+</div>
+
+
+<div class="settings-modal" id="deviceTransferModal" hidden aria-hidden="true">
+  <div class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="deviceTransferTitle">
+    <header class="settings-modal-head"><div><small>AI MONSTER · DEVICE MIGRATION</small><h2 id="deviceTransferTitle">Transfer your ecosystem</h2></div><button class="iconbtn" id="deviceTransferClose" type="button" aria-label="Close">×</button></header>
+    <p class="muted small">Copy browser settings, provider keys, chats and local Router configuration to another device. The source device is not erased.</p>
+    <div class="row mt"><button class="btn p" id="transferSend" type="button">This is the old device</button><button class="btn" id="transferReceive" type="button">This is the new device</button></div>
+    <p class="muted small mt" id="transferStatus" role="status" aria-live="polite">Choose a device role to begin. QR codes expire after five minutes.</p>
+    <div id="transferQrWrap" class="hide mt" style="text-align:center"><img id="transferQr" alt="Temporary connection QR code" style="max-width:min(100%,360px);background:#fff;padding:12px;border-radius:12px"><p class="muted xs" id="transferQrHint">Scan this code on the other device.</p></div>
+    <video id="transferCamera" class="hide mt" playsinline muted style="width:100%;max-height:260px;background:#111;border-radius:12px"></video>
+    <label class="label mt" for="transferPaste">If scanning is unavailable, paste the QR contents here</label>
+    <textarea id="transferPaste" rows="3" spellcheck="false" placeholder="Paste the temporary offer or answer"></textarea>
+    <div class="row mt"><button class="btn" id="transferApplyPaste" type="button">Use pasted code</button><button class="btn" id="transferCameraStart" type="button">Scan with camera</button><button class="btn d" id="transferCancel" type="button">Cancel transfer</button></div>
+    <p class="muted xs mt">The QR contains temporary WebRTC connection details, not your API keys or chat contents. Data travels through an encrypted peer-to-peer channel. A public STUN service may see connection metadata; no migration payload is uploaded to it.</p>
   </div>
 </div>
 
