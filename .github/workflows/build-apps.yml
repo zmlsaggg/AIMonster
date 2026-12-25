@@ -83,7 +83,9 @@ jobs:
         shell: bash
         run: |
           sdkmanager --licenses <<< "$(printf 'y\\n%.0s' {1..100})"
-          sdkmanager --install "platforms;android-37" "build-tools;36.0.0" --channel=3
+          sdkmanager --install "platforms;android-37.0" "build-tools;36.0.0" --channel=3
+          ln -s android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"
+          test -f "$ANDROID_SDK_ROOT/platforms/android-37/android.jar"
       - name: Install Capacitor
         run: npm install --no-audit --no-fund
       - name: Copy the AI Monster website into the Android bundle
