@@ -46,9 +46,7 @@
   }
 
   const EVERY = 5 * 60000;
-  let last = 0;
   async function look(opening) {
-    last = Date.now();
     try {
       const response = await fetch("version.json", { cache: "no-store" });
       const latest = response.ok ? (await response.json()).build : build;
@@ -70,7 +68,7 @@
     }
     await look(true);
     setInterval(() => { if (!document.hidden) look(false); }, EVERY);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - last > 60000) look(false); });
+    // Version checks stay on the five-minute timer; returning to a tab does not trigger a fetch.
   }
   window.MonsterFresh = { clearEverything };
   check();

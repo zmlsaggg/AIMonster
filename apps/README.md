@@ -1,28 +1,21 @@
-# Free AI apps: 10 apps that run on free LLM APIs only
+# AI Monster native builds
 
-> Tested November 29, 2026 on free tiers. Each app is one short file you can read in five minutes, with no paid key anywhere.
+These are thin native shells around the same files in `/site`. They do not fork the web interface or add another product design.
 
-| App | What it does | Type |
-|:---|:---|:---|
-| [📄 Chat with a PDF](chat-with-pdf/) | Upload a PDF, ask questions, get answers that cite the page. Keyword retrieval built in: no embedding model, no vector database. | Streamlit web app |
-| [🔎 Web research agent](research-agent/) | Ask a question; it plans searches, reads the pages and writes a sourced answer with [1] [2] citations. | CLI |
-| [💬 Telegram chatbot](telegram-bot/) | Your own Telegram bot with per-chat memory, running on free models. | Bot (long polling, no server or domain needed) |
-| [🧐 AI code review](code-review/) | Reviews a git diff and reports only real problems (bugs, security, data loss) with a fix for each. | CLI, also for CI |
-| [✍️ Commit message writer](commit-message/) | Writes a Conventional Commits message from your staged changes, or drafts one in every `git commit` via a hook. | CLI + git hook |
-| [📺 YouTube summarizer](youtube-summary/) | Summarizes a video from its captions, with timestamps, or answers a question about it. No video download. | CLI |
-| [🎙️ Voice notes to to-dos](voice-notes/) | Turns a voice memo or meeting recording into a transcript, a summary, key points and a to-do list. | CLI |
-| [🌐 Private web chat](web-chat/) | A ChatGPT-style chat page in one Python file: streaming answers, Markdown, history kept in your browser only. | Web app (FastAPI, one file) |
-| [📰 Daily news digest](news-digest/) | Reads your RSS feeds and writes a short digest grouped by theme, most important first. | CLI / cron |
-| [🧾 Text to JSON](json-extract/) | Turns invoices, emails, CVs or web pages into JSON that matches your schema, validated, with an automatic retry. | CLI, batch to CSV |
+## Windows
 
-## Run any of them in two minutes
+The GitHub Actions workflow builds a Tauri 2 NSIS setup executable. It embeds the website locally and uses the AI Monster icon. On Windows, Agent and Swarm use a native folder picker and a guarded local-file bridge. The bridge excludes secrets and dependency/build folders, limits file sizes, and refuses path traversal or writes through symlinks.
 
-1. Start the [AI Monster](../router/README.md): `npx github:zmlsaggg/AIMonster` (Node 18+), add one or more free keys in its 1-minute setup. It gives you one endpoint, `http://localhost:4000/v1`, that switches provider when one hits its limit.
-2. `cd apps/<app> && pip install -r requirements.txt`
-3. `export AIMONSTER_BASE_URL=http://localhost:4000/v1 AIMONSTER_API_KEY=aim-…` and run the command from the app's README.
+## Android
 
-No router? Every app also works straight on one free provider: set `AIMONSTER_BASE_URL`, `AIMONSTER_API_KEY` and `AIMONSTER_MODEL` to its values (Groq, Gemini, OpenRouter, Cerebras… see the [directory](../README.md)).
+The GitHub Actions workflow builds an installable, debug-signed APK with Capacitor 9. It embeds the same website files. This is a debug APK for direct installation/testing, not a Play Store release. Android's system file picker does not provide the desktop folder-picker flow, so use the existing upload/ZIP workflow for project files where folder access is unavailable.
 
-Which providers answer today: [free-llm.com/status](https://free-llm.com/status). Same apps in another framework: [framework starters](../code-examples/frameworks/README.md).
+## Builds
 
-Built something on free APIs? Add it here with a pull request: one folder, one README, a `requirements.txt`, no paid key.
+Run **Actions → Build AI Monster apps → Run workflow**. The workflow also runs for relevant pull requests and pushes to `main`.
+
+Artifacts:
+- `aimonster-windows-x64` — NSIS `.exe` installer (unsigned).
+- `aimonster-android-apk` — signed debug `.apk`.
+
+Both wrappers load a local copy of `/site`; neither embeds API keys or a server credential. Browser providers work as they do on the web. The desktop app can connect to a separately running local AI Monster Router from Settings.
