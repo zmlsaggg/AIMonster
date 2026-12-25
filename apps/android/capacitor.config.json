@@ -1,0 +1,11 @@
+{
+  "appId": "dev.aimonster.mobile",
+  "appName": "AI Monster",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
