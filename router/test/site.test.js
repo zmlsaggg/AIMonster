@@ -1151,7 +1151,7 @@ test('plugin directory only lists integrations with real Router sign-in and work
   const sandbox = { window: {} };
   runInNewContext(read('plugin-catalog.js'), sandbox);
   const { plugins, types } = sandbox.window.MonsterPluginCatalog;
-  assert.deepEqual(plugins.map((plugin) => plugin.id), ['google-drive', 'google-sheets', 'github', 'vercel', 'yandex-disk']);
+  assert.equal(plugins.map((plugin) => plugin.id).join(','), 'google-drive,google-sheets,github,vercel,yandex-disk');
   assert.equal(new Set(plugins.map((plugin) => plugin.id)).size, plugins.length, 'plugin ids are unique');
   for (const plugin of plugins) {
     assert.ok(plugin.name && plugin.by && plugin.desc, plugin.id + ' needs a name, a developer and a description');
