@@ -285,18 +285,9 @@
       const origin=new URL(website).origin;
       if(origin.startsWith("https://")){
         const img=node("img");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
-        const sources=[
-          "https://www.google.com/s2/favicons?domain_url="+encodeURIComponent(origin)+"&sz=64",
-          origin+"/favicon.ico"
-        ];
-        let sourceIndex=0;
-        img.addEventListener("error",()=>{
-          sourceIndex++;
-          if(sourceIndex<sources.length)img.src=sources[sourceIndex];
-          else img.remove();
-        });
+        img.addEventListener("error",()=>img.remove(),{once:true});
         img.addEventListener("load",()=>{fallback.hidden=true;},{once:true});
-        img.src=sources[sourceIndex];
+        img.src="https://www.google.com/s2/favicons?domain_url="+encodeURIComponent(origin)+"&sz=64";
         wrap.append(img);
       }
     }catch{}
@@ -330,45 +321,102 @@
       results.set(item.slug, { text: tr("providers.checkingKey", "Checking the key…") }); draw();
       await guard(async () => { results.delete(item.slug); const r = await source.addKey(item.slug, key); if (r) results.set(item.slug, r); });
     }
+    const rowCache = new Map();
     function row(item) {
-      const el = node("div", "pitem"), head = node("div", "phead"), expanded = open.has(item.slug);
-      const main = button("", "pmain", () => { if (expanded) open.delete(item.slug); else open.add(item.slug); draw(); });
-      main.setAttribute("aria-expanded", String(expanded)); main.dataset.focus = "row:" + item.slug;
-      const text = node("span", "ptext"); text.append(node("b", "", item.name), node("small", "", item.meta));
-      const mark = providerIcon(item.name,item.website||item.keyUrl);
-      main.append(mark, text);
-      if (item.keys.some((k) => k.bad)) main.append(node("span", "chip bad", tr("providers.keyRejected", "Key rejected")));
-      else if (item.noKey && !item.keys.length) main.append(node("span", "chip", tr("providers.noKey", "No key needed")));
-      const label = node("label", "switch bare"), box = node("input"); box.type = "checkbox"; box.checked = item.on; box.setAttribute("role", "switch"); box.setAttribute("aria-label", item.name); box.dataset.focus = "switch:" + item.slug;
-      box.addEventListener("change", () => {
-        if (box.checked && needsKey(item)) { open.add(item.slug); draw(); rows.querySelector('[data-key="' + CSS.escape(item.slug) + '"]')?.focus(); return; }
-        guard(() => source.toggle(item.slug, box.checked));
-      });
-      label.append(box); head.append(main, label); el.append(head);
-      if (!expanded) return el;
+      const expanded = open.has(item.slug), website = item.website || item.keyUrl || "";
+      let cached = rowCache.get(item.slug);
+      if (!cached) {
+        const el = node("div", "pitem"), head = node("div", "phead");
+        const main = button("", "pmain", () => { if (open.has(item.slug)) open.delete(item.slug); else open.add(item.slug); draw(); });
+        main.dataset.focus = "row:" + item.slug;
+        const mark = providerIcon(item.name, website);
+        const text = node("span", "ptext"), title = node("b", "", item.name), meta = node("small", "", item.meta);
+        text.append(title, meta); main.append(mark, text);
+        const bad = node("span", "chip bad", tr("providers.keyRejected", "Key rejected"));
+        const noKey = node("span", "chip", tr("providers.noKey", "No key needed"));
+        main.append(bad, noKey);
+        const label = node("label", "switch bare"), box = node("input");
+        box.type = "checkbox"; box.setAttribute("role", "switch"); box.dataset.focus = "switch:" + item.slug;
+        box.addEventListener("change", () => {
+          const latest = source.items().find((entry) => entry.slug === item.slug) || item;
+          if (box.checked && needsKey(latest)) {
+            open.add(item.slug); draw();
+            rows.querySelector('[data-key="' + CSS.escape(item.slug) + '"]')?.focus();
+            return;
+          }
+          guard(() => source.toggle(item.slug, box.checked));
+        });
+        label.append(box); head.append(main, label); el.append(head);
+        cached = { el, main, mark, title, meta, bad, noKey, box, website, body: null, bodySignature: "" };
+        rowCache.set(item.slug, cached);
+      }
+      cached.main.setAttribute("aria-expanded", String(expanded));
+      cached.title.textContent = item.name;
+      cached.meta.textContent = item.meta || "";
+      cached.box.checked = Boolean(item.on);
+      cached.box.setAttribute("aria-label", item.name);
+      cached.bad.hidden = !item.keys.some((k) => k.bad);
+      cached.noKey.hidden = !cached.bad.hidden || !(item.noKey && !item.keys.length);
+      if (cached.website !== website) {
+        const replacement = providerIcon(item.name, website);
+        cached.mark.replaceWith(replacement); cached.mark = replacement; cached.website = website;
+      }
+      if (!expanded) {
+        cached.body?.remove(); cached.body = null; cached.bodySignature = "";
+        return cached.el;
+      }
+      const result = results.get(item.slug) || null;
+      const bodySignature = JSON.stringify([item.keys, needsKey(item), Boolean(item.signIn), item.keyUrl || "", result]);
+      if (cached.body && cached.bodySignature === bodySignature) return cached.el;
+      cached.body?.remove();
       const body = node("div", "pbody");
       item.keys.forEach((k) => {
         const line = node("div", "pkey"); line.append(node("code", "grow", k.text));
         if (k.bad) line.append(node("span", "small muted", k.bad));
-        line.append(button(tr("providers.remove", "Remove"), "btn s ghost d", () => guard(() => { results.delete(item.slug); return source.removeKey(item.slug, k.id); }))); body.append(line);
+        line.append(button(tr("providers.remove", "Remove"), "btn s ghost d", () => guard(() => { results.delete(item.slug); return source.removeKey(item.slug, k.id); })));
+        body.append(line);
       });
       if (item.signIn && needsKey(item)) {
-        const line = node("div", "row"); line.append(button(tr("providers.signInWith", "Sign in with {name}", { name: item.name.replace(/ Inference.*/, "") }), "btn p", () => guard(async () => { results.delete(item.slug); results.set(item.slug, { text: tr("providers.waitingSignIn", "Waiting for the sign-in…") }); const wait = item.signIn(); draw(); try { results.set(item.slug, await wait); } catch (error) { results.delete(item.slug); throw error; } })), node("span", "muted small", tr("providers.orPasteKey", "or paste a key:"))); body.append(line);
+        const line = node("div", "row");
+        line.append(button(tr("providers.signInWith", "Sign in with {name}", { name: item.name.replace(/ Inference.*/, "") }), "btn p", () => guard(async () => {
+          results.delete(item.slug); results.set(item.slug, { text: tr("providers.waitingSignIn", "Waiting for the sign-in…") });
+          const wait = item.signIn(); draw();
+          try { results.set(item.slug, await wait); } catch (error) { results.delete(item.slug); throw error; }
+        })), node("span", "muted small", tr("providers.orPasteKey", "or paste a key:")));
+        body.append(line);
       }
-      const form = node("form", "secret-field"), input = node("input"); input.type = "password"; input.autocomplete = "off"; input.spellcheck = false; input.dataset.key = item.slug;
-      input.placeholder = item.keys.length ? tr("providers.pasteAnotherKey", "Paste another key") : item.noKey ? tr("providers.optionalKey", "Optional: your own key") : tr("providers.pasteProviderKey", "Paste your {name} key", { name: item.name }); input.setAttribute("aria-label", item.name + " API key");
+      const form = node("form", "secret-field"), input = node("input");
+      input.type = "password"; input.autocomplete = "off"; input.spellcheck = false; input.dataset.key = item.slug;
+      input.placeholder = item.keys.length ? tr("providers.pasteAnotherKey", "Paste another key") : item.noKey ? tr("providers.optionalKey", "Optional: your own key") : tr("providers.pasteProviderKey", "Paste your {name} key", { name: item.name });
+      input.setAttribute("aria-label", item.name + " API key");
       const add = node("button", "btn", needsKey(item) ? tr("providers.addAndOn", "Add and turn on") : tr("providers.addKey", "Add key")); add.type = "submit";
-      form.append(input, add); form.addEventListener("submit", (event) => { event.preventDefault(); saveKey(item, input); }); body.append(form);
+      form.append(input, add);
+      form.addEventListener("submit", (event) => { event.preventDefault(); saveKey(item, input); });
+      body.append(form);
       const acts = node("div", "row");
-      if (/^https:\/\//.test(item.keyUrl || "")) { const a = node("a", "btn s", item.noKey ? tr("providers.website", "Website") : tr("providers.getKey", "Get a key")); a.href = item.keyUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; acts.append(a); }
-      if (item.keys.length || item.optionalKey || (item.noKey && source.testsWithoutKey)) acts.append(button(tr("providers.test", "Test"), "btn s", () => { results.set(item.slug, { text: tr("providers.testing", "Testing…") }); draw(); guard(async () => { results.delete(item.slug); results.set(item.slug, await source.test(item.slug)); }); }));
+      if (/^https:\/\//.test(item.keyUrl || "")) {
+        const a = node("a", "btn s", item.noKey ? tr("providers.website", "Website") : tr("providers.getKey", "Get a key"));
+        a.href = item.keyUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; acts.append(a);
+      }
+      if (item.keys.length || item.optionalKey || (item.noKey && source.testsWithoutKey)) {
+        acts.append(button(tr("providers.test", "Test"), "btn s", () => {
+          results.set(item.slug, { text: tr("providers.testing", "Testing…") }); draw();
+          guard(async () => { results.delete(item.slug); results.set(item.slug, await source.test(item.slug)); });
+        }));
+      }
       body.append(acts);
-      const result = results.get(item.slug); if (result) { const r = node("div", "result" + (result.ok === undefined ? "" : result.ok ? " ok" : " bad"), result.text); r.setAttribute("role", "status"); body.append(r); }
-      el.append(body); return el;
+      if (result) {
+        const r = node("div", "result" + (result.ok === undefined ? "" : result.ok ? " ok" : " bad"), result.text);
+        r.setAttribute("role", "status"); body.append(r);
+      }
+      cached.el.append(body); cached.body = body; cached.bodySignature = bodySignature;
+      return cached.el;
     }
-    function draw() {
+    function draw() {    function draw() {
       search.placeholder = tr("providers.search", "Search providers"); search.setAttribute("aria-label", search.placeholder);
       const focused = document.activeElement?.dataset?.focus, typed = document.activeElement?.dataset?.key, items = source.items(), value = typed && document.activeElement.value;
+      const activeSlugs = new Set(items.map((item) => item.slug));
+      for (const slug of rowCache.keys()) if (!activeSlugs.has(slug)) rowCache.delete(slug);
       // Keep every row where it is while the user is switching; what is on moves up the next time the list opens.
       const place = new Map(order.map((slug, i) => [slug, i]));
       items.sort((a, b) => (place.get(a.slug) ?? 1e6) - (place.get(b.slug) ?? 1e6));
@@ -379,7 +427,12 @@
       const on = items.filter((i) => i.on);
       count.textContent = tr("providers.enabledCount", "{on} of {total} on", { on: on.length, total: items.length });
       allFree.disabled = !items.some((i) => i.noKey && !i.on); allOff.disabled = !on.length;
-      rows.replaceChildren(...shown.map(row));
+      const desired = shown.map(row), desiredSet = new Set(desired);
+      for (const child of [...rows.children]) if (!desiredSet.has(child)) child.remove();
+      desired.forEach((element, index) => {
+        const current = rows.children[index];
+        if (current !== element) rows.insertBefore(element, current || null);
+      });
       if (!found.length) rows.append(node("div", "empty", filter === "on" && !query ? tr("providers.noneOn", "Nothing is on yet.") : tr("providers.noMatches", "No providers match.")));
       if (shown.length < found.length) { const more = node("div", "pmore"); more.append(button(tr("providers.showAll", "Show all {total}", { total: found.length }), "btn", () => { all = true; draw(); })); rows.append(more); }
       const again = typed && rows.querySelector('[data-key="' + CSS.escape(typed) + '"]'); if (again && value && !results.get(typed)) { again.value = value; again.focus(); }

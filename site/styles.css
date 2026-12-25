@@ -406,6 +406,8 @@ td{padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:middle}t
   .g2,.g3,.how,.level,.custom-model-form,.custom-chains-list,.provider-model-tags{grid-template-columns:minmax(0,1fr)}
   .hero .in{padding:20px}
   .welcome-chat h2{font-size:30px}.welcome-chat img{height:28px}
+  #agentRemote{min-height:32px;padding-inline:8px;font-size:11px}
+  #swarmRemote{min-height:34px;padding-inline:10px;font-size:12px}
   #welcomeState{gap:12px}
   #welcomeState img{width:60px;height:60px;padding:8px;border-radius:18px}
   #welcomeState h2{font-size:30px}
@@ -785,3 +787,38 @@ html[dir=rtl] .language-menu button{direction:rtl;text-align:right}
 #page-models .models-pane.hide{display:none!important}
 #page-models .models-header-main .models-view-tabs{flex:none}
 @media(max-width:700px){#page-models .models-header-main{align-items:flex-start;flex-direction:column;gap:10px}#page-models .models-view-tabs{width:100%}#page-models .models-view-tabs>*{flex:1}}
+
+
+/* Cloud and GitHub workspace chooser. */
+.workspace-picker{width:min(720px,calc(100vw - 28px));max-height:min(760px,calc(100dvh - 32px));padding:0;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);box-shadow:0 24px 80px #0005}
+.workspace-picker::backdrop{background:#0008;backdrop-filter:blur(3px)}
+.workspace-picker-shell{display:grid;grid-template-rows:auto auto auto minmax(180px,1fr) auto;max-height:min(760px,calc(100dvh - 32px))}
+.workspace-picker-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.workspace-picker-head h2{font:500 22px/1.2 var(--serif);margin:0}
+.workspace-picker-head p{margin:5px 0 0;color:var(--muted);font-size:12px}
+.workspace-picker-tabs{display:flex;gap:6px;padding:12px 18px 8px;overflow-x:auto}
+.workspace-picker-tabs button{border:1px solid var(--line);border-radius:9px;padding:7px 12px;background:var(--panel2);color:var(--text2);white-space:nowrap;font-size:12px}
+.workspace-picker-tabs button[aria-pressed=true]{border-color:var(--focus);background:var(--active);color:var(--text)}
+.workspace-picker-crumb{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 20px;color:var(--muted);font-size:12px}
+.workspace-picker-crumb input{width:min(280px,50%);margin-left:auto;min-height:32px;padding:5px 9px}
+.workspace-picker-list{min-height:0;overflow:auto;padding:6px 14px 14px}
+.workspace-picker-item{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:9px 10px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left}
+.workspace-picker-item:hover{background:var(--hover)}
+.workspace-picker-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text2);font-size:13px;font-weight:650}
+.workspace-picker-copy{display:grid;gap:2px;min-width:0;flex:1}
+.workspace-picker-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+.workspace-picker-copy small{color:var(--muted);font-size:11px}
+.workspace-picker-empty{padding:30px 18px;text-align:center;color:var(--muted);font-size:13px}
+.workspace-picker-foot{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
+.workspace-picker-foot .muted{margin-right:auto;max-width:55%;font-size:11px}
+.workspace-picker-branch{width:180px;min-height:34px;padding:5px 9px}
+.workspace-picker-busy{padding:25px;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:600px){
+  .workspace-picker-head{padding:15px 15px 10px}
+  .workspace-picker-tabs{padding-inline:12px}
+  .workspace-picker-crumb{padding-inline:15px}
+  .workspace-picker-list{padding-inline:9px}
+  .workspace-picker-foot{flex-wrap:wrap;padding:10px 12px}
+  .workspace-picker-foot .muted{flex-basis:100%;max-width:none}
+  .workspace-picker-branch{width:100%;flex:1 1 100%}
+}
