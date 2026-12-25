@@ -293,6 +293,20 @@ test('GitHub: a private app of the user, then a sign-in without a code; later on
     repo: 'octo/demo', branch: 'aimonster/test', message: 'secret', files: [{ path: '.env', content: 'SECRET=x' }]
   }, true), /Secret and dependency files/);
 
+  // The next assertions exercise the OAuth flow, so restore its own HTTP fixture
+  // after the bulk-commit mock above.
+  handler = (u, init = {}) => {
+    if (u.endsWith('/login/oauth/access_token')) {
+      const form = new URLSearchParams(init.body);
+      return form.get('code') === 'old'
+        ? json({ error: 'bad_verification_code', error_description: 'The code is incorrect' })
+        : json({ access_token: 'ghu_1', refresh_token: 'ghr_1', expires_in: 28800 });
+    }
+    if (u.endsWith('/user')) return json({ login: 'octo' });
+    if (u.includes('/user/installations')) return json({ total_count: installed });
+    throw new Error('unexpected OAuth request ' + u);
+  };
+
   await C.connectionAction('disconnect', { id: 'github' });
   installed = 1;
   await C.connectionAction('start', { id: 'github' });
