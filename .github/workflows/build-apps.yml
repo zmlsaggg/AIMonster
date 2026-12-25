@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: aimonster-app-builds-\${{ github.ref }}
+  group: aimonster-app-builds-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,8 +38,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: apps/desktop/package.json
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Cache Rust dependencies
@@ -79,8 +77,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: apps/android/package.json
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -100,6 +96,13 @@ jobs:
           test -s www/index.html
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Generate the AI Monster Android app icon
+        shell: bash
+        run: |
+          mkdir -p assets
+          cp ../../site/assets/icon.png assets/icon.png
+          npx capacitor-assets generate --android --iconBackgroundColor "#151515" --iconBackgroundColorDark "#151515"
       - name: Sync Android project
         run: npx cap sync android
       - name: Build installable debug APK

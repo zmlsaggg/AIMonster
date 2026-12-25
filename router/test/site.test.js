@@ -71,6 +71,31 @@ test('workspace picker, provider rendering and resume path are optimized and syn
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'workspace-picker.js')]));
 });
 
+test('Windows and Android builds package the same AI Monster site', () => {
+  const desktop = JSON.parse(fs.readFileSync(path.resolve('apps/desktop/src-tauri/tauri.conf.json'), 'utf8'));
+  const mobile = JSON.parse(fs.readFileSync(path.resolve('apps/android/capacitor.config.json'), 'utf8'));
+  const androidPackage = JSON.parse(fs.readFileSync(path.resolve('apps/android/package.json'), 'utf8'));
+  const rust = fs.readFileSync(path.resolve('apps/desktop/src-tauri/src/main.rs'), 'utf8');
+  const workflow = fs.readFileSync(path.resolve('.github/workflows/build-apps.yml'), 'utf8');
+  assert.equal(desktop.productName, 'AI Monster');
+  assert.equal(desktop.build.frontendDist, '../web');
+  assert.ok(desktop.bundle.targets.includes('nsis'));
+  assert.equal(desktop.bundle.windows.nsis.installMode, 'currentUser');
+  assert.equal(mobile.appName, 'AI Monster');
+  assert.equal(mobile.webDir, 'www');
+  assert.match(androidPackage.dependencies['@capacitor/android'], /^\\^9/);
+  assert.match(androidPackage.devDependencies['@capacitor/assets'], /^\\^4/);
+  assert.match(workflow, /npx tauri build --bundles nsis/);
+  assert.match(workflow, /assembleDebug/);
+  assert.match(workflow, /app-debug\\.apk/);
+  assert.match(workflow, /aimonster-windows-x64/);
+  assert.match(rust, /read_project_folder/);
+  assert.match(rust, /write_project_changes/);
+  assert.match(rust, /starts_with\\(&root\\)/);
+  assert.match(rust, /MAX_TOTAL_BYTES/);
+  assert.doesNotThrow(() => JSON.parse(fs.readFileSync(path.resolve('apps/desktop/src-tauri/capabilities/default.json'), 'utf8')));
+});
+
 test('Pages app has every section and only bundled assets', () => {
   const html = read('index.html');
   for (const section of ['overview','providers','connect','playground','chats','models','activity','agent','swarm','settings','projects','library']) {
