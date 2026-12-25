@@ -35,15 +35,72 @@ test('playground home mark scales up and tab resume refreshes layout without rep
   const html = read('index.html');
   const css = read('styles.css');
   const app = read('app.js');
+  const fresh = read('fresh.js');
+  assert.doesNotMatch(fresh, /visibilitychange/);
   assert.match(html, /id="welcomeState"/);
   assert.match(css, /#welcomeState img\s*\{[^}]*width:clamp\(76px,5\.5vw,92px\)/);
   assert.match(css, /#welcomeState img\s*\{[^}]*border-radius:24px/);
   assert.match(app, /function refreshVisibleLayout\(\)/);
-  assert.match(app, /window\.addEventListener\("pageshow",resume\)/);
-  assert.match(app, /document\.addEventListener\("visibilitychange",resume\)/);
-  assert.match(app, /page\.getBoundingClientRect\(\)/);
-  assert.match(app, /const periodicPull=\(\)=>\{if\(state\.page==="providers"\|\|state\.page==="settings"\)pull\(\);\};/);
+  assert.match(app, /window\.addEventListener\("pageshow",event=>\{if\(event\.persisted\)resume\(\);\}\)/);
+  assert.match(app, /document\.addEventListener\("visibilitychange",\(\)=>\{if\(!document\.hidden\)resume\(\);\}\)/);
+  assert.doesNotMatch(app, /window\.addEventListener\("focus",resume\)/);
+  assert.doesNotMatch(app, /lastResumePull/);
+  assert.doesNotMatch(app, /page\.getBoundingClientRect/);
+  assert.match(app, /const periodicPull=\(\)=>\{if\(!document\.hidden&&\(state\.page==="providers"\|\|state\.page==="settings"\)\)pull\(\);\};/);
+  assert.doesNotMatch(app, /lastResumePull/);
   assert.match(app, /setInterval\(periodicPull,60000\)/);
+});
+
+test('workspace picker, provider rendering and resume path are optimized and syntax checked', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const providers = read('providers.js');
+  const agent = read('agent.js');
+  const swarm = read('swarm.js');
+  const picker = read('workspace-picker.js');
+  assert.match(html, /img-src[^"]+https:\/\/www\.google\.com/);
+  assert.match(html, /workspace-picker\.js\?v=/);
+  assert.match(html, /Что будем создавать\?/);
+  assert.doesNotMatch(html, /Open a project folder so the Agent/);
+  assert.match(html, /id="agentRemote"/);
+  assert.match(html, /id="swarmRemote"/);
+  assert.match(providers, /const rowCache = new Map\(\)/);
+  assert.doesNotMatch(providers, /origin\+"\/favicon\.ico"/);
+  assert.match(app, /if\(menu\.hidden\)return/);
+  assert.doesNotMatch(app, /page\.getBoundingClientRect/);
+  assert.match(agent, /remoteWorkspace\.apply/);
+  assert.match(swarm, /remoteWorkspace\.apply/);
+  assert.match(picker, /github_commit_files/);
+  assert.match(picker, /drive_list_folder/);
+  assert.match(picker, /yadisk_list/);
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'workspace-picker.js')]));
+});
+
+test('Windows and Android builds package the same AI Monster site', () => {
+  const desktop = JSON.parse(fs.readFileSync(path.resolve('apps/desktop/src-tauri/tauri.conf.json'), 'utf8'));
+  const mobile = JSON.parse(fs.readFileSync(path.resolve('apps/android/capacitor.config.json'), 'utf8'));
+  const androidPackage = JSON.parse(fs.readFileSync(path.resolve('apps/android/package.json'), 'utf8'));
+  const rust = fs.readFileSync(path.resolve('apps/desktop/src-tauri/src/main.rs'), 'utf8');
+  const workflow = fs.readFileSync(path.resolve('.github/workflows/build-apps.yml'), 'utf8');
+  assert.equal(desktop.productName, 'AI Monster');
+  assert.equal(desktop.build.frontendDist, '../web');
+  assert.ok(desktop.bundle.targets.includes('nsis'));
+  assert.equal(desktop.bundle.windows.nsis.installMode, 'currentUser');
+  assert.equal(mobile.appName, 'AI Monster');
+  assert.equal(mobile.webDir, 'www');
+  assert.match(androidPackage.dependencies['@capacitor/android'], /^\^9/);
+  assert.match(androidPackage.devDependencies['@capacitor/assets'], /^\^4/);
+  assert.match(workflow, /npx tauri build --bundles nsis/);
+  assert.match(workflow, /assembleDebug/);
+  assert.match(workflow, /maven-central\.storage-download\.googleapis\.com/);
+  assert.match(workflow, /--init-script .*central-mirror\.init\.gradle/);
+  assert.match(workflow, /app-debug\.apk/);
+  assert.match(workflow, /aimonster-windows-x64/);
+  assert.match(rust, /read_project_folder/);
+  assert.match(rust, /write_project_changes/);
+  assert.match(rust, /starts_with\(&root\)/);
+  assert.match(rust, /MAX_TOTAL_BYTES/);
+  assert.doesNotThrow(() => JSON.parse(fs.readFileSync(path.resolve('apps/desktop/src-tauri/capabilities/default.json'), 'utf8')));
 });
 
 test('Pages app has every section and only bundled assets', () => {
@@ -1146,4 +1203,12 @@ test('chat history: fifteen recent chats, pins, archive, sorting, selection and 
   assert.match(dashboard, /RECENT_LIMIT = 15/);
   assert.match(dashboard, /data-chat-do="pin"/);
   assert.match(dashboard, /data-t="Recent">Recent/);
+});
+
+test('Unutterable is used for all interface text and shared with the Router dashboard', () => {
+  const css = read('styles.css');
+  assert.match(css, /font-family:"Unutterable"/);
+  assert.match(css, /--sans:"Unutterable"/);
+  assert.match(css, /--serif:"Unutterable"/);
+  assert.ok(fs.readFileSync(path.resolve('site/unutterable.regular.woff2')).equals(fs.readFileSync(path.resolve('router/public/ui/unutterable.regular.woff2'))));
 });

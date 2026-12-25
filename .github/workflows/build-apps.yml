@@ -1,0 +1,132 @@
+name: Build AI Monster apps
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths:
+      - "site/**"
+      - "apps/desktop/**"
+      - "apps/android/**"
+      - ".github/workflows/build-apps.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aimonster-app-builds-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows installer (.exe)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+      - name: Install Tauri CLI
+        run: npm install --no-audit --no-fund
+      - name: Copy the AI Monster website into the desktop bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path web | Out-Null
+          Copy-Item -Path ../../site/* -Destination web -Recurse -Force
+          if (!(Test-Path web/index.html)) { throw "site/index.html was not copied" }
+      - name: Generate the AI Monster app icon
+        run: npx tauri icon ../../site/assets/icon.png --output src-tauri/icons
+      - name: Build NSIS installer
+        run: npx tauri build --bundles nsis --ci
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: aimonster-windows-x64
+          path: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+      - name: Install Android 17 SDK and build tools
+        shell: bash
+        run: |
+          sdkmanager --licenses <<< "$(printf 'y\\n%.0s' {1..100})"
+          sdkmanager --install "platforms;android-37.0" "build-tools;36.0.0" --channel=3
+          ln -s android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"
+          test -f "$ANDROID_SDK_ROOT/platforms/android-37/android.jar"
+      - name: Install Capacitor
+        run: npm install --no-audit --no-fund
+      - name: Copy the AI Monster website into the Android bundle
+        shell: bash
+        run: |
+          mkdir -p www
+          cp -R ../../site/. www/
+          test -s www/index.html
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Generate the AI Monster Android app icon
+        shell: bash
+        run: |
+          mkdir -p assets
+          cp ../../site/assets/icon.png assets/icon.png
+          npx capacitor-assets generate --android --iconBackgroundColor "#151515" --iconBackgroundColorDark "#151515"
+      - name: Sync Android project
+        run: npx cap sync android
+      - name: Configure a Google-hosted Maven Central mirror
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/central-mirror.init.gradle" <<'GRADLE'
+          allprojects {
+            buildscript {
+              repositories {
+                maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+              }
+            }
+            repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+          }
+          GRADLE
+      - name: Build installable debug APK
+        working-directory: apps/android/android
+        run: ./gradlew --no-daemon --init-script "$RUNNER_TEMP/central-mirror.init.gradle" --max-workers=2 assembleDebug
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aimonster-android-apk
+          path: apps/android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

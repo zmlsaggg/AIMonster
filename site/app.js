@@ -221,18 +221,13 @@
     el.toast.textContent=message;el.toast.classList.add("on");
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.toast.classList.remove("on"),2600);
   }
-  // Browsers throttle background tabs and may restore a stale layout surface.
-  // Re-measure only the visible page; do not rebuild messages or restart requests.
+  // A single animation frame lets the browser restore throttled layout work.
+  // Avoid forced style/layout reads: they can block the main thread after a long pause.
   function refreshVisibleLayout(){
-    if(document.hidden)return;
-    if(resumeFrame)cancelAnimationFrame(resumeFrame);
+    if(document.hidden||resumeFrame)return;
     resumeFrame=requestAnimationFrame(()=>{
       resumeFrame=0;
-      const page=$("page-"+state.page);
-      if(!page?.classList.contains("active"))return;
-      void page.getBoundingClientRect().height;
-      const wrap=page.querySelector(".chatwrap");
-      if(wrap)void wrap.getBoundingClientRect().height;
+      if(document.hidden)return;
       if(state.page==="playground")resizePrompt();
     });
   }
@@ -449,7 +444,9 @@
     });
     label.textContent=selectedOption?.textContent||selected||"Select a model";trigger.title=selectedOption?selectedOption.textContent:"Choose a model";
     detail.textContent=from==="multi"?state.models.length+" models available":from==="router"?"Local Router · smart routing":"Custom API · model list";
-    summary.textContent=query?options.length+" / "+raw.length+" models":raw.length+" models";list.replaceChildren();
+    summary.textContent=query?options.length+" / "+raw.length+" models":raw.length+" models";
+    if(menu.hidden)return;
+    list.replaceChildren();
     const addHeading=(title,meta)=>{
       const row=document.createElement("div");row.className="model-picker-group";
       const name=document.createElement("span");name.textContent=title;row.append(name);
@@ -501,8 +498,8 @@
     });
     if(selected&&!Array.from(el.model.options).some(o=>o.value===selected))el.model.add(new Option(selected,selected));
     el.model.value=selected;
-    renderModelPicker();
-    window.dispatchEvent(new CustomEvent("free-monster:models"));
+    if(state.page==="playground")renderModelPicker();
+    if(state.page==="agent"||state.page==="swarm")window.dispatchEvent(new CustomEvent("free-monster:models"));
   }
   async function loadModels(){
     if(source()==="multi"){await catalogReady;refreshBrowserModels();renderModels();populateModelSelect();return;}
@@ -1294,7 +1291,14 @@
     ["routerResult","connectionResult"].forEach(id=>$(id).classList.add("hide"));
     showSettings();saveSettings();populateModelSelect();renderModels();renderCustomChains();toast("Providers are off and keys are deleted");
   }
-  function afterProviderChange(){refreshBrowserModels();updateConnection();updateOverview();renderModels();populateModelSelect();browserList?.draw();}
+  function afterProviderChange(){
+    refreshBrowserModels();updateConnection();
+    if(state.page==="overview")updateOverview();
+    if(state.page==="models")renderModels();
+    if(state.page==="playground")populateModelSelect();
+    if(state.page==="agent"||state.page==="swarm")window.dispatchEvent(new Event("free-monster:models"));
+    browserList?.draw();
+  }
   const maskKey=(key)=>key.length>12?key.slice(0,4)+"…"+key.slice(-4):"••••";
   const describe=(count,limit)=>plural(count,"model")+(limit?" · "+String(limit).slice(0,90):"");
   const CUSTOM_API_SLUG="aimonster:custom-api";
@@ -1340,7 +1344,7 @@
   const routerProvider=(slug)=>state.routerProviders?.find(p=>p.slug===slug);
   // The router's own model list depends on what is on.
   let routerModelsTimer;const refreshRouterModels=()=>{clearTimeout(routerModelsTimer);routerModelsTimer=setTimeout(async()=>{
-    try{const response=await fetch(secureBase("router")+"/models",{headers:headers(false,"router")}),data=await response.json();if(response.ok&&source()==="router"&&Array.isArray(data.data)){state.models=data.data;renderModels();populateModelSelect();updateOverview();}}catch{}
+    try{const response=await fetch(secureBase("router")+"/models",{headers:headers(false,"router")}),data=await response.json();if(response.ok&&source()==="router"&&Array.isArray(data.data)){state.models=data.data;if(state.page==="models")renderModels();if(state.page==="playground")populateModelSelect();if(state.page==="overview")updateOverview();if(state.page==="agent"||state.page==="swarm")window.dispatchEvent(new Event("free-monster:models"));}}catch{}
   },600);};
   const routerSource={
     items:()=>(state.routerProviders||[]).map(p=>({slug:p.slug,name:p.name,meta:describe(p.chat_models,p.needs?.length&&!p.has_account_id?"needs an account ID: add it in the router dashboard":p.rate_limit),
@@ -1350,7 +1354,7 @@
       const p=routerProvider(slug);if(!p)return;
       await routerAdmin("providers/toggle","POST",{provider:slug,enabled:on});p.enabled=on;
       if(on&&p.guest&&!p.keys.length&&!p.guest_enabled){await routerAdmin("providers/toggle","POST",{provider:slug,guest:true});p.guest_enabled=true;}
-      refreshRouterModels();browserList?.draw();
+      refreshRouterModels();
     },
     async addKey(slug,key){
       const r=await routerAdmin("keys","POST",{provider:slug,key});await loadRouterProviders();refreshRouterModels();syncKeys();
@@ -1394,9 +1398,18 @@
         if(source()==="custom")setSource("multi");
         browserList?.draw();return {ok:true,text:"Custom endpoint turned off"};
       }
+      const local=state.keys.router&&routerProvider(slug),previous=local?{enabled:local.enabled,guest_enabled:local.guest_enabled}:null;
       if(providers.has(slug))providers.toggle(slug,on);
-      if(state.keys.router&&routerProvider(slug))await routerSource.toggle(slug,on);
+      if(local){local.enabled=on;if(on&&local.guest&&!local.keys.length)local.guest_enabled=true;}
       afterProviderChange();
+      try{
+        if(local)await routerSource.toggle(slug,on);
+      }catch(error){
+        if(local&&previous){local.enabled=previous.enabled;local.guest_enabled=previous.guest_enabled;}
+        if(providers.has(slug))providers.toggle(slug,!on);
+        afterProviderChange();
+        throw error;
+      }
     },
     async addKey(slug,key){
       if(slug===CUSTOM_API_SLUG){
@@ -1487,13 +1500,15 @@
       safeStore(sessionStorage,KEY_STORAGE,JSON.stringify(state.keys));
       if(key)connect("router",true);else{state.routerProviders=null;showSettings();if(state.page==="providers")showProviders();}
     });
-    const resume=()=>{if(document.hidden)return;pull();refreshVisibleLayout();};
-    window.addEventListener("focus",resume);
-    window.addEventListener("pageshow",resume);
-    document.addEventListener("visibilitychange",resume);
+    // Resume only schedules a tiny layout pass; network sync stays on the slow settings/provider timer.
+    const resume=()=>{
+      if(document.visibilityState!=="visible"||document.hidden)return;
+      refreshVisibleLayout();
+    };
+    window.addEventListener("pageshow",event=>{if(event.persisted)resume();});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)resume();});
     window.addEventListener("resize",refreshVisibleLayout,{passive:true});
-    // Poll while managing providers; the chat page syncs once when it resumes.
-    const periodicPull=()=>{if(state.page==="providers"||state.page==="settings")pull();};
+    const periodicPull=()=>{if(!document.hidden&&(state.page==="providers"||state.page==="settings"))pull();};
     setInterval(periodicPull,60000);
     $("refreshConnections").addEventListener("click",openConnections);
     document.querySelectorAll(".use-accounts").forEach(b=>b.addEventListener("click",()=>{window.MonsterConnections.setEnabled(!window.MonsterConnections.enabled());showAccountsSwitch();}));
@@ -1629,11 +1644,11 @@
     pickerToggle.addEventListener("click",()=>{
       const open=pickerMenu.hidden;
       pickerMenu.hidden=!open;pickerToggle.setAttribute("aria-expanded",String(open));
-      if(open)$("modelPickerSearch")?.focus();
+      if(open){renderModelPicker();$("modelPickerSearch")?.focus();}
     });
     $("modelPickerSearch")?.addEventListener("input",renderModelPicker);
     pickerToggle.addEventListener("keydown",event=>{
-      if(event.key==="ArrowDown"){event.preventDefault();pickerMenu.hidden=false;pickerToggle.setAttribute("aria-expanded","true");pickerMenu.querySelector('[role="option"]')?.focus();}
+      if(event.key==="ArrowDown"){event.preventDefault();pickerMenu.hidden=false;pickerToggle.setAttribute("aria-expanded","true");renderModelPicker();pickerMenu.querySelector('[role="option"]')?.focus();}
     });
     pickerMenu.addEventListener("keydown",event=>{
       if(event.key==="Escape"){event.preventDefault();closeModelPicker(true);return;}
@@ -1726,7 +1741,7 @@
   }
   // What agent.js and fresh.js need from this page.
   window.MonsterApi={
-    accountTools,runAccountTool:(tools,name,args)=>window.MonsterConnections.runTool(routerAdmin,tools,name,args),
+    accountTools,runAccountTool:(tools,name,args,ask)=>window.MonsterConnections.runTool(routerAdmin,tools,name,args,ask),
     searchChats(query){const q=String(query||"").toLowerCase();return state.chats.filter(chat=>!q||(chat.title+" "+chat.messages.map(m=>m.display??m.content??"").join(" ")).toLowerCase().includes(q)).slice(0,8).map(chat=>({id:chat.id,title:chat.title||"Untitled chat",excerpt:String(chat.messages[0]?.display??chat.messages[0]?.content??"").slice(0,140)}));},
     openChatById(id){const chat=state.chats.find(item=>item.id===id);if(chat)openChat(chat);},
     createChat(){newChat();},
