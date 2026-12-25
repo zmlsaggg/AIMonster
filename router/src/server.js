@@ -34,6 +34,7 @@ const UI_DIR = path.join(HERE, '..', 'public', 'ui');
 for (const [name, type] of [
   ['styles.css', 'text/css; charset=utf-8'],
   ['markdown.js', 'text/javascript; charset=utf-8'],
+  ['plugin-catalog.js', 'text/javascript; charset=utf-8'],
   ['connections.js', 'text/javascript; charset=utf-8'],
   ['assets/monster-mark.png', 'image/png'],
   ['assets/icon.png', 'image/png'],

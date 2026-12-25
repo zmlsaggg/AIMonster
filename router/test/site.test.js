@@ -1089,3 +1089,61 @@ test('Models has separate inventory and preset tabs, and Swarm uses SVG icons in
 test('browser and local Router provider list styles remain synchronized', () => {
   assert.equal(read('styles.css'), fs.readFileSync(path.resolve('router/public/ui/styles.css'), 'utf8'));
 });
+
+test('the plugin directory is bundled, popular first, and only links out', () => {
+  const sandbox = { window: {} };
+  runInNewContext(read('plugin-catalog.js'), sandbox);
+  const { plugins, types } = sandbox.window.MonsterPluginCatalog;
+  assert.ok(plugins.length >= 90, 'a broad directory, not a stub');
+  assert.equal(plugins.slice(0, 5).map((p) => p.id).join(), 'google-drive,gmail,google-calendar,google-sheets,microsoft-365');
+  assert.equal(new Set(plugins.map((p) => p.id)).size, plugins.length, 'plugin ids are unique');
+  for (const plugin of plugins) {
+    assert.ok(plugin.name && plugin.by && plugin.desc, plugin.id + ' needs a name, a developer and a description');
+    assert.ok(types[plugin.type], plugin.id + ' has an unknown type');
+    assert.match(plugin.url, /^https:\/\//, plugin.id + ' must link out over HTTPS');
+    assert.ok(Array.isArray(plugin.tags) && plugin.tags.length, plugin.id + ' needs at least one tag');
+  }
+  // Only accounts the router can really sign in to are called built in; everything else is a shortcut.
+  const builtin = new Set(plugins.filter((p) => p.builtin).map((p) => p.builtin));
+  assert.deepEqual([...builtin].sort(), ['gdrive', 'vercel']);
+  const pluginsUi = read('plugins.js');
+  assert.doesNotMatch(pluginsUi, /api[_-]?key|Bearer|Authorization/i, 'the plugin page sends no credentials anywhere');
+  const html = read('index.html');
+  assert.match(html, /<script defer src="plugin-catalog\.js\?v=[^"]+"><\/script>/);
+  assert.match(html, /<script defer src="plugins\.js\?v=[^"]+"><\/script>/);
+  for (const id of ['pluginSearch', 'pluginDirectory', 'pluginTags', 'pluginTabs', 'pluginAccounts', 'pluginDialog', 'pluginMenu', 'connectionsList']) assert.ok(html.includes(`id="${id}"`), id);
+  // The dashboard reads the same catalog file, copied by npm run sync-ui.
+  const dashboard = fs.readFileSync(path.resolve('router/public/dashboard.html'), 'utf8');
+  assert.match(dashboard, /<script src="\/ui\/plugin-catalog\.js"><\/script>/);
+  assert.match(dashboard, /data-plugin-tab="popular"/);
+  assert.ok(fs.readFileSync(path.resolve('router/public/ui/plugin-catalog.js')).equals(fs.readFileSync(path.join(root, 'plugin-catalog.js'))), 'run npm run sync-ui');
+});
+
+test('chat history: fifteen recent chats, pins, archive, sorting, selection and branching', () => {
+  const app = read('app.js');
+  const html = read('index.html');
+  assert.match(app, /RECENT_LIMIT = 15/);
+  assert.match(app, /state\.recentsExpanded\?rest:rest\.slice\(0,RECENT_LIMIT\)/);
+  assert.match(app, /state\.chats\.filter\(chat=>!chat\.archived\)/, 'archived chats leave the recent list');
+  for (const sort of ['date', 'date-asc', 'size', 'size-asc', 'alpha', 'alpha-desc']) assert.ok(app.includes(`"${sort}"`), sort);
+  assert.match(app, /chatSize\(chat\)/);
+  assert.match(app, /item\("pin"/);
+  assert.match(app, /item\(chat\.archived\?"retry":"archive"/);
+  assert.match(app, /function branchChat\(chat,upto\)/);
+  assert.match(app, /iconButton\("branch","Branch from here"/);
+  assert.match(app, /function applySelection\(action\)/);
+  assert.match(app, /state\.selected\.includes\(chat\.id\)/);
+  assert.match(app, /CHAT_VIEW_STORAGE/);
+  assert.match(html, /id="recentsMore"/);
+  assert.match(html, /id="recentsFilterButton"/);
+  assert.match(html, /id="recentsNew"/);
+  assert.match(html, /id="chatMenu"/);
+  assert.match(html, /data-chats-tab="archived"/);
+  assert.match(html, /data-i18n="nav.recent">Recent/);
+  assert.match(html, /data-chat-sort="size"/);
+  // The dashboard keeps the same idea: 15 recent chats, pinned first, a menu per chat.
+  const dashboard = fs.readFileSync(path.resolve('router/public/dashboard.html'), 'utf8');
+  assert.match(dashboard, /RECENT_LIMIT = 15/);
+  assert.match(dashboard, /data-chat-do="pin"/);
+  assert.match(dashboard, /data-t="Recent">Recent/);
+});

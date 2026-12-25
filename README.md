@@ -150,6 +150,8 @@ The step-by-step guide is in [router/README.md](router/README.md#get-started), o
 - **Nothing to sign up for to try it**: no account, no credit card, and while a provider answers without an account (shown on [free-llm.com/router](https://free-llm.com/router)) it works with no API key at all. Free keys only make it faster.
 - **One address, every free key**: OpenAI, Anthropic Messages, Codex Responses, Ollama and MCP APIs
 - **Self-updating**: the provider list follows free-llm.com the same day, so dead offers drop out on their own
+- **Plugins, like a plugin directory**: 94 connectors, skills and MCP servers, most popular first, one click from the chat menu; Google Drive, Google Docs, Google Sheets and Vercel work inside AI Monster itself
+- **Chats that stay tidy**: the last 15 in the sidebar with *Show all*, pinning, the archive, sorting by date, size or name, bulk delete and branching an answer into a new chat
 - **Local and private**: runs on your machine, keys are stored encrypted and only ever sent to their own provider, no account, no telemetry, zero dependencies
 
 **→ [How it works](router/README.md)** · [free-llm.com/router](https://free-llm.com/router) · [Release notes](CHANGELOG.md)

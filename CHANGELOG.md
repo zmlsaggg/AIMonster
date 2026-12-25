@@ -11,6 +11,18 @@ and the monthly [`data-YYYY.MM` releases](https://github.com/nejib1/Free-LLM/rel
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-25
+
+### Added
+- **Plugins page**, like a plugin directory: 94 connectors, skills and local MCP servers, most popular first, with search, tags, a *Popular / All / Added* switch and a details window. *Add* keeps a plugin in *My plugins* in the chat menu, one click from its page. Google Drive, Google Docs, Google Sheets and Vercel are marked *Built in* because the router signs in to them itself; everything else is a shortcut to its own page, where the account is connected.
+- The same directory in the router dashboard, from one shared catalog file.
+- **Chats in the sidebar became *Recent***: the last 15 chats, *Show all chats*, a chevron to hide the list and a pencil for a new chat.
+- Sorting by date, size (messages and files) or name, in both directions; bulk selection with archive and delete; pin a chat to the top; archive with an *Archive* tab on the Chats page; rename; and **branch a chat** from any answer into a new one.
+- A three-dot menu on every chat row, on the Chats page and in the sidebar.
+
+### Changed
+- The dashboard says *Recent* and *Plugins* instead of *Chats* and *Connections*; existing translations follow.
+
 ## [1.12.0] - 2026-12-24
 
 ### Added
