@@ -88,6 +88,8 @@ test('Windows and Android builds package the same AI Monster site', () => {
   assert.match(androidPackage.devDependencies['@capacitor/assets'], /^\^4/);
   assert.match(workflow, /npx tauri build --bundles nsis/);
   assert.match(workflow, /assembleDebug/);
+  assert.match(workflow, /maven-central\.storage-download\.googleapis\.com/);
+  assert.match(workflow, /--init-script .*central-mirror\.init\.gradle/);
   assert.match(workflow, /app-debug\.apk/);
   assert.match(workflow, /aimonster-windows-x64/);
   assert.match(rust, /read_project_folder/);
