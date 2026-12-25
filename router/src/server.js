@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
-import { loadConfig, saveConfig, addKey, removeKey, providerCfg, providerKeys, providerAccountId, blockedKeys, hostOf, PATHS, STRATEGIES, cleanChains, CHAIN_NAME_RE, chainDef } from './config.js';
+import { loadConfig, saveConfig, decrypt, addKey, removeKey, providerCfg, providerKeys, providerAccountId, blockedKeys, hostOf, PATHS, STRATEGIES, cleanChains, CHAIN_NAME_RE, chainDef } from './config.js';
 import { parseProxy, proxyFor, redact } from './proxy.js';
 import { usageReport, pausedProviders } from './usage.js';
 import { loadCatalog, catalog, catalogStatus, refreshCatalog, startCatalogRefresh, recommendScore } from './catalog.js';
@@ -335,6 +335,49 @@ function assertChatSyncOrigin(req) {
 
 async function admin(cfg, req, res, p, body) {
   const m = req.method;
+  if (p === 'migration/export' && m === 'GET') {
+    ownPageOnly(req);
+    const config = structuredClone(cfg);
+    for (const provider of Object.values(config.providers || {})) {
+      for (const key of provider.keys || []) if (key.value) key.value = decrypt(key.value);
+      if (provider.account_id) provider.account_id = decrypt(provider.account_id);
+    }
+    // Router authentication is device-local: keep the destination's generated API key.
+    delete config.api_key;
+    const readFile = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
+    let logs = '';
+    try { logs = fs.readFileSync(PATHS.log, 'utf8'); } catch { /* no request log yet */ }
+    return sendJson(res, 200, {
+      version: 1, exported_at: new Date().toISOString(),
+      config, state: readFile(PATHS.state, null), chats: readFile(PATHS.chats, null), logs
+    }, { 'cache-control': 'no-store' });
+  }
+  if (p === 'migration/import' && m === 'POST') {
+    ownPageOnly(req);
+    const pack = body?.router;
+    if (!pack || pack.version !== 1 || !pack.config || typeof pack.config !== 'object') throw new HttpError(400, 'Invalid Router migration package');
+    const incoming = structuredClone(pack.config);
+    // Preserve this installation's own host, port and API key; never import machine identity.
+    incoming.api_key = cfg.api_key;
+    incoming.host = cfg.host;
+    incoming.port = cfg.port;
+    for (const key of Object.keys(cfg)) delete cfg[key];
+    Object.assign(cfg, incoming);
+    saveConfig(cfg); // plaintext transferred provider credentials are encrypted with this device's master.key.
+    const writeJson = (file, value) => {
+      if (value === null || value === undefined) return;
+      const tmp = file + '.migration.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(value), { mode: 0o600 });
+      fs.renameSync(tmp, file);
+    };
+    if (pack.state && typeof pack.state === 'object') st.importState(pack.state);
+    writeJson(PATHS.chats, pack.chats);
+    if (typeof pack.logs === 'string' && pack.logs.length <= 20 * 1024 * 1024) {
+      fs.writeFileSync(PATHS.log + '.migration.tmp', pack.logs, { mode: 0o600 });
+      fs.renameSync(PATHS.log + '.migration.tmp', PATHS.log);
+    }
+    return sendJson(res, 200, { ok: true, providers: Object.keys(cfg.providers || {}).length, chains: Object.keys(cfg.chains || {}).length }, { 'cache-control': 'no-store' });
+  }
   if (p === 'status' && m === 'GET') {
     const targets = allTargets(cfg, 'chat');
     const providersWithKeys = Object.entries(cfg.providers).filter(([, v]) => v.enabled !== false && v.keys?.length).length;
