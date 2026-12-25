@@ -18,6 +18,17 @@ const S = {
 const RETIRED_KEEP_DAYS = 90; // forget a retired model (and what was learned about it) after this
 let dirty = false;
 
+export function importState(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid imported Router state');
+  for (const key of Object.keys(S)) delete S[key];
+  Object.assign(S, data);
+  for (const key of ['targets', 'models', 'keys', 'days', 'sticky', 'retired']) {
+    if (!S[key] || typeof S[key] !== 'object' || Array.isArray(S[key])) S[key] = {};
+  }
+  dirty = true;
+  pruneRetired();
+}
+
 export function loadState() {
   try {
     const d = JSON.parse(fs.readFileSync(PATHS.state, 'utf8'));

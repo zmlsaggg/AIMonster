@@ -370,7 +370,7 @@ async function admin(cfg, req, res, p, body) {
       fs.writeFileSync(tmp, JSON.stringify(value), { mode: 0o600 });
       fs.renameSync(tmp, file);
     };
-    writeJson(PATHS.state, pack.state);
+    if (pack.state && typeof pack.state === 'object') st.importState(pack.state);
     writeJson(PATHS.chats, pack.chats);
     if (typeof pack.logs === 'string' && pack.logs.length <= 20 * 1024 * 1024) {
       fs.writeFileSync(PATHS.log + '.migration.tmp', pack.logs, { mode: 0o600 });
