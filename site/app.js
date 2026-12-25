@@ -1315,7 +1315,9 @@
     window.addEventListener("pageshow",resume);
     document.addEventListener("visibilitychange",resume);
     window.addEventListener("resize",refreshVisibleLayout,{passive:true});
-    setInterval(pull,60000);
+    // Poll while managing providers; the chat page syncs once when it resumes.
+    const periodicPull=()=>{if(state.page==="providers"||state.page==="settings")pull();};
+    setInterval(periodicPull,60000);
     $("refreshConnections").addEventListener("click",openConnections);
     document.querySelectorAll(".use-accounts").forEach(b=>b.addEventListener("click",()=>{window.MonsterConnections.setEnabled(!window.MonsterConnections.enabled());showAccountsSwitch();}));
     showAccountsSwitch();
