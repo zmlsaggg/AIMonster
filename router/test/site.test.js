@@ -39,7 +39,7 @@ test('playground home mark scales up and tab resume refreshes layout without rep
   assert.match(css, /#welcomeState img\s*\{[^}]*width:clamp\(76px,5\.5vw,92px\)/);
   assert.match(css, /#welcomeState img\s*\{[^}]*border-radius:24px/);
   assert.match(app, /function refreshVisibleLayout\(\)/);
-  assert.match(app, /window\.addEventListener\("pageshow",resume\)/);
+  assert.match(app, /window\.addEventListener\("pageshow",event=>\{if\(event\.persisted\)resume\(\);\}\)/);
   assert.match(app, /document\.addEventListener\("visibilitychange",resume\)/);
   assert.match(app, /page\.getBoundingClientRect\(\)/);
   assert.match(app, /const periodicPull=\(\)=>\{if\(state\.page==="providers"\|\|state\.page==="settings"\)pull\(\);\};/);
@@ -83,11 +83,11 @@ test('Windows and Android builds package the same AI Monster site', () => {
   assert.equal(desktop.bundle.windows.nsis.installMode, 'currentUser');
   assert.equal(mobile.appName, 'AI Monster');
   assert.equal(mobile.webDir, 'www');
-  assert.match(androidPackage.dependencies['@capacitor/android'], /^\\^9/);
-  assert.match(androidPackage.devDependencies['@capacitor/assets'], /^\\^4/);
+  assert.match(androidPackage.dependencies['@capacitor/android'], /^\^9/);
+  assert.match(androidPackage.devDependencies['@capacitor/assets'], /^\^4/);
   assert.match(workflow, /npx tauri build --bundles nsis/);
   assert.match(workflow, /assembleDebug/);
-  assert.match(workflow, /app-debug\\.apk/);
+  assert.match(workflow, /app-debug\.apk/);
   assert.match(workflow, /aimonster-windows-x64/);
   assert.match(rust, /read_project_folder/);
   assert.match(rust, /write_project_changes/);

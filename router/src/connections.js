@@ -540,7 +540,6 @@ const TOOLS = {
       if (!r.ok) throw new HttpError(502, 'Yandex Disk: HTTP ' + r.status);
       return { saved: '/' + raw };
     }],
-    async (a) => { const { href } = await call('yandex', `${YA}/upload?overwrite=true&path=${encodeURIComponent(a.path)}`); const r = await http(href, { method: 'PUT', body: a.content }); if (!r.ok) throw new HttpError(502, `Yandex Disk: HTTP ${r.status}`); return { saved: a.path }; }],
 };
 
 export function connectionTools() {
