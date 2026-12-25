@@ -46,6 +46,31 @@ test('playground home mark scales up and tab resume refreshes layout without rep
   assert.match(app, /setInterval\(periodicPull,60000\)/);
 });
 
+test('workspace picker, provider rendering and resume path are optimized and syntax checked', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const providers = read('providers.js');
+  const agent = read('agent.js');
+  const swarm = read('swarm.js');
+  const picker = read('workspace-picker.js');
+  assert.match(html, /img-src[^"]+https:\/\/www\.google\.com/);
+  assert.match(html, /workspace-picker\.js\?v=/);
+  assert.match(html, /Что будем создавать\?/);
+  assert.doesNotMatch(html, /Open a project folder so the Agent/);
+  assert.match(html, /id="agentRemote"/);
+  assert.match(html, /id="swarmRemote"/);
+  assert.match(providers, /const rowCache = new Map\(\)/);
+  assert.doesNotMatch(providers, /origin\+"\/favicon\.ico"/);
+  assert.match(app, /if\(menu\.hidden\)return/);
+  assert.doesNotMatch(app, /page\.getBoundingClientRect/);
+  assert.match(agent, /remoteWorkspace\.apply/);
+  assert.match(swarm, /remoteWorkspace\.apply/);
+  assert.match(picker, /github_commit_files/);
+  assert.match(picker, /drive_list_folder/);
+  assert.match(picker, /yadisk_list/);
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(root, 'workspace-picker.js')]));
+});
+
 test('Pages app has every section and only bundled assets', () => {
   const html = read('index.html');
   for (const section of ['overview','providers','connect','playground','chats','models','activity','agent','swarm','settings','projects','library']) {

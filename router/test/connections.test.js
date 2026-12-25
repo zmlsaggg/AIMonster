@@ -126,6 +126,8 @@ test('Yandex Disk: own client ID, code pasted by the user, renewal runs once, ch
   assert.ok(C.connectionTools().some((t) => t.function.name === 'yadisk_write_file' && t.writes));
   await assert.rejects(C.runConnectionTool('yadisk_write_file', { path: '/a', content: 'x' }), /confirm/);
   assert.match(await C.runConnectionTool('yadisk_write_file', { path: '/a', content: 'x' }, true), /saved/);
+  await assert.rejects(C.runConnectionTool('yadisk_create_folder', { path: '/workspace' }), /confirm/);
+  assert.match(await C.runConnectionTool('yadisk_create_folder', { path: '/workspace' }, true), /workspace/);
   handler = () => json({ error: 'gone' }, 401);
   await assert.rejects(C.runConnectionTool('yadisk_list', {}));
   assert.equal(view('yandex').expired, true);
@@ -255,6 +257,38 @@ test('GitHub: a private app of the user, then a sign-in without a code; later on
   assert.equal((await back({ setup_action: 'install', installation_id: '1' })).ok, true);
   assert.doesNotMatch(JSON.stringify(C.connectionsView()), /shh|ghu_1/);
   assert.doesNotMatch(fs.readFileSync(path.join(HOME, 'connections.json'), 'utf8'), /shh|ghu_1/);
+
+  const gitCalls = [];
+  let blobNumber = 0;
+  handler = (u, init = {}) => {
+    gitCalls.push({ url: u, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
+    if (u.endsWith('/git/ref/heads/aimonster/test') && !init.method) return json({ message: 'not found' }, 404);
+    if (u.endsWith('/repos/octo/demo')) return json({ default_branch: 'main' });
+    if (u.endsWith('/git/ref/heads/main')) return json({ object: { sha: 'base-head' } });
+    if (u.endsWith('/git/refs') && init.method === 'POST') return json({ ref: 'refs/heads/aimonster/test' });
+    if (u.endsWith('/git/ref/heads/aimonster/test')) return json({ object: { sha: 'new-head' } });
+    if (u.endsWith('/git/commits/base-head')) return json({ sha: 'base-head', tree: { sha: 'base-tree' } });
+    if (u.endsWith('/git/blobs') && init.method === 'POST') return json({ sha: 'blob-' + (++blobNumber) });
+    if (u.endsWith('/git/trees') && init.method === 'POST') {
+      assert.equal(init.body ? JSON.parse(init.body).base_tree : null, 'base-tree');
+      assert.equal(JSON.parse(init.body).tree.length, 2);
+      return json({ sha: 'new-tree' });
+    }
+    if (u.endsWith('/git/commits') && init.method === 'POST') return json({ sha: 'final-commit', html_url: 'https://github.com/octo/demo/commit/final-commit' });
+    if (u.endsWith('/git/refs/heads/aimonster/test') && init.method === 'PATCH') return json({ object: { sha: 'final-commit' } });
+    throw new Error('unexpected GitHub workspace request ' + init.method + ' ' + u);
+  };
+  const committed = JSON.parse(await C.runConnectionTool('github_commit_files', {
+    repo: 'octo/demo', branch: 'aimonster/test', message: 'Agent workspace update',
+    files: [{ path: 'src/a.js', content: 'one' }, { path: 'README.md', content: 'two' }]
+  }, true));
+  assert.equal(committed.files, 2);
+  assert.equal(committed.branch, 'aimonster/test');
+  assert.match(committed.commit, /octo\/demo\/commit/);
+  assert.equal(gitCalls.filter(x => x.url.endsWith('/git/commits') && x.method === 'POST').length, 1, 'one atomic commit for the whole workspace');
+  await assert.rejects(C.runConnectionTool('github_commit_files', {
+    repo: 'octo/demo', branch: 'aimonster/test', message: 'secret', files: [{ path: '.env', content: 'SECRET=x' }]
+  }, true), /Secret and dependency files/);
 
   await C.connectionAction('disconnect', { id: 'github' });
   installed = 1;
