@@ -242,7 +242,7 @@
   if (!agent) throw new Error("Swarm needs the shared project workspace runtime.");
 
   const api = window.MonsterApi;
-  let workspace = null, folderHandle = null, projectName = "", controller = null, runNumber = 0;
+  let workspace = null, folderHandle = null, remoteWorkspace = null, projectName = "", controller = null, runNumber = 0;
   const cards = new Map();
   let validModels = new Set();
   const node = (tag, cls, value) => { const item = document.createElement(tag); if (cls) item.className = cls; if (value !== undefined) item.textContent = value; return item; };
@@ -387,11 +387,12 @@
   function renderWorkspace() {
     $("swarmProject").textContent = workspace ? projectName : "No workspace selected";
     $("swarmFileCount").textContent = workspace ? workspace.files.size + " eligible files" : "Open a folder or upload a project";
-    $("swarmOpen").textContent = workspace ? "Change workspace" : "Open workspace";
+    $("swarmOpen").textContent = workspace ? "Change local folder" : "Open local folder";
+    $("swarmRemote").textContent = remoteWorkspace ? "Change cloud workspace" : "GitHub / cloud";
     $("swarmWorkspaceMeta").textContent = workspace
       ? workspace.files.size
-        ? projectName + " · " + workspace.files.size + " eligible files"
-        : projectName + " · empty workspace. Swarm can create new files here; to edit an existing project, choose Change workspace and select its folder."
+        ? projectName + " · " + workspace.files.size + " eligible files" + (remoteWorkspace ? " · " + remoteWorkspace.label : "")
+        : projectName + " · empty workspace. Swarm can create new files here; to edit an existing project, choose Change local folder and select its folder."
       : "Your folder remains on this device. Files are sent to the selected model only when read.";
     if (workspace && !workspace.files.size) $("swarmFileCount").textContent = "0 eligible files · empty workspace";
     renderChanges();
@@ -418,7 +419,7 @@
     try { handle = await window.showDirectoryPicker(); } catch (error) { if (error.name !== "AbortError") api.toast(error.message); return; }
     const files = new Map();
     try { await walkDirectory(handle, "", files); } catch (error) { api.toast("Could not read the folder: " + error.message); return; }
-    workspace = new agent.Workspace(files); folderHandle = handle; projectName = handle.name || "workspace"; renderWorkspace();
+    workspace = new agent.Workspace(files); folderHandle = handle; remoteWorkspace = null; projectName = handle.name || "workspace"; renderWorkspace();
   }
   async function uploadFiles(list) {
     const files = new Map(), all = [...list]; if (!all.length) return;
@@ -427,7 +428,7 @@
       if (SKIP.test(path) || SECRET.test(path) || files.size >= MAX_FILES) continue;
       files.set(path, () => decodeFile(file, path));
     }
-    workspace = new agent.Workspace(files); folderHandle = null; projectName = all[0].webkitRelativePath.split("/")[0] || "uploaded-project"; renderWorkspace();
+    workspace = new agent.Workspace(files); folderHandle = null; remoteWorkspace = null; projectName = all[0].webkitRelativePath.split("/")[0] || "uploaded-project"; renderWorkspace();
   }
   async function planTask(task, requested, routes, signal, base, onEvent = () => {}, routePool = null) {
     const known = base.paths().filter((path) => !SECRET.test(path) && !SKIP.test(path)).slice(0, 320);
@@ -629,6 +630,16 @@
     const changes = [...workspace.changes.entries()], result = $("swarmApplyResult");
     result.classList.remove("hide");
     try {
+      if (remoteWorkspace) {
+        if (!confirm("Save " + changes.length + " staged file(s) to " + remoteWorkspace.label + "?")) return;
+        const updates = changes.map(([path]) => [path, workspace.output(path)]);
+        const saved = await remoteWorkspace.apply(updates);
+        updates.forEach(([path, content]) => { workspace.files.set(path, async () => content); workspace.changes.delete(path); });
+        result.textContent = saved || "Saved " + changes.length + " file(s) to " + remoteWorkspace.label + ".";
+        result.className = "result ok";
+        renderChanges(); renderWorkspace();
+        return;
+      }
       if (!folderHandle) {
         const link = document.createElement("a");
         link.href = URL.createObjectURL(agent.zip(changes.map(([path]) => [path, workspace.output(path)])));
@@ -675,6 +686,16 @@
   function resizeTask() { const input = $("swarmTask"); input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 260) + "px"; }
   function bind() {
     $("swarmOpen").addEventListener("click", pickFolder);
+    $("swarmRemote").addEventListener("click", async () => {
+      if (busy() || !discardChanges()) return;
+      try {
+        const selected = await window.MonsterWorkspacePicker?.open();
+        if (!selected) return;
+        workspace = new agent.Workspace(selected.files);
+        folderHandle = null; remoteWorkspace = selected.remote; projectName = selected.name;
+        renderWorkspace(); $("swarmApplyResult").classList.add("hide");
+      } catch (error) { api.toast(error.message); }
+    });
     $("swarmUpload").addEventListener("change", (event) => { uploadFiles(event.target.files).catch((error) => api.toast(error.message)); event.target.value = ""; });
     $("swarmTask").addEventListener("input", resizeTask);
     $("swarmModel").addEventListener("change", updateModelInfo);
@@ -687,7 +708,7 @@
     $("swarmNew").addEventListener("click", resetRun);
     $("swarmApply").addEventListener("click", applyChanges);
     $("swarmDiscard").addEventListener("click", () => { if (!busy() && discardChanges()) { workspace?.changes.clear(); renderChanges(); $("swarmApplyResult").classList.add("hide"); } });
-    $("swarmEmpty").addEventListener("click", () => { if (busy() || !discardChanges()) return; workspace = new agent.Workspace(); folderHandle = null; projectName = "new-project"; renderWorkspace(); });
+    $("swarmEmpty").addEventListener("click", () => { if (busy() || !discardChanges()) return; workspace = new agent.Workspace(); folderHandle = null; remoteWorkspace = null; projectName = "new-project"; renderWorkspace(); });
     window.addEventListener("free-monster:navigate", (event) => { if (event.detail?.page === "swarm") { fillModels(); $("swarmTask").focus(); } });
     window.addEventListener("free-monster:models", fillModels);
     window.addEventListener("beforeunload", (event) => { if (busy() || workspace?.changes.size) event.preventDefault(); });

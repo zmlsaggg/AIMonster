@@ -258,7 +258,7 @@
   if (!$("page-agent")) return;
   const api = window.MonsterApi;
   const canWrite = typeof window.showDirectoryPicker === "function";
-  let ws = null, root = null, name = "", messages = [], abort = null, waiting = false; // waiting: a task was sent before a folder was open
+  let ws = null, root = null, remoteWorkspace = null, name = "", messages = [], abort = null, waiting = false; // waiting: a task was sent before a folder was open
   let projectId = null, projectInstructions = "", conversationId = "";
   const newConversationId = () => "agent:" + (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
   const PROJECT_DB = "ai-monster-project-workspaces-v1";
@@ -350,8 +350,8 @@
       else files.set(path, reader(() => handle.getFile(), path));
     }
   }
-  function openProject(files, projectName, handle, saved = {}) {
-    ws = new Workspace(files); root = handle; name = projectName;
+  function openProject(files, projectName, handle, saved = {}, remote = null) {
+    ws = new Workspace(files); root = handle; remoteWorkspace = remote; name = projectName;
     projectId = handle ? (saved.id || (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now().toString(36))) : null;
     conversationId = saved.conversationId || (projectId ? "agent:" + projectId : newConversationId());
     projectInstructions = saved.instructions || "";
@@ -497,7 +497,19 @@
   async function apply() {
     if (busy() || !ws?.changes.size) return;
     const paths = [...ws.changes.keys()], result = $("agentApplyResult"); let bad = [];
-    if (!root) {
+    if (remoteWorkspace) {
+      if (!confirm("Save " + paths.length + " changed file(s) to " + remoteWorkspace.label + "?")) return;
+      try {
+        const updates = paths.map((path) => [path, ws.output(path)]);
+        const saved = await remoteWorkspace.apply(updates);
+        updates.forEach(([path, content]) => { ws.files.set(path, async () => content); ws.changes.delete(path); });
+        result.textContent = saved || "Saved " + paths.length + " changed file(s) to " + remoteWorkspace.label + ".";
+      } catch (error) {
+        result.className = "result bad";
+        result.textContent = "Could not save to " + remoteWorkspace.label + ": " + error.message;
+        return;
+      }
+    } else if (!root) {
       const link = node("a"); link.href = URL.createObjectURL(zip(paths.map((p) => [p, ws.output(p)]))); link.download = name + "-changes.zip"; link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);
       result.textContent = "Downloaded " + paths.length + " changed file(s) as a zip. Unpack it over your project folder.";
@@ -534,12 +546,12 @@
     $("agentFolder").title = ws ? "Change the project folder" : canWrite ? "The agent sees only the folder you pick" : "This browser cannot save into a folder: you download the changes as a zip";
     const fileCount = ws ? ws.paths().length : 0, pendingCount = ws?.changes.size || 0;
     $("agentInfo").textContent = ws
-      ? fileCount + (fileCount === 1 ? " file" : " files") + (pendingCount ? " · " + pendingCount + " pending" : "") + (root ? "" : " · ZIP export")
+      ? fileCount + (fileCount === 1 ? " file" : " files") + (pendingCount ? " · " + pendingCount + " pending" : "") + (remoteWorkspace ? " · " + remoteWorkspace.label : root ? "" : " · ZIP export")
       : "";
     $("agentOpenLabel").textContent = ws ? "Change folder" : "Open folder";
-    ["agentOpen", "agentFolder", "agentWelcomeOpen", "agentEmpty", "agentTask", "agentApply", "agentDiscard", "agentNew"].forEach((id) => { $(id).disabled = busy(); });
+    ["agentOpen", "agentFolder", "agentWelcomeOpen", "agentRemote", "agentRemoteMenu", "agentEmpty", "agentTask", "agentApply", "agentDiscard", "agentNew"].forEach((id) => { if ($(id)) $(id).disabled = busy(); });
     $("agentRun").classList.toggle("busy", busy()); $("agentRun").setAttribute("aria-label", busy() ? "Stop" : "Run task"); resize();
-    $("agentApply").textContent = root ? "Apply changes" : "Download changes";
+    $("agentApply").textContent = remoteWorkspace ? "Save to " + remoteWorkspace.shortLabel : root ? "Apply changes" : "Download changes";
     $("agentWrap").classList.toggle("is-empty", !$("agentLog").childElementCount);
     renderChanges();
   }
@@ -548,6 +560,16 @@
   $("agentOpen").addEventListener("click", pick);
   $("agentWelcomeOpen").addEventListener("click", pick);
   $("agentFolder").addEventListener("click", pick);
+  const pickRemote = async () => {
+    api.closeMenus();
+    if (busy() || !discardOk()) return;
+    try {
+      const selected = await window.MonsterWorkspacePicker?.open();
+      if (selected) openProject(selected.files, selected.name, null, {}, selected.remote);
+    } catch (error) { api.toast(error.message); }
+  };
+  $("agentRemote")?.addEventListener("click", pickRemote);
+  $("agentRemoteMenu")?.addEventListener("click", pickRemote);
   $("agentNew").addEventListener("click", newTask);
   document.querySelectorAll("[data-task]").forEach((button) => button.addEventListener("click", () => {
     if ("empty" in button.dataset && !ws) startEmpty();
