@@ -228,10 +228,11 @@
     resumeFrame=requestAnimationFrame(()=>{
       resumeFrame=0;
       if(document.hidden)return;
-      if(state.page==="playground")resizePrompt();
+      if(state.page==="playground"&&playgroundMode()==="chat")resizePrompt();
     });
   }
-  function onPageChanged(page){
+  function playgroundMode(){return $("page-playground")?.dataset.mode||"chat";}
+  function onPageChanged(page,mode="chat"){
     state.page=page;
     if(page==="models"){refreshBrowserModels();renderModels();if(!state.connected&&source()!=="multi")loadModels();loadCustomChains();}
     if(page==="providers"&&!state.providerCatalogLoaded) loadProviderDirectory();
@@ -242,7 +243,11 @@
     if(page==="router") loadRouterStatus();
     if(page==="activity") renderActivity();
     if(page==="overview") updateOverview();
-    if(page==="playground"){if(chatRenderPending)renderChat();updateGreeting();el.prompt?.focus();}
+    if(page==="playground"){
+      if(mode==="chat"){if(chatRenderPending)renderChat();updateGreeting();if(!document.hidden)el.prompt?.focus();}
+      else if(!document.hidden)$("agentTask")?.focus();
+    }
+    if(page!=="playground"||mode!=="chat")closePromptQuickTools();
     if(page==="chats"){renderChatList();$("chatSearch").focus();}
     toggleMenus();
   }
@@ -445,7 +450,7 @@
       return !query||(option.textContent+" "+option.value+" "+group).toLowerCase().includes(query);
     });
     label.textContent=selectedOption?.textContent||selected||"Select a model";trigger.title=selectedOption?selectedOption.textContent:"Choose a model";
-    detail.textContent=from==="multi"?state.models.length+" models available":from==="router"?"Local Router · smart routing":"Custom API · model list";
+    detail.textContent=state.models.length.toLocaleString()+" models";
     summary.textContent=query?options.length+" / "+raw.length+" models":raw.length+" models";
     if(menu.hidden)return;
     list.replaceChildren();
@@ -1189,7 +1194,7 @@
     const started=run.started;let text="",frame=0,failure=null,served=model,providerKnown=false;
     // Stream data is kept per chat. Painting is skipped while another view or tab is active.
     const paint=()=>{
-      frame=0;if(state.chat!==chat||state.page!=="playground"||document.hidden)return;
+      frame=0;if(state.chat!==chat||state.page!=="playground"||playgroundMode()!=="chat"||document.hidden)return;
       const bubble=el.stream.querySelector(".msg.busy .bub");if(!bubble)return;
       const follow=el.stream.scrollHeight-el.stream.scrollTop-el.stream.clientHeight<80;
       window.MonsterMarkdown.render(bubble,text);if(follow)el.stream.scrollTop=el.stream.scrollHeight;
@@ -1198,13 +1203,13 @@
       const messages=chat.messages.map(m=>({role:m.role,content:m.content})),tools=await accountTools();
       if(tools.length){
         const answer=await window.MonsterConnections.converse({request:routerAdmin,list:tools,messages,signal:controller.signal,
-          onStep:name=>{run.step="Using "+name.replace(/_/g," ")+"…";if(state.chat===chat&&state.page==="playground"&&!document.hidden){const bubble=el.stream.querySelector(".msg.busy .bub");if(bubble)bubble.textContent=run.step;}},
+          onStep:name=>{run.step="Using "+name.replace(/_/g," ")+"…";if(state.chat===chat&&state.page==="playground"&&playgroundMode()==="chat"&&!document.hidden){const bubble=el.stream.querySelector(".msg.busy .bub");if(bubble)bubble.textContent=run.step;}},
           call:async(body,signal)=>{const effort=window.MonsterFeatures?.reasoningEffort(model);const r=await requestChat({model,...body,...(effort?{reasoning_effort:effort}:{})},signal);served=r.served;providerKnown=Boolean(r.providerKnown);const data=await r.response.json();if(data.error)throw new Error(data.error.message||String(data.error));served=qualifyServedModel(served,data.model,providerKnown);return data;}});
         text=answer.text;
       }else{
         const effort=window.MonsterFeatures?.reasoningEffort(model);const answer=await requestChat({model,messages,stream:true,...(effort?{reasoning_effort:effort}:{})},controller.signal);
         served=answer.served;providerKnown=Boolean(answer.providerKnown);
-        await readStream(answer.response,part=>{text+=part;run.text=text;if(!frame&&!document.hidden&&state.page==="playground"&&state.chat===chat)frame=requestAnimationFrame(paint);},actual=>{
+        await readStream(answer.response,part=>{text+=part;run.text=text;if(!frame&&!document.hidden&&state.page==="playground"&&playgroundMode()==="chat"&&state.chat===chat)frame=requestAnimationFrame(paint);},actual=>{
           const resolved=String(actual||"").trim();if(!resolved)return;
           if(source()==="router"&&resolved.includes("/"))providerKnown=true;
           served=qualifyServedModel(served,resolved,providerKnown);
@@ -1217,10 +1222,10 @@
     syncCurrentRun();
     if(text||ok&&!stopped)chat.messages.push({role:"assistant",content:text||"(The model returned an empty response.)",meta:served,metaHasProvider:providerKnown,...(stopped||failure?{stopped:true}:{})});
     if(chat.temp||state.chats.includes(chat))touchChat(chat);
-    if(state.chat===chat){if(!document.hidden&&state.page==="playground")renderChat();else chatRenderPending=true;}
+    if(state.chat===chat){if(!document.hidden&&state.page==="playground"&&playgroundMode()==="chat")renderChat();else chatRenderPending=true;}
     if(ok){if(!stopped){
       state.connected=true;recordActivity({at:new Date().toISOString(),model:served,ok:true,duration});
-      if(document.hidden||state.page!=="playground"||state.chat!==chat){
+      if(document.hidden||state.page!=="playground"||playgroundMode()!=="chat"||state.chat!==chat){
         window.MonsterNotifications?.notify("chat","Your chat is ready",chat.title||chatTitle(chat.messages[0])||"The response has finished.",{actionLabel:"Open chat",tag:"chat-ready-"+chat.id,onClick:()=>openChat(chat)});
       }
     }}
@@ -1232,7 +1237,7 @@
       if(source()!=="multi")state.connected=false;
     }
     updateConnection();
-    if(!document.hidden&&state.page==="playground")el.prompt.focus();
+    if(!document.hidden&&state.page==="playground"&&playgroundMode()==="chat")el.prompt.focus();
   }
   function activityIcon(name){
     const paths={
@@ -1531,7 +1536,7 @@
   }
 
   function bind(){
-    window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"playground"));
+    window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"playground",event.detail?.mode||"chat"));
     document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>{toggleMenus();openSettings(b.dataset.section);}));
     document.querySelectorAll("[data-view-button]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.viewButton)));
     document.querySelectorAll("[data-link-router]").forEach(b=>b.addEventListener("click",()=>linkRouter(false)));
@@ -1553,8 +1558,8 @@
       if(chatListsDirty)renderChatLists();
       if(chatRenderPending&&state.page==="playground")renderChat();
       const chat=state.chat,run=chat&&state.activeRuns.get(chat.id);
-      if(run&&state.page==="playground")requestAnimationFrame(()=>{
-        if(document.hidden||state.page!=="playground"||state.chat!==chat)return;
+      if(run&&state.page==="playground"&&playgroundMode()==="chat")requestAnimationFrame(()=>{
+        if(document.hidden||state.page!=="playground"||playgroundMode()!=="chat"||state.chat!==chat)return;
         const bubble=el.stream.querySelector(".msg.busy .bub");if(!bubble)return;
         const follow=el.stream.scrollHeight-el.stream.scrollTop-el.stream.clientHeight<80;
         if(run.text)window.MonsterMarkdown.render(bubble,run.text);
@@ -1597,7 +1602,7 @@
     $("accountButton").addEventListener("click",()=>toggleMenus("accountButton"));
     ["plusButton","agentPlus"].forEach(id=>$(id).addEventListener("click",()=>toggleMenus(id)));
     // Capture phase on the chat page too: it can live in the floating window's document.
-    [document,$("page-playground")].forEach(target=>target.addEventListener("click",event=>{if(!event.target.closest?.(".menu,#accountButton,#plusButton,#agentPlus,.model-picker,.chat-more,#chatMenu,#recentsMenu,#recentsFilterButton")){toggleMenus();closeModelPicker();}}));
+    [document,$("page-playground")].forEach(target=>target.addEventListener("click",event=>{if(!event.target.closest?.(".menu,#accountButton,#plusButton,#agentPlus,#promptActionsToggle,#chatPromptSearchToggle,.prompt-search-panel,.prompt-quick-tools,.model-picker,.chat-more,#chatMenu,#recentsMenu,#recentsFilterButton")){toggleMenus();closeModelPicker();}}));
     $("page-playground").addEventListener("click",event=>{
       const target=event.target.closest?.("[data-goto]");
       if(target&&chatPipWindow){navigate(target.dataset.goto);window.focus();}
@@ -1725,13 +1730,97 @@
     });
     $("modelPickerManage").addEventListener("click",()=>{closeModelPicker();openSettings("providers");});
     $("randomPromptButton").addEventListener("click",pickRandomPrompt);
+    const promptMenu = $("promptActionsMenu"), promptMenuButton = $("promptActionsToggle");
+    const promptSearchPanel = $("chatPromptSearchPanel"), promptSearchButton = $("chatPromptSearchToggle");
+    promptMenuButton?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const open = promptMenu?.hidden;
+      if (promptMenu) promptMenu.hidden = !open;
+      promptMenuButton.setAttribute("aria-expanded", String(Boolean(open)));
+    });
+    promptSearchButton?.addEventListener("click", () => {
+      const open = Boolean(promptSearchPanel?.hidden);
+      if (promptSearchPanel) promptSearchPanel.hidden = !open;
+      promptSearchButton.setAttribute("aria-expanded", String(open));
+      if (promptMenu) promptMenu.hidden = true;
+      promptMenuButton?.setAttribute("aria-expanded", "false");
+      if (open) {
+        window.MonsterFeatures?.startPromptCatalog?.();
+        renderQuickPromptSearch();
+        $("chatPromptSearchInput")?.focus();
+      }
+    });
+    $("chatPromptSearchInput")?.addEventListener("input", renderQuickPromptSearch);
+    window.addEventListener("aimonster:prompts-updated", renderQuickPromptSearch);
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest?.("#chatPromptTools")) {
+        if (promptMenu && !promptMenu.hidden) { promptMenu.hidden = true; promptMenuButton?.setAttribute("aria-expanded", "false"); }
+      }
+      if (!event.target.closest?.("#chatPromptSearchPanel,#chatPromptSearchToggle") && promptSearchPanel && !promptSearchPanel.hidden) {
+        promptSearchPanel.hidden = true; promptSearchButton?.setAttribute("aria-expanded", "false");
+      }
+    });
     [...Object.values(el.base),...Object.values(el.key),el.customModel,el.remember].forEach(input=>input.addEventListener("change",readForm));
     document.addEventListener("keydown",e=>{
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();navigate("chats");return;}
-      if(e.key==="Escape"){toggleMenus();$("sidebar").classList.remove("open");}
+      if(e.key==="Escape"){closePromptQuickTools();toggleMenus();$("sidebar").classList.remove("open");}
     });
   }
-  let randomPromptCache=null,randomPromptRequest=null,lastRandomPrompt=-1;
+  function closePromptQuickTools() {
+    const menu = $("promptActionsMenu"), menuButton = $("promptActionsToggle");
+    const panel = $("chatPromptSearchPanel"), searchButton = $("chatPromptSearchToggle");
+    if (menu) menu.hidden = true;
+    if (menuButton) menuButton.setAttribute("aria-expanded", "false");
+    if (panel) panel.hidden = true;
+    if (searchButton) searchButton.setAttribute("aria-expanded", "false");
+  }
+  function renderQuickPromptSearch() {
+    const panel = $("chatPromptSearchPanel"), input = $("chatPromptSearchInput"), results = $("chatPromptSearchResults");
+    const status = $("chatPromptSearchStatus");
+    if (!panel || panel.hidden || !input || !results || !window.MonsterFeatures?.searchPublicPrompts) return;
+    const query = input.value.trim();
+    const found = window.MonsterFeatures.searchPublicPrompts(query, 8);
+    const progress = found.progress || {};
+    const fragment = document.createDocumentFragment();
+    if (!query) {
+      fragment.append(providerText("div", "Type a keyword to search the open prompt collection."));
+    } else if (!found.items.length) {
+      fragment.append(providerText("div", progress.complete ? "empty" : "muted small",
+        progress.error ? "The prompt collection could not be loaded: " + progress.error.message :
+        progress.complete ? "No matching prompts. Try another phrase." : "No match in the files loaded so far. More prompts are still being added."));
+    } else {
+      found.items.forEach((item) => {
+        const card = document.createElement("article"); card.className = "quick-prompt-result";
+        const head = document.createElement("div"); head.className = "quick-prompt-result-head";
+        const title = document.createElement("b"); title.textContent = item.title || "Untitled prompt";
+        const category = document.createElement("span"); category.className = "chip"; category.textContent = item.category || "General";
+        head.append(title, category);
+        const body = document.createElement("p"); body.textContent = item.prompt;
+        const actions = document.createElement("div"); actions.className = "quick-prompt-result-actions";
+        const copy = document.createElement("button"); copy.type = "button"; copy.className = "btn s ghost"; copy.textContent = "Copy";
+        copy.addEventListener("click", () => copyText(item.prompt));
+        const use = document.createElement("button"); use.type = "button"; use.className = "btn s p"; use.textContent = "Use";
+        use.addEventListener("click", () => {
+          closePromptQuickTools();
+          window.FreeMonsterNavigation?.setMode?.("chat");
+          navigate("playground");
+          el.prompt.value = item.prompt;
+          el.prompt.dispatchEvent(new Event("input", { bubbles: true }));
+          el.prompt.focus();
+        });
+        actions.append(copy, use); card.append(head, body, actions); fragment.append(card);
+      });
+    }
+    results.replaceChildren(fragment);
+    if (status) {
+      status.textContent = progress.complete
+        ? found.total + " matching prompts"
+        : (progress.loadedPrompts || 0).toLocaleString() + " prompts indexed · " +
+          (progress.loadedFiles || 0) + "/" + (progress.totalFiles || 0) + " files loaded";
+    }
+  }
+
+  let lastRandomPromptId="",lastRandomFallback=-1;
   const fallbackRandomPrompts=[
     {act:"Writing coach",prompt:"Act as a clear, thoughtful writing coach. Help me improve the text I provide while preserving my voice. Explain the most important edits and offer a polished version."},
     {act:"Product strategist",prompt:"Act as a pragmatic product strategist. Turn my idea into a concise product brief with target users, core problem, key features, risks, and a realistic first milestone."},
@@ -1739,21 +1828,7 @@
     {act:"Code reviewer",prompt:"Act as a senior software engineer. Review the code I provide for correctness, security, and maintainability. Prioritize concrete bugs and suggest the smallest safe changes."},
     {act:"Research analyst",prompt:"Act as a skeptical research analyst. Break my question into sub-questions, separate verified facts from assumptions, and explain what evidence would change the conclusion."}
   ];
-  async function loadRandomPromptData(){
-    if(randomPromptCache)return randomPromptCache;
-    if(!randomPromptRequest){
-      randomPromptRequest=(async()=>{
-        const response=await fetch("data/prompts.json",{cache:"force-cache",signal:AbortSignal.timeout(12000)});
-        if(!response.ok)throw new Error("Local prompt library returned HTTP "+response.status);
-        const data=await response.json();
-        const parsed=(Array.isArray(data.prompts)?data.prompts:[]).filter(item=>item&&typeof item.prompt==="string"&&item.prompt.length>30)
-          .map(item=>({act:String(item.title||item.category||"Prompt"),prompt:item.prompt}));
-        if(!parsed.length)throw new Error("The bundled prompt collection is empty");
-        randomPromptCache=parsed;return parsed;
-      })().catch(error=>{randomPromptRequest=null;throw error;});
-    }
-    return randomPromptRequest;
-  }
+
   async function pickRandomPrompt(){
     const button=$("randomPromptButton"),label=$("randomPromptLabel");
     if(!button||button.disabled)return;
@@ -1761,21 +1836,22 @@
     if(label)label.textContent="Loading…";
     let item,offline=false;
     try{
-      const prompts=await loadRandomPromptData();
-      let index=Math.floor(Math.random()*prompts.length);
-      if(prompts.length>1&&index===lastRandomPrompt)index=(index+1)%prompts.length;
-      lastRandomPrompt=index;item=prompts[index];
+      await window.MonsterFeatures?.startPromptCatalog?.();
+      const entry=window.MonsterFeatures?.randomPublicPrompt?.(lastRandomPromptId);
+      if(!entry)throw new Error("No open prompt is loaded yet.");
+      lastRandomPromptId=entry.id;
+      item={act:String(entry.title||entry.category||"Prompt"),prompt:entry.prompt};
     }catch(error){
       offline=true;
       let index=Math.floor(Math.random()*fallbackRandomPrompts.length);
-      if(fallbackRandomPrompts.length>1&&index===lastRandomPrompt)index=(index+1)%fallbackRandomPrompts.length;
-      lastRandomPrompt=index;item=fallbackRandomPrompts[index];
+      if(fallbackRandomPrompts.length>1&&index===lastRandomFallback)index=(index+1)%fallbackRandomPrompts.length;
+      lastRandomFallback=index;item=fallbackRandomPrompts[index];
     }
     navigate("playground");
     el.prompt.value=item.prompt;
     el.prompt.focus();
     el.prompt.dispatchEvent(new Event("input",{bubbles:true}));
-    toast((offline?"Offline sample":"prompts.chat")+(item.act?" · "+item.act:""));
+    toast((offline?"Offline sample":"Open prompt")+(item.act?" · "+item.act:""));
     button.disabled=false;button.removeAttribute("aria-busy");
     if(label)label.textContent="Random";
   }

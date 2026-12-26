@@ -260,7 +260,7 @@
   const canWrite = typeof window.showDirectoryPicker === "function";
   let ws = null, root = null, remoteWorkspace = null, name = "", messages = [], abort = null, waiting = false;
   let pendingAgentEvents = [], pendingAgentRows = [], pendingAgentChanges = false, pendingAgentRender = false, pendingAgentModels = false, pendingAgentRoute = "", pendingAgentRouteDirty = false;
-  const agentVisible = () => !document.hidden && Boolean($("page-agent")?.classList.contains("active"));
+  const agentVisible = () => !document.hidden && Boolean($("page-playground")?.classList.contains("active")) && $("page-playground")?.dataset.mode === "agent";
   function flushAgentUi() {
     if (!agentVisible()) return;
     if (pendingAgentModels) { pendingAgentModels = false; fillModels(); }
@@ -626,7 +626,7 @@
   $("agentTask").addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); if (!busy()) start(); } });
   $("agentApply").addEventListener("click", apply);
   $("agentDiscard").addEventListener("click", () => { if (discardOk()) { ws.changes.clear(); messages.push({ role: "user", content: "I discarded all your changes." }); render(); } });
-  window.addEventListener("free-monster:navigate", (event) => { if (event.detail?.page === "agent") { flushAgentUi(); fillModels(); $("agentTask").focus(); } });
+  window.addEventListener("free-monster:navigate", (event) => { if (event.detail?.page === "playground" && event.detail?.mode === "agent") { flushAgentUi(); fillModels(); $("agentTask").focus(); } });
   window.addEventListener("visibilitychange", () => { if (!document.hidden) flushAgentUi(); });
   window.addEventListener("free-monster:models", () => { if (agentVisible()) fillModels(); else pendingAgentModels = true; });
   window.addEventListener("aimonster:language-change",()=>window.MonsterModelPicker?.refresh("agentModelPicker"));
