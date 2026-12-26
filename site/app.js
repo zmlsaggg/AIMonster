@@ -506,7 +506,7 @@
     if(selected&&!Array.from(el.model.options).some(o=>o.value===selected))el.model.add(new Option(selected,selected));
     el.model.value=selected;
     if(state.page==="playground")renderModelPicker();
-    if(state.page==="agent"||state.page==="swarm")window.dispatchEvent(new CustomEvent("free-monster:models"));
+    if((state.page==="playground"&&playgroundMode()==="agent")||state.page==="swarm")window.dispatchEvent(new CustomEvent("free-monster:models"));
   }
   async function loadModels(){
     if(source()==="multi"){await catalogReady;refreshBrowserModels();renderModels();populateModelSelect();return;}
@@ -1347,7 +1347,7 @@
     if(state.page==="overview")updateOverview();
     if(state.page==="models")renderModels();
     if(state.page==="playground")populateModelSelect();
-    if(state.page==="agent"||state.page==="swarm")window.dispatchEvent(new Event("free-monster:models"));
+    if((state.page==="playground"&&playgroundMode()==="agent")||state.page==="swarm")window.dispatchEvent(new Event("free-monster:models"));
     browserList?.draw();
   }
   const maskKey=(key)=>key.length>12?key.slice(0,4)+"…"+key.slice(-4):"••••";
@@ -1395,7 +1395,7 @@
   const routerProvider=(slug)=>state.routerProviders?.find(p=>p.slug===slug);
   // The router's own model list depends on what is on.
   let routerModelsTimer;const refreshRouterModels=()=>{clearTimeout(routerModelsTimer);routerModelsTimer=setTimeout(async()=>{
-    try{const response=await fetch(secureBase("router")+"/models",{headers:headers(false,"router")}),data=await response.json();if(response.ok&&source()==="router"&&Array.isArray(data.data)){state.models=data.data;if(state.page==="models")renderModels();if(state.page==="playground")populateModelSelect();if(state.page==="overview")updateOverview();if(state.page==="agent"||state.page==="swarm")window.dispatchEvent(new Event("free-monster:models"));}}catch{}
+    try{const response=await fetch(secureBase("router")+"/models",{headers:headers(false,"router")}),data=await response.json();if(response.ok&&source()==="router"&&Array.isArray(data.data)){state.models=data.data;if(state.page==="models")renderModels();if(state.page==="playground")populateModelSelect();if(state.page==="overview")updateOverview();if((state.page==="playground"&&playgroundMode()==="agent")||state.page==="swarm")window.dispatchEvent(new Event("free-monster:models"));}}catch{}
   },600);};
   const routerSource={
     items:()=>(state.routerProviders||[]).map(p=>({slug:p.slug,name:p.name,meta:describe(p.chat_models,p.needs?.length&&!p.has_account_id?"needs an account ID: add it in the router dashboard":p.rate_limit),

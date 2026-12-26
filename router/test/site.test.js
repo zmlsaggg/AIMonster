@@ -1317,6 +1317,7 @@ test('Chat and Agent share one Playground page with independently buffered Agent
   assert.match(nav, /detail: \{ page: pageName, mode:/);
   assert.match(app, /function playgroundMode\(\)/);
   assert.match(app, /playgroundMode\(\)==="chat"/);
+  assert.match(app, /playgroundMode\(\)==="agent"\)\|\|state\.page==="swarm"/);
   assert.match(agent, /dataset\.mode === "agent"/);
   assert.match(agent, /pendingAgentEvents/);
   assert.match(styles, /#page-playground\.agent-mode #chatWrap/);
