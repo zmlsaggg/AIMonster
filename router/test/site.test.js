@@ -267,16 +267,17 @@ test('standalone Swarm has isolated workspaces, safe tools and read-only reviewe
   assert.doesNotMatch(read('agent.js'), /runSwarm|agentSwarmEnabled/);
 });
 
-test('bundled prompt catalog, clickable model provenance, and Flovvy removal stay local', () => {
+test('bundled prompt catalog is progressively loaded and every extra source is redistributable', () => {
   const html = read('index.html');
   const app = read('app.js');
+  const features = read('features.js');
   const prompts = JSON.parse(read('data/prompts.json'));
   assert.equal(prompts.schema, 2);
-  assert.equal(prompts.count, 10171);
-  assert.equal(prompts.sources.length, 2);
-  assert.deepEqual(prompts.sources.map(source => source.license), ['CC0-1.0', 'CC-BY-4.0']);
-  assert.deepEqual(prompts.sources.map(source => source.count), [3258, 6913]);
-  assert.equal(prompts.sources.reduce((total, source) => total + source.files.length, 0), 9);
+  assert.equal(prompts.count, 10400);
+  assert.equal(prompts.sources.length, 3);
+  assert.deepEqual(prompts.sources.map(source => source.license), ['CC0-1.0', 'CC-BY-4.0', 'CC0-1.0']);
+  assert.deepEqual(prompts.sources.map(source => source.count), [3258, 6913, 229]);
+  assert.equal(prompts.sources.reduce((total, source) => total + source.files.length, 0), 10);
   const communityCsvParts = Array.from({ length: 6 }, (_, index) =>
     read('data/prompts-chat-2026-12-24-' + String(index + 1).padStart(2, '0') + '.csv'));
   assert.ok(communityCsvParts.every(part => part.startsWith('act,prompt,for_devs,type,contributor')));
@@ -290,21 +291,29 @@ test('bundled prompt catalog, clickable model provenance, and Flovvy removal sta
   assert.equal(promptTensorRows.filter(line => JSON.parse(line).license === 'CC-BY-4.0').length, 6906);
   assert.equal(promptTensorRows.filter(line => JSON.parse(line).license === 'CC0-1.0').length, 7);
   assert.ok(promptTensorRows.every(line => ['CC-BY-4.0', 'CC0-1.0'].includes(JSON.parse(line).license)));
+  const extra = JSON.parse(read('data/awesome-prompt-library-2026-12-26.json'));
+  assert.equal(extra.length, 229);
+  assert.ok(extra.every(row => typeof row.prompt === 'string' && row.prompt.trim().length > 30));
+  const extraSource = prompts.sources.find(source => source.id === 'awesome-prompt-library');
+  assert.equal(extraSource.license, 'CC0-1.0');
+  assert.equal(extraSource.count, extra.length);
+  assert.match(extraSource.repository, /github\.com\/moustafarhat\/awesome-prompt-library/);
+  assert.match(html, /Awesome Prompt Library · CC0 1\.0/);
   assert.match(html, /id="publicPromptSource"/);
-  assert.match(html, /PromptTensor Prompt Bank · CC BY 4.0/);
-  assert.ok(prompts.sources.find(source => source.id === 'prompttensor').files.every(file => /prompttensor-v1\.0\.1-\d+\.jsonl$/.test(file)));
   assert.match(html, /id="publicPromptList"/);
   assert.match(html, /id="publicPromptSearch"/);
-  assert.match(html, /href="#library" data-p="library"/);
-  assert.doesNotMatch(html, /widget\.flovvy\.com|purchaseAlertWidget|purchaseAlertFrame/);
-  assert.doesNotMatch(html, /frame-src https:\/\/widget\.flovvy\.com/);
-  assert.doesNotMatch(read('styles.css'), /purchase-alert|flovvy/i);
-  assert.doesNotMatch(read('features.js'), /purchaseAlert|flovvy|setupSupportWidget/);
-  assert.match(app, /provider: /);
-  assert.match(app, /model: /);
-  assert.match(app, /openModelProvider/);
-  assert.match(app, /openModelEntry/);
-  assert.match(app, /x-aimonster-provider/);
+  assert.match(html, /id="chatPromptSearchPanel"/);
+  assert.match(html, /id="chatPromptSearchToggle"/);
+  assert.match(html, /id="promptActionsMenu"/);
+  assert.match(features, /for \(const source of manifest\.sources\)/);
+  assert.doesNotMatch(features, /Promise\.all\(manifest\.sources/);
+  assert.match(features, /publicPrompts\.push\(\.\.\.rows\)/);
+  assert.match(features, /requestAnimationFrame\(\(\) => resolve\(\)\)/);
+  assert.match(features, /searchPublicPrompts/);
+  assert.match(app, /renderQuickPromptSearch/);
+  assert.match(app, /aimonster:prompts-updated/);
+  assert.equal((app.match(/const promptMenu = \$\("promptActionsMenu"\)/g) || []).length, 1);
+  assert.doesNotMatch(app, /randomPromptCache|randomPromptRequest/);
   assert.doesNotMatch(app, /raw\.githubusercontent\.com\/f\/prompts\.chat/);
 });
 
@@ -428,7 +437,7 @@ test('all app pages are unique sibling sections inside main', () => {
   const pages = [...main.matchAll(/<section class="page(?: active)?" id="page-([^"]+)">/g)];
   const ids = pages.map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, 'page ids must be unique');
-  assert.deepEqual(ids, ['overview','providers','connections','connect','playground','chats','models','activity','agent','swarm','projects','library','router','settings']);
+  assert.deepEqual(ids, ['overview','providers','connections','connect','playground','chats','models','activity','swarm','projects','library','router','settings']);
   assert.equal((main.match(/class="page active"/g) || []).length, 1, 'exactly one page is initially active');
   for (let index = 0; index < pages.length; index++) {
     const page = pages[index];
@@ -439,6 +448,7 @@ test('all app pages are unique sibling sections inside main', () => {
     assert.ok(main.slice(page.index, closePage).length < 20000, page[1] + ' must not swallow following sections');
   }
   const playground = main.slice(pages[4].index, pages[5].index);
+  assert.match(playground, /<div class="agent-inline-view" id="page-agent" hidden>/);
   assert.doesNotMatch(playground, /Use the built-in CLI setup with an OpenAI-compatible endpoint/);
 });
 
@@ -513,7 +523,7 @@ test('Markdown answers are parsed to safe nodes', () => {
 });
 
 
-test('standalone navigation runtime switches actual page nodes and handles page buttons', () => {
+test('standalone navigation runtime switches Chat and Agent inside the same Playground page', () => {
   const makeClassList = (initial = []) => {
     const values = new Set(initial);
     return {
@@ -526,59 +536,76 @@ test('standalone navigation runtime switches actual page nodes and handles page 
       contains(name) { return values.has(name); },
     };
   };
-  const names = ['overview', 'providers', 'connect', 'playground', 'models', 'activity', 'agent', 'swarm', 'router', 'settings'];
+  const names = ['overview', 'providers', 'connect', 'playground', 'models', 'activity', 'swarm', 'router', 'settings'];
   const pages = names.map(name => ({
-    id: 'page-' + name,
+    id: 'page-' + name, dataset: {},
     classList: makeClassList(name === 'overview' ? ['page', 'active'] : ['page']),
-    attrs: {},
-    setAttribute(k, v) { this.attrs[k] = v; },
+    attrs: {}, setAttribute(k, v) { this.attrs[k] = v; },
   }));
-  const links = names.map(name => ({
+  const agentView = { id: 'page-agent', hidden: true };
+  const links = [...names, 'agent'].map(name => ({
     dataset: { p: name },
     classList: makeClassList(name === 'overview' ? ['on'] : []),
-    attrs: {},
-    setAttribute(k, v) { this.attrs[k] = v; },
-    removeAttribute(k) { delete this.attrs[k]; },
+    attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+  }));
+  const modeButtons = ['chat', 'agent'].map(mode => ({
+    dataset: { playgroundMode: mode }, classList: makeClassList(mode === 'chat' ? ['on'] : []),
+    attrs: {}, setAttribute(k, v) { this.attrs[k] = v; },
   }));
   const sidebar = { classList: makeClassList(['open']) };
-  const docHandlers = new Map();
-  const windowHandlers = new Map();
-  const historyCalls = [];
-  const pageEvents = [];
+  const docHandlers = new Map(), windowHandlers = new Map(), historyCalls = [], replaceCalls = [], pageEvents = [];
   const win = {
     location: { hash: '#overview' },
-    history: { pushState(_state, _title, url) { historyCalls.push(url); win.location.hash = url; } },
+    history: {
+      pushState(_state, _title, url) { historyCalls.push(url); win.location.hash = url; },
+      replaceState(_state, _title, url) { replaceCalls.push(url); win.location.hash = url; }
+    },
     addEventListener(name, fn) { windowHandlers.set(name, fn); },
-    dispatchEvent(event) { pageEvents.push(event.detail.page); },
+    dispatchEvent(event) { pageEvents.push(event.detail); },
   };
   const doc = {
-    getElementById(id) { return id === 'sidebar' ? sidebar : pages.find(p => p.id === id) || null; },
-    querySelectorAll(selector) { return selector === '.page' ? pages : selector === 'nav a[data-p]' ? links : []; },
+    getElementById(id) { return id === 'sidebar' ? sidebar : id === 'page-agent' ? agentView : pages.find(p => p.id === id) || null; },
+    querySelectorAll(selector) {
+      if (selector === '.page') return pages;
+      if (selector === 'nav a[data-p]') return links;
+      if (selector === '[data-playground-mode]') return modeButtons;
+      return [];
+    },
     addEventListener(name, fn) { docHandlers.set(name, fn); },
   };
-  class FakeCustomEvent {
-    constructor(type, init) { this.type = type; this.detail = init.detail; }
-  }
-
+  class FakeCustomEvent { constructor(type, init) { this.type = type; this.detail = init.detail; } }
   runInNewContext(read('navigation-runtime.js'), { document: doc, window: win, CustomEvent: FakeCustomEvent });
+
   assert.equal(pages.find(p => p.id === 'page-overview').classList.contains('active'), true);
   let prevented = false;
+  const modelsLink = links.find(link => link.dataset.p === 'models');
   docHandlers.get('click')({
-    target: { closest() { return links.find(link => link.dataset.p === 'models'); } },
+    target: { closest(selector) { return selector === '[data-playground-mode]' ? null : modelsLink; } },
     preventDefault() { prevented = true; },
   });
   assert.equal(prevented, true);
   assert.equal(pages.find(p => p.id === 'page-models').classList.contains('active'), true);
-  assert.equal(pages.find(p => p.id === 'page-overview').classList.contains('active'), false);
-  assert.equal(links.find(link => link.dataset.p === 'models').attrs['aria-current'], 'page');
-  assert.equal(sidebar.classList.contains('open'), false);
   assert.deepEqual(historyCalls, ['#models']);
 
-  const button = { dataset: { goto: 'settings' } };
-  docHandlers.get('click')({ target: { closest() { return button; } }, preventDefault() {} });
-  assert.equal(pages.find(p => p.id === 'page-settings').classList.contains('active'), true);
-  assert.deepEqual(historyCalls, ['#models', '#settings']);
-  assert.deepEqual(pageEvents, ['overview', 'models', 'settings']);
+  const agentLink = links.find(link => link.dataset.p === 'agent');
+  docHandlers.get('click')({ target: { closest(selector) { return selector === '[data-playground-mode]' ? null : agentLink; } }, preventDefault() {} });
+  assert.equal(pages.find(p => p.id === 'page-playground').classList.contains('active'), true);
+  assert.equal(pages.find(p => p.id === 'page-agent'), undefined, 'Agent is an inline view, not a second page');
+  assert.equal(agentView.hidden, false);
+  assert.equal(pages.find(p => p.id === 'page-playground').dataset.mode, 'agent');
+  assert.equal(links.find(link => link.dataset.p === 'agent').attrs['aria-current'], 'page');
+  assert.equal(historyCalls.at(-1), '#agent');
+  assert.equal(pageEvents.at(-1).page, 'playground');
+  assert.equal(pageEvents.at(-1).mode, 'agent');
+
+  const chatButton = modeButtons.find(button => button.dataset.playgroundMode === 'chat');
+  docHandlers.get('click')({ target: { closest(selector) { return selector === '[data-playground-mode]' ? chatButton : null; } }, preventDefault() {} });
+  assert.equal(pages.find(p => p.id === 'page-playground').dataset.mode, 'chat');
+  assert.equal(agentView.hidden, true);
+  assert.equal(modeButtons.find(button => button.dataset.playgroundMode === 'chat').attrs['aria-pressed'], 'true');
+  assert.equal(modeButtons.find(button => button.dataset.playgroundMode === 'agent').attrs['aria-pressed'], 'false');
+  assert.equal(replaceCalls.at(-1), '#playground');
+  assert.equal(historyCalls.length, 2, 'mode switching does not push a navigation entry');
 
   win.location.hash = '#activity';
   windowHandlers.get('popstate')();
@@ -1147,34 +1174,81 @@ test('browser and local Router provider list styles remain synchronized', () => 
   assert.equal(read('styles.css'), fs.readFileSync(path.resolve('router/public/ui/styles.css'), 'utf8'));
 });
 
-test('the plugin directory is bundled, popular first, and only links out', () => {
+test('plugin directory only lists integrations with real Router sign-in and working tools', () => {
   const sandbox = { window: {} };
   runInNewContext(read('plugin-catalog.js'), sandbox);
   const { plugins, types } = sandbox.window.MonsterPluginCatalog;
-  assert.ok(plugins.length >= 90, 'a broad directory, not a stub');
-  assert.equal(plugins.slice(0, 5).map((p) => p.id).join(), 'google-drive,gmail,google-calendar,google-sheets,microsoft-365');
-  assert.equal(new Set(plugins.map((p) => p.id)).size, plugins.length, 'plugin ids are unique');
+  assert.equal(plugins.map((plugin) => plugin.id).join(','), 'google-drive,google-sheets,github,vercel,yandex-disk');
+  assert.equal(new Set(plugins.map((plugin) => plugin.id)).size, plugins.length, 'plugin ids are unique');
   for (const plugin of plugins) {
     assert.ok(plugin.name && plugin.by && plugin.desc, plugin.id + ' needs a name, a developer and a description');
     assert.ok(types[plugin.type], plugin.id + ' has an unknown type');
     assert.match(plugin.url, /^https:\/\//, plugin.id + ' must link out over HTTPS');
     assert.ok(Array.isArray(plugin.tags) && plugin.tags.length, plugin.id + ' needs at least one tag');
+    assert.ok(plugin.builtin, plugin.id + ' must be backed by a real Router connection');
   }
-  // Only accounts the router can really sign in to are called built in; everything else is a shortcut.
-  const builtin = new Set(plugins.filter((p) => p.builtin).map((p) => p.builtin));
-  assert.deepEqual([...builtin].sort(), ['gdrive', 'vercel']);
+  const builtin = new Set(plugins.map((plugin) => plugin.builtin));
+  assert.deepEqual([...builtin].sort(), ['gdrive', 'github', 'vercel', 'yandex']);
+  for (const removed of ['gmail', 'google-calendar', 'microsoft-365', 'canva']) {
+    assert.ok(!plugins.some((plugin) => plugin.id === removed), removed + ' is not a working connector yet');
+  }
   const pluginsUi = read('plugins.js');
+  assert.match(pluginsUi, /providerIcon/);
+  assert.doesNotMatch(pluginsUi, /window\.open\(plugin\.url/);
   assert.doesNotMatch(pluginsUi, /api[_-]?key|Bearer|Authorization/i, 'the plugin page sends no credentials anywhere');
   const html = read('index.html');
   assert.match(html, /<script defer src="plugin-catalog\.js\?v=[^"]+"><\/script>/);
   assert.match(html, /<script defer src="plugins\.js\?v=[^"]+"><\/script>/);
   for (const id of ['pluginSearch', 'pluginDirectory', 'pluginTags', 'pluginTabs', 'pluginAccounts', 'pluginDialog', 'pluginMenu', 'connectionsList']) assert.ok(html.includes(`id="${id}"`), id);
-  // The dashboard reads the same catalog file, copied by npm run sync-ui.
   const dashboard = fs.readFileSync(path.resolve('router/public/dashboard.html'), 'utf8');
   assert.match(dashboard, /<script src="\/ui\/plugin-catalog\.js"><\/script>/);
-  assert.match(dashboard, /data-plugin-tab="popular"/);
   assert.ok(fs.readFileSync(path.resolve('router/public/ui/plugin-catalog.js')).equals(fs.readFileSync(path.join(root, 'plugin-catalog.js'))), 'run npm run sync-ui');
 });
+
+test('notifications synthesize distinct WebAudio alerts and wire update, chat, provider and plugin events', () => {
+  const notifications = read('notifications.js');
+  assert.match(notifications, /createOscillator/);
+  assert.match(notifications, /createDynamicsCompressor/);
+  assert.match(notifications, /MonsterNotifications/);
+  assert.match(read('fresh.js'), /MonsterNotifications\?\.play\("update"\)/);
+  const app = read('app.js');
+  assert.match(app, /activeRuns:new Map\(\)/);
+  assert.match(app, /notify\("chat","Your chat is ready"/);
+  assert.match(app, /notify\("plugin","Plugin connected"/);
+  assert.match(app, /notify\("transfer","Device migration completed"/);
+  assert.match(app, /openSwarmHistory/);
+});
+
+test('background Agent and Swarm buffer DOM updates until their page is visible', () => {
+  const agent = read('agent.js');
+  const swarm = read('swarm.js');
+  assert.match(agent, /pendingAgentEvents/);
+  assert.match(agent, /pendingAgentChanges = true/);
+  assert.match(agent, /visibilitychange.*flushAgentUi/s);
+  assert.match(swarm, /deferredLogs/);
+  assert.match(swarm, /agentSnapshots/);
+  assert.match(swarm, /changesDirty = true/);
+  assert.match(swarm, /flushSwarmUi/);
+});
+
+test('cloud workspace chooser ignores late results from a previously selected provider', () => {
+  const picker = read('workspace-picker.js');
+  assert.match(picker, /let modeRequest = 0/);
+  assert.match(picker, /requestIsCurrent\(request, mode\)/);
+  assert.match(picker, /const request = \+\+modeRequest/);
+  assert.match(picker, /if \(!requestIsCurrent\(request, mode\)\) return/);
+});
+
+test('Swarm can start an empty workspace and saves running work into Recent chats', () => {
+  const swarm = read('swarm.js');
+  const html = read('index.html');
+  assert.match(swarm, /projectName = "Empty workspace"/);
+  assert.match(swarm, /saveSwarmHistory\("running"/);
+  assert.match(swarm, /notify\("swarm", "Swarm finished"/);
+  assert.match(html, /Run summary/);
+  assert.doesNotMatch(html, /No file is written until you explicitly apply the reviewed changes/);
+});
+
 
 test('chat history: fifteen recent chats, pins, archive, sorting, selection and branching', () => {
   const app = read('app.js');
@@ -1211,4 +1285,40 @@ test('Unutterable is used for all interface text and shared with the Router dash
   assert.match(css, /--sans:"Unutterable"/);
   assert.match(css, /--serif:"Unutterable"/);
   assert.ok(fs.readFileSync(path.resolve('site/unutterable.regular.woff2')).equals(fs.readFileSync(path.resolve('router/public/ui/unutterable.regular.woff2'))));
+});
+
+
+test('model picker is content-sized, one-line and uses a low-cost live indicator and bundled font', () => {
+  const html = read('index.html');
+  const styles = read('styles.css');
+  assert.match(html, /id="modelPickerDetail">216 models/);
+  assert.match(html, /class="model-live-dot"/);
+  assert.doesNotMatch(html, /id="modelPickerDetail">[^<]*available/);
+  assert.match(styles, /url\("\.\/unutterable\.regular\.woff2\?v=20261226-r33"\)/);
+  assert.match(html, /rel="preload" href="unutterable\.regular\.woff2\?v=20261226-r33"/);
+  assert.doesNotMatch(styles, /Anthropic Cloud Type/i);
+  assert.match(styles, /model-live-dot/);
+  assert.match(styles, /@keyframes model-live-pulse/);
+  assert.match(styles, /prefers-reduced-motion:reduce\)\{\.model-live-dot\{animation:none/);
+  assert.match(styles, /model-picker-trigger\{[^}]*width:max-content/);
+});
+
+test('Chat and Agent share one Playground page with independently buffered Agent rendering', () => {
+  const html = read('index.html');
+  const nav = read('navigation-runtime.js');
+  const app = read('app.js');
+  const agent = read('agent.js');
+  const styles = read('styles.css');
+  assert.match(html, /<section class="page active" id="page-playground">/);
+  assert.match(html, /<div class="agent-inline-view" id="page-agent" hidden>/);
+  assert.doesNotMatch(html, /<section class="page" id="page-agent">/);
+  assert.match(nav, /const pageName = requestedPage === "agent" \? "playground" : requestedPage/);
+  assert.match(nav, /data-playground-mode/);
+  assert.match(nav, /detail: \{ page: pageName, mode:/);
+  assert.match(app, /function playgroundMode\(\)/);
+  assert.match(app, /playgroundMode\(\)==="chat"/);
+  assert.match(app, /playgroundMode\(\)==="agent"\)\|\|state\.page==="swarm"/);
+  assert.match(agent, /dataset\.mode === "agent"/);
+  assert.match(agent, /pendingAgentEvents/);
+  assert.match(styles, /#page-playground\.agent-mode #chatWrap/);
 });

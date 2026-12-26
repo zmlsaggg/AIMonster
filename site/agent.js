@@ -258,7 +258,18 @@
   if (!$("page-agent")) return;
   const api = window.MonsterApi;
   const canWrite = typeof window.showDirectoryPicker === "function";
-  let ws = null, root = null, remoteWorkspace = null, name = "", messages = [], abort = null, waiting = false; // waiting: a task was sent before a folder was open
+  let ws = null, root = null, remoteWorkspace = null, name = "", messages = [], abort = null, waiting = false;
+  let pendingAgentEvents = [], pendingAgentRows = [], pendingAgentChanges = false, pendingAgentRender = false, pendingAgentModels = false, pendingAgentRoute = "", pendingAgentRouteDirty = false;
+  const agentVisible = () => !document.hidden && Boolean($("page-playground")?.classList.contains("active")) && $("page-playground")?.dataset.mode === "agent";
+  function flushAgentUi() {
+    if (!agentVisible()) return;
+    if (pendingAgentModels) { pendingAgentModels = false; fillModels(); }
+    if (pendingAgentRouteDirty) { pendingAgentRouteDirty = false; const status = $("agentRouteStatus"); if (status) { status.textContent = pendingAgentRoute; status.hidden = !pendingAgentRoute; } }
+    const events = pendingAgentEvents.splice(0); events.forEach(renderAgentEvent);
+    const rows = pendingAgentRows.splice(0); rows.forEach(appendAgentRow);
+    if (pendingAgentRender) { pendingAgentRender = false; render(); }
+    else if (pendingAgentChanges) { pendingAgentChanges = false; renderChanges(); }
+  } // waiting: a task was sent before a folder was open
   let projectId = null, projectInstructions = "", conversationId = "";
   const newConversationId = () => "agent:" + (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
   const PROJECT_DB = "ai-monster-project-workspaces-v1";
@@ -423,10 +434,14 @@
     window.MonsterModelPicker?.refresh("agentModelPicker");
   }
 
-  function log(row) {
+  function appendAgentRow(row) {
     const box = $("agentLog"), page = $("agentStream"), follow = page.scrollHeight - page.scrollTop - page.clientHeight < 120;
     box.querySelector(".agent-wait")?.remove(); box.append(row); $("agentWrap").classList.remove("is-empty");
     if (follow) page.scrollTop = page.scrollHeight;
+  }
+  function log(row) {
+    if (!agentVisible()) { pendingAgentRows.push(row); if (pendingAgentRows.length > 100) pendingAgentRows.shift(); return; }
+    appendAgentRow(row);
   }
   function message(user, text) {
     const row = node("div", "msg " + (user ? "u" : "a")), bubble = node("div", "bub" + (user ? "" : " prose"), user ? text : undefined);
@@ -436,11 +451,22 @@
   function setRouteStatus(text) {
     const status = $("agentRouteStatus");
     if (!status) return;
+    if (!agentVisible()) { pendingAgentRoute = text; pendingAgentRouteDirty = true; return; }
     status.textContent = text; status.hidden = !text;
   }
   function clearRouteStatus() { setRouteStatus(""); }
   const VERBS = { list_files: "Listed files", read_file: "Read", search: "Searched", edit_file: "Edited", write_file: "Wrote" };
   function onEvent(event) {
+    if (!agentVisible()) {
+      const previous = pendingAgentEvents[pendingAgentEvents.length - 1];
+      if (event.type === "text" && previous?.type === "text") previous.text += "\n\n" + event.text;
+      else pendingAgentEvents.push(event);
+      if (pendingAgentEvents.length > 80) pendingAgentEvents.shift();
+      return;
+    }
+    renderAgentEvent(event);
+  }
+  function renderAgentEvent(event) {
     if (event.type === "thinking") { log(node("div", "agent-wait muted small", "Working…")); return; }
     if (event.type === "retry") { log(node("p", "muted small", "Temporary connection issue · retry " + event.attempt + "/2…")); return; }
     if (event.type === "route-fallback") {
@@ -536,6 +562,8 @@
   }
 
   function renderChanges() {
+    if (!agentVisible()) { pendingAgentChanges = true; return; }
+    pendingAgentChanges = false;
     const box = $("agentChanges"), changes = ws ? [...ws.changes] : [];
     const open = new Set([...box.querySelectorAll("details[open]")].map((d) => d.dataset.path));
     $("agentChangesCard").classList.toggle("hide", !changes.length);
@@ -556,6 +584,8 @@
     $("agentRun").disabled = !busy() && !task.value.trim();
   }
   function render() {
+    if (!agentVisible()) { pendingAgentRender = true; return; }
+    pendingAgentRender = false;
     $("agentProject").textContent = $("agentTitle").textContent = ws ? name : "Open folder";
     $("agentFolder").title = ws ? "Change the project folder" : canWrite ? "The agent sees only the folder you pick" : "This browser cannot save into a folder: you download the changes as a zip";
     const fileCount = ws ? ws.paths().length : 0, pendingCount = ws?.changes.size || 0;
@@ -596,8 +626,9 @@
   $("agentTask").addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); if (!busy()) start(); } });
   $("agentApply").addEventListener("click", apply);
   $("agentDiscard").addEventListener("click", () => { if (discardOk()) { ws.changes.clear(); messages.push({ role: "user", content: "I discarded all your changes." }); render(); } });
-  window.addEventListener("free-monster:navigate", (event) => { if (event.detail?.page === "agent") { fillModels(); $("agentTask").focus(); } });
-  window.addEventListener("free-monster:models", fillModels);
+  window.addEventListener("free-monster:navigate", (event) => { if (event.detail?.page === "playground" && event.detail?.mode === "agent") { flushAgentUi(); fillModels(); $("agentTask").focus(); } });
+  window.addEventListener("visibilitychange", () => { if (!document.hidden) flushAgentUi(); });
+  window.addEventListener("free-monster:models", () => { if (agentVisible()) fillModels(); else pendingAgentModels = true; });
   window.addEventListener("aimonster:language-change",()=>window.MonsterModelPicker?.refresh("agentModelPicker"));
   window.addEventListener("beforeunload", (event) => { if (busy() || ws?.changes.size) event.preventDefault(); });
   window.MonsterAgent.busy = () => busy() || Boolean(ws?.changes.size);

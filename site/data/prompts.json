@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "updated": "2026-12-24",
-  "count": 10171,
+  "updated": "2026-12-26",
+  "count": 10400,
   "sources": [
     {
       "id": "prompts-chat",
@@ -43,6 +43,22 @@
       "format": "jsonl",
       "count": 6913,
       "description": "PromptTensor entries with an explicit redistributable CC BY 4.0 or CC0 1.0 row-level license; entries with missing or ambiguous license fields are excluded."
+    },
+    {
+      "id": "awesome-prompt-library",
+      "name": "Awesome Prompt Library",
+      "attribution": "Moustafa Farhat & contributors",
+      "license": "CC0-1.0",
+      "licenseLabel": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "repository": "https://github.com/moustafarhat/awesome-prompt-library",
+      "dataUrl": "https://github.com/moustafarhat/awesome-prompt-library/blob/main/prompts.json",
+      "files": [
+        "data/awesome-prompt-library-2026-12-26.json"
+      ],
+      "format": "json",
+      "count": 229,
+      "description": "Curated, structured prompt templates released under CC0 1.0."
     }
   ]
 }

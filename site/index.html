@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
-<meta name="build" content="20261225-r31">
+<meta name="build" content="20261226-r33">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://api.qrserver.com https://www.google.com; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self';">
@@ -13,22 +13,24 @@
 <meta name="description" content="AI Monster — one workspace for free AI models and smart routing.">
 <link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=20261225-r31">
-<script defer src="fresh.js?v=20261225-r31"></script>
-<script defer src="navigation-runtime.js?v=20261225-r31"></script>
-<script defer src="markdown.js?v=20261225-r31"></script>
-<script defer src="providers.js?v=20261225-r31"></script>
-<script defer src="connections.js?v=20261225-r31"></script>
-<script defer src="i18n.js?v=20261225-r31"></script>
-<script defer src="model-picker.js?v=20261225-r31"></script>
-<script defer src="plugin-catalog.js?v=20261225-r31"></script>
-<script defer src="app.js?v=20261225-r31"></script>
-<script defer src="workspace-picker.js?v=20261225-r31"></script>
-<script defer src="device-transfer.js?v=20261225-r31"></script>
-<script defer src="agent.js?v=20261225-r31"></script>
-<script defer src="swarm.js?v=20261225-r31"></script>
-<script defer src="plugins.js?v=20261225-r31"></script>
-<script defer src="features.js?v=20261225-r31"></script>
+<link rel="preload" href="unutterable.regular.woff2?v=20261226-r33" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=20261226-r33">
+<script defer src="notifications.js?v=20261226-r33"></script>
+<script defer src="fresh.js?v=20261226-r33"></script>
+<script defer src="navigation-runtime.js?v=20261226-r33"></script>
+<script defer src="markdown.js?v=20261226-r33"></script>
+<script defer src="providers.js?v=20261226-r33"></script>
+<script defer src="connections.js?v=20261226-r33"></script>
+<script defer src="i18n.js?v=20261226-r33"></script>
+<script defer src="model-picker.js?v=20261226-r33"></script>
+<script defer src="plugin-catalog.js?v=20261226-r33"></script>
+<script defer src="app.js?v=20261226-r33"></script>
+<script defer src="workspace-picker.js?v=20261226-r33"></script>
+<script defer src="device-transfer.js?v=20261226-r33"></script>
+<script defer src="agent.js?v=20261226-r33"></script>
+<script defer src="swarm.js?v=20261226-r33"></script>
+<script defer src="plugins.js?v=20261226-r33"></script>
+<script defer src="features.js?v=20261226-r33"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" id="sprite" aria-hidden="true"><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-chats" viewBox="0 0 24 24"><path d="M14.5 15.5A6.5 6.5 0 1 0 5 13l-1 3.5 3.7-.9a6.5 6.5 0 0 0 6.8-.1z"/><path d="M17.5 9.2a5.5 5.5 0 0 1 2.2 7.8l.8 3-3.2-.8a5.6 5.6 0 0 1-5.8-1"/></symbol><symbol id="i-models" viewBox="0 0 24 24"><path d="M6 4.5h12M5 8h14M4 11.5h16l-1.5 7a1.5 1.5 0 0 1-1.5 1.2H7a1.5 1.5 0 0 1-1.5-1.2z"/></symbol><symbol id="i-providers" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 6 3 3"/><path d="m13.5 8.5 2 2"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></symbol><symbol id="i-tools" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></symbol><symbol id="i-filter" viewBox="0 0 24 24"><path d="M8 4v3m0 5v8M16 4v8m0 5v3"/><circle cx="8" cy="9.5" r="2.5"/><circle cx="16" cy="14.5" r="2.5"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5 20v-9a7 7 0 0 1 14 0v9l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2z"/><path d="M9.5 11h.01M14.5 11h.01" stroke-width="2.2"/></symbol><symbol id="i-popout" viewBox="0 0 24 24"><path d="M13 4.5h6.5V11M19 5l-7.5 7.5"/><path d="M19.5 14.5v3a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h3"/></symbol><symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.7m0 11.6v2.7M3.5 12h2.7m11.6 0h2.7M6 6l1.9 1.9m8.2 8.2L18 18m0-12-1.9 1.9m-8.2 8.2L6 18"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m4 10.5 8-6.5 8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-router" viewBox="0 0 24 24"><path d="M21 12h-4l-2.5 7-5-14L7 12H3"/></symbol><symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1.2-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.6 1.3a12.3 12.3 0 0 0-6 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-retry" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 18V6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18Z"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M13.5 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5zM13.5 3.5v5h5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="m4.5 19.5 1-4L16 5l3 3L8.5 18.5zM14 7l3 3"/></symbol><symbol id="i-learn" viewBox="0 0 24 24"><path d="m12 5 9.5 4.5L12 14 2.5 9.5zM6.5 11.5V16c1.5 1.5 3.5 2 5.5 2s4-.5 5.5-2v-4.5"/></symbol><symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="2.4"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7a2 2 0 0 1-2-2z"/><path d="M5 16.5h14M8 8h7M8 11h7"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5s1.1-6.1 3.5-8.5Z"/></symbol><symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18" cy="12" r="1.4" fill="currentColor"/></symbol>
@@ -305,22 +307,97 @@
             </div>
             <input type="file" id="fileInput" multiple hidden>
           </div>
-          <div class="seg"><span class="on">Chat</span><button type="button" data-goto="agent">Agent</button></div>
+          <div class="seg playground-mode-switch" role="group" aria-label="Workspace mode"><button class="on" type="button" data-playground-mode="chat" aria-pressed="true">Chat</button><button type="button" data-playground-mode="agent" aria-pressed="false">Agent</button></div>
           <span class="grow"></span>
-          <div class="model-picker" id="modelPicker"><button class="model-picker-trigger" id="modelPickerToggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelPickerOptions" aria-label="Choose model"><span class="model-picker-mark"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="model-picker-copy"><b id="modelPickerLabel">auto</b><small id="modelPickerDetail">Loading available models…</small></span><svg class="i model-picker-chevron" aria-hidden="true"><use href="#i-down"/></svg></button><div class="model-picker-menu" id="modelPickerMenu" role="dialog" aria-label="Choose a model" hidden><div class="model-picker-head"><b data-i18n="picker.chooseModel">Choose a model</b><span id="modelPickerSummary"></span></div><label class="model-picker-search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="modelPickerSearch" type="search" placeholder="Search models…" aria-label="Search models" data-i18n-placeholder="picker.search"></label><div class="model-picker-list" id="modelPickerOptions" role="listbox" aria-label="Available models"></div><div class="model-picker-footer"><button class="model-picker-manage" id="modelPickerManage" type="button">Manage providers <span aria-hidden="true">↗</span></button></div></div><select id="chatModel" class="model-picker-native" aria-label="Model" tabindex="-1" aria-hidden="true" hidden><option value="auto">auto · your providers</option></select></div>
+          <div class="model-picker" id="modelPicker"><button class="model-picker-trigger" id="modelPickerToggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelPickerOptions" aria-label="Choose model"><span class="model-picker-copy"><b id="modelPickerLabel">auto</b><small id="modelPickerDetail">216 models</small></span><span class="model-live-dot" aria-label="Live model inventory" title="Model inventory is live"></span></button><div class="model-picker-menu" id="modelPickerMenu" role="dialog" aria-label="Choose a model" hidden><div class="model-picker-head"><b data-i18n="picker.chooseModel">Choose a model</b><span id="modelPickerSummary"></span></div><label class="model-picker-search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="modelPickerSearch" type="search" placeholder="Search models…" aria-label="Search models" data-i18n-placeholder="picker.search"></label><div class="model-picker-list" id="modelPickerOptions" role="listbox" aria-label="Available models"></div><div class="model-picker-footer"><button class="model-picker-manage" id="modelPickerManage" type="button">Manage providers <span aria-hidden="true">↗</span></button></div></div><select id="chatModel" class="model-picker-native" aria-label="Model" tabindex="-1" aria-hidden="true" hidden><option value="auto">auto · your providers</option></select></div>
           <button class="send-btn" id="sendButton" type="button" aria-label="Send message" disabled><svg class="i go" aria-hidden="true"><use href="#i-up"/></svg><svg class="i halt" aria-hidden="true"><use href="#i-stop"/></svg></button>
         </div>
       </div>
-      <div class="sugg">
-        <button data-prompt="Help me write "><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>Write</button>
-        <button data-prompt="Explain how an AI model router works and when automatic failover is useful."><svg class="i" aria-hidden="true"><use href="#i-learn"/></svg>Learn</button>
-        <button data-prompt="Review this code for bugs and suggest the smallest safe fix:&#10;&#10;"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg>Code</button>
-        <button data-prompt="Help me plan a web application and break it into practical milestones."><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg>Plan a project</button>
-        <button id="randomPromptButton" type="button" title="Pick a random prompt from the public prompts.chat collection"><svg class="i" aria-hidden="true"><use href="#i-dice"/></svg><span id="randomPromptLabel">Random</span></button>
-        <a class="sugg-link" href="#library" data-p="library" title="Browse the built-in prompt library"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span data-i18n="nav.library">Prompts</span></a>
+      <div class="sugg prompt-quick-tools" id="chatPromptTools">
+        <a class="sugg-link" href="#library" data-p="library" title="Open Library"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span>Library</span></a>
+        <button class="iconbtn quick-prompt-icon" id="chatPromptSearchToggle" type="button" aria-label="Search prompt collection" title="Search prompt collection" aria-expanded="false" aria-controls="chatPromptSearchPanel"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <div class="menu-wrap">
+          <button class="iconbtn quick-prompt-icon" id="promptActionsToggle" type="button" aria-label="More prompt shortcuts" title="More prompt shortcuts" aria-haspopup="true" aria-expanded="false" aria-controls="promptActionsMenu"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
+          <div class="menu prompt-actions-menu" id="promptActionsMenu" hidden>
+            <button type="button" data-prompt="Help me write "><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>Write</button>
+            <button type="button" data-prompt="Explain how an AI model router works and when automatic failover is useful."><svg class="i" aria-hidden="true"><use href="#i-learn"/></svg>Learn</button>
+            <button type="button" data-prompt="Review this code for bugs and suggest the smallest safe fix:&#10;&#10;"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg>Code</button>
+            <button type="button" data-prompt="Help me plan a web application and break it into practical milestones."><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg>Plan a project</button>
+            <button id="randomPromptButton" type="button" title="Pick a random prompt from the bundled open prompt collections"><svg class="i" aria-hidden="true"><use href="#i-dice"/></svg><span id="randomPromptLabel">Random</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="prompt-search-panel" id="chatPromptSearchPanel" hidden>
+        <label class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="chatPromptSearchInput" type="search" placeholder="Search the prompt collection…" aria-label="Search the prompt collection"></label>
+        <div class="prompt-search-results" id="chatPromptSearchResults"><div class="empty">Type to search open prompts.</div></div>
+        <p class="muted xs prompt-search-status" id="chatPromptSearchStatus" role="status" aria-live="polite"></p>
       </div>
       <p class="disclaimer">AI Monster can make mistakes. Please double-check responses.</p>
     </div>
+<div class="agent-inline-view" id="page-agent" hidden>
+    <h1 class="sr" data-i18n="page.agent">Agent</h1>
+    <div class="chatwrap agentwrap is-empty" id="agentWrap">
+      <div class="chatbar"><b id="agentTitle"></b><span class="muted small grow" id="agentInfo"></span><button class="iconbtn" id="agentNew" type="button" aria-label="New task" title="New task"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+      <div class="planpill"><span id="agentPlanText">Not connected</span><span class="sep">·</span><a href="#providers" data-goto="providers" id="agentPlanLink">Connect</a></div>
+      <div class="chat" id="agentStream">
+        <div id="agentLog" aria-live="polite"></div>
+        <div id="agentRouteStatus" class="agent-route-status" hidden role="status" aria-live="polite"></div>
+        <div class="card hide" id="agentChangesCard">
+          <div class="ch"><h2 id="agentChangeCount"></h2><div class="row"><button class="btn s" type="button" id="agentDiscard">Discard all</button><button class="btn s p" type="button" id="agentApply">Apply changes</button></div></div>
+          <div id="agentChanges"></div>
+        </div>
+        <div class="result hide" id="agentApplyResult" role="status"></div>
+      </div>
+      <div class="welcome-chat agent-welcome">
+        <img src="assets/monster-mark.png" alt="">
+        <div class="agent-welcome-copy">
+          <h2>Что будем создавать?</h2>
+          <button class="btn" id="agentWelcomeOpen" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span data-i18n="agent.openProject">Open project folder</span></button>
+        </div>
+      </div>
+      <div class="composer">
+        <textarea id="agentTask" rows="1" aria-label="Task for the agent" placeholder="Describe a task for your project" data-i18n-placeholder="agent.taskPlaceholder"></textarea>
+        <div class="composer-row">
+          <div class="menu-wrap">
+            <button class="iconbtn" id="agentPlus" type="button" aria-label="Project" aria-haspopup="true" aria-expanded="false" aria-controls="agentMenu"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+            <div class="menu" id="agentMenu" hidden>
+              <button type="button" id="agentOpen"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span id="agentOpenLabel" data-i18n="agent.openFolder">Open folder</span></button>
+              <button type="button" id="agentRemoteMenu">Open GitHub / cloud workspace</button>
+              <button type="button" id="agentEmpty"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>Start an empty project</button>
+              <button type="button" data-section="providers"><svg class="i" aria-hidden="true"><use href="#i-providers"/></svg>Turn providers on or off</button>
+              <button type="button" class="use-accounts" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg><span>Use connected accounts: on</span></button>
+            </div>
+            <input type="file" id="agentUpload" webkitdirectory multiple hidden>
+          </div>
+          <div class="seg playground-mode-switch" role="group" aria-label="Workspace mode"><button type="button" data-playground-mode="chat" aria-pressed="false">Chat</button><button class="on" type="button" data-playground-mode="agent" aria-pressed="true">Agent</button></div>
+          <button class="folderbtn" type="button" id="agentFolder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span id="agentProject">Open folder</span></button>
+          <button class="btn s" type="button" id="agentRemote" title="Open GitHub, Google Drive or Yandex Disk workspace">Cloud / GitHub</button>
+          <span class="grow"></span>
+          <div class="model-picker mini-model-picker" id="agentModelPicker" data-mini-model-picker data-select="agentModel">
+            <button class="model-picker-trigger" id="agentModelToggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="agentModelOptions" aria-label="Choose Agent model">
+              <span class="model-picker-mark"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="model-picker-copy"><b id="agentModelLabel">auto</b><small data-i18n="picker.agentFailover">Agent · auto fallback</small></span><svg class="i model-picker-chevron" aria-hidden="true"><use href="#i-down"/></svg>
+            </button>
+            <div class="model-picker-menu" id="agentModelMenu" role="dialog" aria-label="Choose Agent model" hidden>
+              <div class="model-picker-head"><b data-i18n="picker.chooseModel">Choose a model</b><span id="agentModelSummary"></span></div>
+              <label class="model-picker-search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="agentModelSearch" type="search" placeholder="Search models…" aria-label="Search Agent models" data-i18n-placeholder="picker.search"></label>
+              <div class="model-picker-list" id="agentModelOptions" role="listbox" aria-label="Agent models"></div>
+              <div class="model-picker-footer"><button class="model-picker-manage" type="button" data-model-picker-manage><span data-i18n="picker.manageProviders">Manage providers</span><span aria-hidden="true">↗</span></button></div>
+            </div>
+            <select id="agentModel" class="model-picker-native" aria-label="Agent model" tabindex="-1" aria-hidden="true"></select>
+          </div>
+          <button class="send-btn" id="agentRun" type="button" aria-label="Run task" disabled><svg class="i go" aria-hidden="true"><use href="#i-up"/></svg><svg class="i halt" aria-hidden="true"><use href="#i-stop"/></svg></button>
+        </div>
+      </div>
+      <div class="sugg">
+        <button type="button" data-task="Find and fix this bug: "><svg class="i" aria-hidden="true"><use href="#i-code"/></svg>Fix a bug</button>
+        <button type="button" data-task="Explain how this project is structured and where to start reading."><svg class="i" aria-hidden="true"><use href="#i-learn"/></svg>Explain the project</button>
+        <button type="button" data-task="Add tests for "><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Add tests</button>
+        <button type="button" data-task="Create a small website about " data-empty><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>Start from scratch</button>
+      </div>
+      <p class="disclaimer">Files the agent opens are sent to your model provider; keys and .env files are skipped. Nothing is saved until you apply it. It cannot run commands or tests: for that, <a href="#connect" data-goto="connect">connect a coding tool</a>.</p>
+    </div>
+  </div>
+
   </section>
 
   <section class="page" id="page-chats">
@@ -404,71 +481,6 @@
     </div>
   </section>
 
-  <section class="page" id="page-agent">
-    <h1 class="sr" data-i18n="page.agent">Agent</h1>
-    <div class="chatwrap agentwrap is-empty" id="agentWrap">
-      <div class="chatbar"><b id="agentTitle"></b><span class="muted small grow" id="agentInfo"></span><button class="iconbtn" id="agentNew" type="button" aria-label="New task" title="New task"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
-      <div class="planpill"><span id="agentPlanText">Not connected</span><span class="sep">·</span><a href="#providers" data-goto="providers" id="agentPlanLink">Connect</a></div>
-      <div class="chat" id="agentStream">
-        <div id="agentLog" aria-live="polite"></div>
-        <div id="agentRouteStatus" class="agent-route-status" hidden role="status" aria-live="polite"></div>
-        <div class="card hide" id="agentChangesCard">
-          <div class="ch"><h2 id="agentChangeCount"></h2><div class="row"><button class="btn s" type="button" id="agentDiscard">Discard all</button><button class="btn s p" type="button" id="agentApply">Apply changes</button></div></div>
-          <div id="agentChanges"></div>
-        </div>
-        <div class="result hide" id="agentApplyResult" role="status"></div>
-      </div>
-      <div class="welcome-chat agent-welcome">
-        <img src="assets/monster-mark.png" alt="">
-        <div class="agent-welcome-copy">
-          <h2>Что будем создавать?</h2>
-          <button class="btn" id="agentWelcomeOpen" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span data-i18n="agent.openProject">Open project folder</span></button>
-        </div>
-      </div>
-      <div class="composer">
-        <textarea id="agentTask" rows="1" aria-label="Task for the agent" placeholder="Describe a task for your project" data-i18n-placeholder="agent.taskPlaceholder"></textarea>
-        <div class="composer-row">
-          <div class="menu-wrap">
-            <button class="iconbtn" id="agentPlus" type="button" aria-label="Project" aria-haspopup="true" aria-expanded="false" aria-controls="agentMenu"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-            <div class="menu" id="agentMenu" hidden>
-              <button type="button" id="agentOpen"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span id="agentOpenLabel" data-i18n="agent.openFolder">Open folder</span></button>
-              <button type="button" id="agentRemoteMenu">Open GitHub / cloud workspace</button>
-              <button type="button" id="agentEmpty"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>Start an empty project</button>
-              <button type="button" data-section="providers"><svg class="i" aria-hidden="true"><use href="#i-providers"/></svg>Turn providers on or off</button>
-              <button type="button" class="use-accounts" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg><span>Use connected accounts: on</span></button>
-            </div>
-            <input type="file" id="agentUpload" webkitdirectory multiple hidden>
-          </div>
-          <div class="seg"><button type="button" data-goto="playground">Chat</button><span class="on">Agent</span></div>
-          <button class="folderbtn" type="button" id="agentFolder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span id="agentProject">Open folder</span></button>
-          <button class="btn s" type="button" id="agentRemote" title="Open GitHub, Google Drive or Yandex Disk workspace">Cloud / GitHub</button>
-          <span class="grow"></span>
-          <div class="model-picker mini-model-picker" id="agentModelPicker" data-mini-model-picker data-select="agentModel">
-            <button class="model-picker-trigger" id="agentModelToggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="agentModelOptions" aria-label="Choose Agent model">
-              <span class="model-picker-mark"><svg class="i" aria-hidden="true"><use href="#i-models"/></svg></span><span class="model-picker-copy"><b id="agentModelLabel">auto</b><small data-i18n="picker.agentFailover">Agent · auto fallback</small></span><svg class="i model-picker-chevron" aria-hidden="true"><use href="#i-down"/></svg>
-            </button>
-            <div class="model-picker-menu" id="agentModelMenu" role="dialog" aria-label="Choose Agent model" hidden>
-              <div class="model-picker-head"><b data-i18n="picker.chooseModel">Choose a model</b><span id="agentModelSummary"></span></div>
-              <label class="model-picker-search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="agentModelSearch" type="search" placeholder="Search models…" aria-label="Search Agent models" data-i18n-placeholder="picker.search"></label>
-              <div class="model-picker-list" id="agentModelOptions" role="listbox" aria-label="Agent models"></div>
-              <div class="model-picker-footer"><button class="model-picker-manage" type="button" data-model-picker-manage><span data-i18n="picker.manageProviders">Manage providers</span><span aria-hidden="true">↗</span></button></div>
-            </div>
-            <select id="agentModel" class="model-picker-native" aria-label="Agent model" tabindex="-1" aria-hidden="true"></select>
-          </div>
-          <button class="send-btn" id="agentRun" type="button" aria-label="Run task" disabled><svg class="i go" aria-hidden="true"><use href="#i-up"/></svg><svg class="i halt" aria-hidden="true"><use href="#i-stop"/></svg></button>
-        </div>
-      </div>
-      <div class="sugg">
-        <button type="button" data-task="Find and fix this bug: "><svg class="i" aria-hidden="true"><use href="#i-code"/></svg>Fix a bug</button>
-        <button type="button" data-task="Explain how this project is structured and where to start reading."><svg class="i" aria-hidden="true"><use href="#i-learn"/></svg>Explain the project</button>
-        <button type="button" data-task="Add tests for "><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Add tests</button>
-        <button type="button" data-task="Create a small website about " data-empty><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>Start from scratch</button>
-      </div>
-      <p class="disclaimer">Files the agent opens are sent to your model provider; keys and .env files are skipped. Nothing is saved until you apply it. It cannot run commands or tests: for that, <a href="#connect" data-goto="connect">connect a coding tool</a>.</p>
-    </div>
-  </section>
-
-
   <section class="page" id="page-swarm">
     <header class="ph">
       <div><h1 data-i18n="page.swarm">Swarm</h1><p data-i18n="swarm.intro">A coordinated team of specialist models. Parallel implementation, conflict resolution and independent review.</p></div>
@@ -515,7 +527,7 @@
         <div class="swarm-stage" data-swarm-stage="workers"><span class="swarm-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></span><div><b data-i18n="swarm.pipelineBuild">Build</b><small data-i18n="swarm.pipelineWorkers">Workers</small></div><span class="swarm-stage-num">02</span></div>
         <div class="swarm-stage" data-swarm-stage="integration"><span class="swarm-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4v5a4 4 0 0 0 4 4h8m-4-4 4 4-4 4M6 20v-3a4 4 0 0 1 4-4"/></svg></span><div><b data-i18n="swarm.pipelineMerge">Merge</b><small data-i18n="swarm.pipelineIntegration">Integration</small></div><span class="swarm-stage-num">03</span></div>
         <div class="swarm-stage" data-swarm-stage="review"><span class="swarm-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 7v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><div><b data-i18n="swarm.pipelineReview">Review</b><small data-i18n="swarm.pipelineAudit">Audit</small></div><span class="swarm-stage-num">04</span></div>
-        <div class="swarm-stage" data-swarm-stage="final"><span class="swarm-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 7 8-4 8 4v10l-8 4-8-4V7Z M4 7l8 4 8-4M12 11v10"/></svg></span><div><b data-i18n="swarm.pipelineDeliver">Deliver</b><small data-i18n="swarm.pipelineApprove">Approve</small></div><span class="swarm-stage-num">05</span></div>
+        <div class="swarm-stage" data-swarm-stage="final"><span class="swarm-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 7 8-4 8 4v10l-8 4-8-4V7Z M4 7l8 4 8-4M12 11v10"/></svg></span><div><b>Review</b><small data-i18n="swarm.pipelineApprove">Approve</small></div><span class="swarm-stage-num">05</span></div>
       </div>
       <div class="swarm-task card">
         <div class="ch"><div><h2 data-i18n="swarm.taskTitle">What should the team accomplish?</h2><p data-i18n="swarm.taskHelp">One task for the coordinator. It will split the goal into independent workstreams.</p></div><span class="chip">1–10 workers</span></div>
@@ -529,7 +541,7 @@
         <div class="card"><div class="ch"><div><h2 data-i18n="swarm.reviews">Independent reviews</h2><p data-i18n="swarm.reviewsHelp">Read-only reviewers challenge the staged solution.</p></div></div><div class="cb"><div id="swarmReviews" class="swarm-review-list"><div class="empty">Audit findings will appear here.</div></div></div></div>
       </div>
       <div class="card"><div class="ch"><div><h2 data-i18n="swarm.executionLog">Execution log</h2><p data-i18n="swarm.executionLogHelp">Coordinator, workers, merge and review events.</p></div></div><div class="cb"><div id="swarmLog" class="swarm-log" aria-live="polite"><div class="empty" data-i18n="swarm.ready">Ready when you are.</div></div><div id="swarmRouteStatus" class="agent-route-status swarm-route-status" hidden role="status" aria-live="polite"></div></div></div>
-      <div class="card swarm-final-card"><div class="ch"><div><h2 data-i18n="swarm.delivery">Delivery</h2><p id="swarmFinalSummary">Nothing has been changed in your project.</p></div></div><div class="cb"><div class="row"><span class="grow"></span><button class="btn" id="swarmDiscard" type="button" disabled>Discard staged changes</button><button class="btn p" id="swarmApply" type="button" disabled>Apply changes</button></div><p class="muted xs mt" id="swarmApplyHint">No changes are staged yet. Apply becomes available after an agent edits a file.</p><div class="card hide mt" id="swarmChangesCard"><div class="ch"><h3 id="swarmChangeCount">0 files staged</h3></div><div class="cb"><div id="swarmChanges"></div></div></div><div class="result hide mt" id="swarmApplyResult" role="status"></div><p class="muted xs mt">No file is written until you explicitly apply the reviewed changes. If folder write access is unavailable, Swarm downloads a ZIP. Shell commands and secret files are not exposed to workers.</p></div></div>
+      <div class="card swarm-final-card"><div class="ch"><div><h2>Run summary</h2><p id="swarmFinalSummary">The team will post its progress in Recent while it works.</p></div></div><div class="cb"><div class="card hide mt" id="swarmChangesCard"><div class="ch"><h3 id="swarmChangeCount">0 files staged</h3></div><div class="cb"><div id="swarmChanges"></div><div class="row mt"><span class="grow"></span><button class="btn" id="swarmDiscard" type="button" disabled>Discard draft</button><button class="btn p" id="swarmApply" type="button" disabled>Save reviewed files</button></div><p class="muted xs mt" id="swarmApplyHint">Review the proposed file changes before saving.</p></div></div><div class="result hide mt" id="swarmApplyResult" role="status"></div></div></div>
     </div>
   </section>
 
@@ -545,7 +557,7 @@
   <section class="page" id="page-library">
     <header class="ph"><div><h1 data-i18n="page.library">Library</h1><p data-i18n="library.personalDescription">Your personal collection of prompts and reusable instructions. Stored in this browser.</p></div></header>
     <div class="card mb prompt-catalog" id="publicPromptCatalog">
-      <div class="ch"><div><h2 data-i18n="library.catalogTitle">Prompt collection</h2><p data-i18n="library.catalogDesc">Search a local catalog of 10,000+ prompts from open datasets. Original prompt text, authors and licenses are preserved.</p></div><span class="chip" id="publicPromptDatasetBadge">10,171 prompts · 2 open datasets</span></div>
+      <div class="ch"><div><h2 data-i18n="library.catalogTitle">Prompt collection</h2><p data-i18n="library.catalogDesc">Search a local catalog of 10,400+ prompts from open datasets. Original prompt text, authors and licenses are preserved.</p></div><span class="chip" id="publicPromptDatasetBadge">10,400 prompts · 3 open datasets</span></div>
       <div class="cb">
         <div class="prompt-library-toolbar">
           <label class="search grow"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="publicPromptSearch" type="search" data-i18n-placeholder="library.searchCatalog" placeholder="Search the public prompt collection…" aria-label="Search prompts"></label>
@@ -555,7 +567,7 @@
         <p id="publicPromptCount" class="muted small">Loading prompts…</p>
         <div class="grid g2 prompt-library-grid" id="publicPromptList"><div class="empty">Loading prompt collection…</div></div>
         <div class="row mt"><span class="grow"></span><button class="btn" id="publicPromptMore" type="button" hidden data-i18n="common.loadMore">Load more</button></div>
-        <p class="muted xs mt">Bundled local databases: <a href="https://github.com/f/prompts.chat" target="_blank" rel="noopener noreferrer">prompts.chat · CC0 1.0</a> · <a href="https://github.com/PromptTensor/prompttensor-promptbank" target="_blank" rel="noopener noreferrer">PromptTensor Prompt Bank · CC BY 4.0</a> · <a href="data/PROMPT-DATA-SOURCES.md">attribution and license notes</a>.</p>
+        <p class="muted xs mt">Open collections: <a href="https://github.com/f/prompts.chat" target="_blank" rel="noopener noreferrer">prompts.chat · CC0 1.0</a> · <a href="https://github.com/PromptTensor/prompttensor-promptbank" target="_blank" rel="noopener noreferrer">PromptTensor · CC BY 4.0</a> · <a href="https://github.com/moustafarhat/awesome-prompt-library" target="_blank" rel="noopener noreferrer">Awesome Prompt Library · CC0 1.0</a> · <a href="data/PROMPT-DATA-SOURCES.md">source and license details</a>.</p>
       </div>
     </div>
     <div class="card mb">

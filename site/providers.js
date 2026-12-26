@@ -299,7 +299,7 @@
    * signIn: optional, opens the sign-in of the provider -> { ok, text },
    * toggle(slug, on), addKey(slug, key) -> { ok, text }, removeKey(slug, id), test(slug) -> { ok, text } }.
    */
-  function createList(box, source, { onError }) {
+  function createList(box, source, { onError, onConnected = () => {}, onUnavailable = () => {} } = {}) {
     let query = "", filter = "all", all = false, order = [];
     const open = new Set(), results = new Map();
     const needsKey = (i) => !i.noKey && !i.optionalKey && !i.keys.length;
@@ -309,7 +309,7 @@
     [["all", "providers.filterAll", "All"], ["on", "providers.filterOn", "On"], ["free", "providers.noKey", "No key needed"]].forEach(([id, key, fallback]) => {
       const b = button(fallback, "", () => { filter = id; draw(); }); b.dataset.filter = id; b.dataset.labelKey = key; b.dataset.labelFallback = fallback; seg.append(b);
     });
-    const guard = async (work) => { try { await work(); } catch (error) { onError(error); } draw(); };
+    const guard = async (work, item = null) => { try { const result = await work(); if (result?.ok === false) onUnavailable(item, result); return result; } catch (error) { onError(error); if (item) onUnavailable(item, { text: error.message }); return null; } finally { draw(); } };
     const many = async (items, value) => { for (const i of items) await source.toggle(i.slug, value); };
     const allFree = button(tr("providers.turnOnAll", "Turn on all without a key"), "btn s", () => guard(() => many(source.items().filter((i) => i.noKey && !i.manualOnly && !i.on), true)));
     const allOff = button(tr("providers.turnOffAll", "Turn off all"), "btn s", () => guard(() => many(source.items().filter((i) => i.on), false)));
@@ -319,7 +319,7 @@
     async function saveKey(item, input) {
       const key = input.value.trim(); if (!key) { input.focus(); return; }
       results.set(item.slug, { text: tr("providers.checkingKey", "Checking the key…") }); draw();
-      await guard(async () => { results.delete(item.slug); const r = await source.addKey(item.slug, key); if (r) results.set(item.slug, r); });
+      await guard(async () => { results.delete(item.slug); const r = await source.addKey(item.slug, key); if (r) results.set(item.slug, r); if (r?.ok) onConnected(item, r); return r; }, item);
     }
     const rowCache = new Map();
     function row(item) {
@@ -344,7 +344,7 @@
             rows.querySelector('[data-key="' + CSS.escape(item.slug) + '"]')?.focus();
             return;
           }
-          guard(() => source.toggle(item.slug, box.checked));
+          guard(async () => { const result = await source.toggle(item.slug, box.checked); if (box.checked) onConnected(latest, result); return result; }, latest);
         });
         label.append(box); head.append(main, label); el.append(head);
         cached = { el, main, mark, title, meta, bad, noKey, box, website, body: null, bodySignature: "" };
@@ -381,7 +381,7 @@
         line.append(button(tr("providers.signInWith", "Sign in with {name}", { name: item.name.replace(/ Inference.*/, "") }), "btn p", () => guard(async () => {
           results.delete(item.slug); results.set(item.slug, { text: tr("providers.waitingSignIn", "Waiting for the sign-in…") });
           const wait = item.signIn(); draw();
-          try { results.set(item.slug, await wait); } catch (error) { results.delete(item.slug); throw error; }
+          try { const signed = await wait; results.set(item.slug, signed); if (signed?.ok) onConnected(item, signed); else if (signed?.ok === false) onUnavailable(item, signed); } catch (error) { results.delete(item.slug); throw error; }
         })), node("span", "muted small", tr("providers.orPasteKey", "or paste a key:")));
         body.append(line);
       }
@@ -401,7 +401,7 @@
       if (item.keys.length || item.optionalKey || (item.noKey && source.testsWithoutKey)) {
         acts.append(button(tr("providers.test", "Test"), "btn s", () => {
           results.set(item.slug, { text: tr("providers.testing", "Testing…") }); draw();
-          guard(async () => { results.delete(item.slug); results.set(item.slug, await source.test(item.slug)); });
+          guard(async () => { results.delete(item.slug); const result = await source.test(item.slug); results.set(item.slug, result); if (result?.ok) onConnected(item, result); return result; }, item);
         }));
       }
       body.append(acts);

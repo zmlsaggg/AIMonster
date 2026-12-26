@@ -15,13 +15,13 @@
   const MAX_FILE_BYTES = 200*1024;
   const ACTIVITY_STORAGE = "free-monster-activity-v1";
   const ACTIVITY_LIMIT = 5000;
-  let chatPipWindow=null;
+  let chatPipWindow=null, chatRenderPending=false, chatListsDirty=false;
   // The chat page moves into another document while the floating window is open.
   const $ = (id) => document.getElementById(id) || chatPipWindow?.document.getElementById(id) || null;
   // Where answers come from: "multi" (providers called from this browser), "router" (local server) or "custom" (one API).
   const blankConfig=()=>({preset:"multi",routerBase:ROUTER_BASE,customBase:"",models:{multi:"auto",router:"auto",custom:""},rememberKey:false});
   const state = {
-    page:"playground", section:"local",view:"mine", chats:[], deletedChats:{}, chat:null, files:[], abort:null, models:[], activity:[], customChains:[], providerCatalog:[], providerCatalogLoaded:false, connected:false, loading:false,
+    page:"playground", section:"local",view:"mine", chats:[], deletedChats:{}, chat:null, files:[], abort:null, activeRuns:new Map(), models:[], activity:[], customChains:[], providerCatalog:[], providerCatalogLoaded:false, connected:false, loading:false,
     config:blankConfig(), keys:{router:"",custom:""}, routerProviders:null,
     chatView:{sort:"date"}, recentsCollapsed:false, recentsExpanded:false, chatsTab:"all", selecting:false, selected:[]
   };
@@ -228,10 +228,11 @@
     resumeFrame=requestAnimationFrame(()=>{
       resumeFrame=0;
       if(document.hidden)return;
-      if(state.page==="playground")resizePrompt();
+      if(state.page==="playground"&&playgroundMode()==="chat")resizePrompt();
     });
   }
-  function onPageChanged(page){
+  function playgroundMode(){return $("page-playground")?.dataset.mode||"chat";}
+  function onPageChanged(page,mode="chat"){
     state.page=page;
     if(page==="models"){refreshBrowserModels();renderModels();if(!state.connected&&source()!=="multi")loadModels();loadCustomChains();}
     if(page==="providers"&&!state.providerCatalogLoaded) loadProviderDirectory();
@@ -242,7 +243,11 @@
     if(page==="router") loadRouterStatus();
     if(page==="activity") renderActivity();
     if(page==="overview") updateOverview();
-    if(page==="playground"){updateGreeting();el.prompt?.focus();}
+    if(page==="playground"){
+      if(mode==="chat"){if(chatRenderPending)renderChat();updateGreeting();if(!document.hidden)el.prompt?.focus();}
+      else if(!document.hidden)$("agentTask")?.focus();
+    }
+    if(page!=="playground"||mode!=="chat")closePromptQuickTools();
     if(page==="chats"){renderChatList();$("chatSearch").focus();}
     toggleMenus();
   }
@@ -298,7 +303,7 @@
       if(source()===from){state.models=models;state.connected=true;if(from==="custom"&&!state.config.models.custom&&models[0])useModel(models[0].id);populateModelSelect();renderModels();}
       saveSettings();showSection(state.section);
       const message="Connected · "+plural(models.length,"model")+(from==="router"?". Its providers are on the Providers page.":"");
-      say(message,"success");browserList?.draw();return {ok:true,text:message};
+      say(message,"success");if(!quiet)window.MonsterNotifications?.notify("success",from==="router"?"Local Router connected":"Provider connected",from==="router"?"The local AI Monster Router is ready.":message);browserList?.draw();return {ok:true,text:message};
     }catch(error){
       if(!same())return;
       if(from==="router")state.routerProviders=null;
@@ -306,6 +311,7 @@
       setBadge(error instanceof TypeError?"Not running":"Not connected","warn");
       const message=friendlyError(error,from);
       say(message,"error");
+      if(!quiet)window.MonsterNotifications?.notify("error",from==="router"?"Local Router unavailable":"Provider connection failed",message);
       if(from==="router")$("routerOfflineText").textContent=message;
       showSection(state.section);
       browserList?.draw();
@@ -414,6 +420,7 @@
     if(!state.keys.router){offline("Accounts can only be connected through AI Monster running on your computer.");return;}
     offline("");
     connectionList=window.MonsterConnections.mount($("connectionsList"),{request:routerAdmin,
+      onConnected:item=>window.MonsterNotifications?.notify("plugin","Plugin connected",item?.name||"The integration is ready"),
       onError:error=>{if(error instanceof TypeError)offline(friendlyError(error,"router"));else toast(friendlyError(error,"router"));},
       onChange:()=>{window.MonsterConnections.forget();if(source()==="router")connect("router",true);}});
   }
@@ -443,7 +450,7 @@
       return !query||(option.textContent+" "+option.value+" "+group).toLowerCase().includes(query);
     });
     label.textContent=selectedOption?.textContent||selected||"Select a model";trigger.title=selectedOption?selectedOption.textContent:"Choose a model";
-    detail.textContent=from==="multi"?state.models.length+" models available":from==="router"?"Local Router · smart routing":"Custom API · model list";
+    detail.textContent=state.models.length.toLocaleString()+" models";
     summary.textContent=query?options.length+" / "+raw.length+" models":raw.length+" models";
     if(menu.hidden)return;
     list.replaceChildren();
@@ -499,7 +506,7 @@
     if(selected&&!Array.from(el.model.options).some(o=>o.value===selected))el.model.add(new Option(selected,selected));
     el.model.value=selected;
     if(state.page==="playground")renderModelPicker();
-    if(state.page==="agent"||state.page==="swarm")window.dispatchEvent(new CustomEvent("free-monster:models"));
+    if((state.page==="playground"&&playgroundMode()==="agent")||state.page==="swarm")window.dispatchEvent(new CustomEvent("free-monster:models"));
   }
   async function loadModels(){
     if(source()==="multi"){await catalogReady;refreshBrowserModels();renderModels();populateModelSelect();return;}
@@ -776,7 +783,15 @@
     if(!chat.temp){state.chats=[chat,...state.chats.filter(c=>c!==chat)];persistChats();}
     renderChatLists();
   }
-  function openChat(chat){state.chat=chat;state.files=[];renderFiles();renderChat();
+  function openChat(chat){
+    if(chat?.mode==="swarm"){
+      navigate("swarm");
+      window.dispatchEvent(new CustomEvent("free-monster:open-swarm-history",{detail:{chat}}));
+      return;
+    }
+    state.chat=chat;state.files=[];
+    syncCurrentRun();
+    renderFiles();renderChat();
     if(chatPipWindow){chatPipWindow.focus();return;}
     navigate("playground");
   }
@@ -790,7 +805,9 @@
     const mode=record.mode==="agent"||record.mode==="swarm"?record.mode:"chat";
     const previous=state.chats.find(item=>item.id===id);
     const title=String(record.title||previous?.title||chatTitle(messages[0])).replace(/\s+/g," ").slice(0,80);
-    const chat={...(previous||{}),id,title,updated:Number(record.updated)||Date.now(),mode,messages,temp:false};
+    const chat={...(previous||{}),id,title,updated:Number(record.updated)||Date.now(),mode,messages,temp:false,
+      ...(record.runStatus?{runStatus:String(record.runStatus)}:{}),
+      ...(record.runProgress?{runProgress:String(record.runProgress)}:{})};
     state.deletedChats ||= {}; delete state.deletedChats[id];
     state.chats=[chat,...state.chats.filter(item=>item.id!==id)];
     persistChats();renderChatLists();
@@ -840,7 +857,8 @@
     state.chats=[copy,...state.chats];persistChats();openChat(copy);toast("Branched into a new chat");
   }
   function deleteChat(chat){
-    if(state.abort?.chat===chat)state.abort.controller.abort();
+    const active=state.activeRuns.get(chat.id);if(active){active.controller.abort();state.activeRuns.delete(chat.id);}
+    syncCurrentRun();
     state.deletedChats ||= {}; state.deletedChats[chat.id]=Date.now();
     state.chats=state.chats.filter(c=>c!==chat);
     persistChats();
@@ -902,7 +920,7 @@
     if(action==="delete"){
       if(!window.confirm(chosen.length===1?"Delete this chat? It cannot be restored.":"Delete "+chosen.length+" chats? They cannot be restored."))return;
       state.deletedChats ||= {};
-      chosen.forEach(chat=>{state.deletedChats[chat.id]=Date.now();if(state.abort?.chat===chat)state.abort.controller.abort();});
+      chosen.forEach(chat=>{state.deletedChats[chat.id]=Date.now();const run=state.activeRuns.get(chat.id);if(run){run.controller.abort();state.activeRuns.delete(chat.id);}});syncCurrentRun();
       state.chats=state.chats.filter(chat=>!state.selected.includes(chat.id));
       if(chosen.includes(state.chat)){state.chat=blankChat();renderChat();}
       toast(chosen.length===1?"Chat deleted":chosen.length+" chats deleted");
@@ -921,7 +939,8 @@
     return n+" "+unit+(n===1?"":"s")+" ago";
   }
   function chatRow(chat){
-    const row=document.createElement("div");row.className="recentrow"+(chat===state.chat?" on":"");
+    const running=state.activeRuns.has(chat.id)||chat.runStatus==="running";
+    const row=document.createElement("div");row.className="recentrow"+(chat===state.chat?" on":"")+(chat.mode==="swarm"?" is-swarm":"")+(running?" is-running":"");
     if(state.selecting){
       const box=document.createElement("input");box.type="checkbox";box.className="chatcheck";
       box.checked=state.selected.includes(chat.id);box.setAttribute("aria-label","Select "+chat.title);
@@ -930,6 +949,12 @@
     const b=document.createElement("button");b.type="button";b.className="recent"+(chat===state.chat?" on":"");b.title=chat.title||"Untitled chat";
     if(chat.pinned)b.append(icon("pin"));
     b.append(providerText("span",chat.title||"Untitled chat"));
+    if(chat.mode==="swarm"){
+      const status=providerText("small",running?(chat.runProgress||"Swarm is working"):(chat.runStatus==="error"?"Run failed":chat.runStatus==="stopped"?"Stopped":"Swarm run"));
+      status.className="recent-run-status";
+      if(running){const dot=providerText("span","");dot.className="recent-run-dot";dot.setAttribute("aria-label","Running");b.append(dot);}
+      b.append(status);
+    }else if(running){const status=providerText("small","Generating…");status.className="recent-run-status";b.append(status);}
     b.addEventListener("click",()=>{if(state.selecting)toggleSelected(chat);else openChat(chat);});
     row.append(b);
     if(!state.selecting){
@@ -940,6 +965,8 @@
     return row;
   }
   function renderChatLists(){
+    if(document.hidden){chatListsDirty=true;return;}
+    chatListsDirty=false;
     const box=$("recentChats");if(!box)return;
     box.replaceChildren();
     document.body.classList.toggle("in-chat",state.chat.messages.length>0);
@@ -1007,6 +1034,7 @@
     $("greeting").textContent=state.chat.temp?"Temporary chat":greeting+(displayName?", "+displayName:"");
   }
   function renderChat(){
+    chatRenderPending=false;
     const {messages,temp}=state.chat;
     $("chatWrap").classList.toggle("is-empty",!messages.length);
     $("chatWrap").classList.toggle("is-temp",Boolean(temp));
@@ -1016,7 +1044,8 @@
     updateGreeting();
     el.stream.replaceChildren();
     messages.forEach(m=>appendMessage(m));
-    if(state.abort?.chat===state.chat)appendMessage({role:"assistant",content:""},true);
+    const active=state.activeRuns.get(state.chat.id);
+    if(active)appendMessage({role:"assistant",content:active.text||""},true);
     resizePrompt();
     el.stream.scrollTop=el.stream.scrollHeight;
     renderChatLists();
@@ -1061,7 +1090,7 @@
     return acts;
   }
   function retry(message){
-    if(state.loading)return;
+    if(state.activeRuns.has(state.chat.id))return;
     const messages=state.chat.messages,at=messages.indexOf(message);
     if(at>=0)messages.splice(at);
     generate();
@@ -1115,9 +1144,23 @@
     renderFiles();el.prompt.focus();
   }
   function updateSendButton(){
-    const b=$("sendButton");b.classList.toggle("busy",state.loading);
-    b.setAttribute("aria-label",state.loading?"Stop response":"Send message");
-    b.disabled=!state.loading&&!el.prompt.value.trim()&&!state.files.length;
+    const running=Boolean(state.chat&&state.activeRuns.has(state.chat.id));
+    const b=$("sendButton");b.classList.toggle("busy",running);
+    b.setAttribute("aria-label",running?"Stop response":"Send message");
+    b.disabled=!running&&!el.prompt.value.trim()&&!state.files.length;
+  }
+  function syncCurrentRun(){
+    state.abort=state.chat?state.activeRuns.get(state.chat.id)||null:null;
+    state.loading=Boolean(state.abort);
+    updateSendButton();
+  }
+  function notifyRequestFailure(error,from){
+    if(!error||error.name==="AbortError")return;
+    const message=String(error.message||error);
+    const network=error instanceof TypeError||/failed to fetch|networkerror|network request failed|connection refused|econn|offline|cannot reach|not reachable/i.test(message);
+    if(from==="router"&&/HTTP 50[234]|bad gateway|service unavailable|gateway timeout|router.*disconnected/i.test(message)) { /* notify below */ } else if(!network)return;
+    const title=from==="router"?"Local Router disconnected":"Provider or internet unavailable";
+    window.MonsterNotifications?.notify("error",title,friendlyError(error,from));
   }
   function resizePrompt(){el.prompt.style.height="auto";el.prompt.style.height=Math.min(el.prompt.scrollHeight,320)+"px";updateSendButton();}
   function ready(){
@@ -1131,7 +1174,7 @@
   }
   async function sendMessage(){
     await catalogReady;
-    if(state.loading)return;
+    if(state.activeRuns.has(state.chat.id))return;
     const prompt=el.prompt.value.trim();if(!prompt&&!state.files.length)return;
     if(!ready())return;
     const message={role:"user",content:prompt};
@@ -1144,13 +1187,14 @@
     generate();
   }
   async function generate(){
-    if(state.loading||!ready())return;
-    const chat=state.chat,model=currentModel(),controller=new AbortController();
-    state.loading=true;state.abort={chat,controller};updateSendButton();renderChat();
-    const started=performance.now();let text="",frame=0,failure=null,served=model,providerKnown=false;
-    // Look the bubble up each time: the user may open another chat and come back mid-answer.
+    if(!state.chat||state.activeRuns.has(state.chat.id)||!ready())return;
+    const chat=state.chat,model=currentModel(),requestSource=source(),controller=new AbortController();
+    const run={chat,controller,text:"",step:"",started:performance.now()};
+    state.activeRuns.set(chat.id,run);syncCurrentRun();renderChat();
+    const started=run.started;let text="",frame=0,failure=null,served=model,providerKnown=false;
+    // Stream data is kept per chat. Painting is skipped while another view or tab is active.
     const paint=()=>{
-      frame=0;if(state.chat!==chat)return;
+      frame=0;if(state.chat!==chat||state.page!=="playground"||playgroundMode()!=="chat"||document.hidden)return;
       const bubble=el.stream.querySelector(".msg.busy .bub");if(!bubble)return;
       const follow=el.stream.scrollHeight-el.stream.scrollTop-el.stream.clientHeight<80;
       window.MonsterMarkdown.render(bubble,text);if(follow)el.stream.scrollTop=el.stream.scrollHeight;
@@ -1159,13 +1203,13 @@
       const messages=chat.messages.map(m=>({role:m.role,content:m.content})),tools=await accountTools();
       if(tools.length){
         const answer=await window.MonsterConnections.converse({request:routerAdmin,list:tools,messages,signal:controller.signal,
-          onStep:name=>{const bubble=state.chat===chat&&el.stream.querySelector(".msg.busy .bub");if(bubble)bubble.textContent="Using "+name.replace(/_/g," ")+"…";},
+          onStep:name=>{run.step="Using "+name.replace(/_/g," ")+"…";if(state.chat===chat&&state.page==="playground"&&playgroundMode()==="chat"&&!document.hidden){const bubble=el.stream.querySelector(".msg.busy .bub");if(bubble)bubble.textContent=run.step;}},
           call:async(body,signal)=>{const effort=window.MonsterFeatures?.reasoningEffort(model);const r=await requestChat({model,...body,...(effort?{reasoning_effort:effort}:{})},signal);served=r.served;providerKnown=Boolean(r.providerKnown);const data=await r.response.json();if(data.error)throw new Error(data.error.message||String(data.error));served=qualifyServedModel(served,data.model,providerKnown);return data;}});
         text=answer.text;
       }else{
         const effort=window.MonsterFeatures?.reasoningEffort(model);const answer=await requestChat({model,messages,stream:true,...(effort?{reasoning_effort:effort}:{})},controller.signal);
         served=answer.served;providerKnown=Boolean(answer.providerKnown);
-        await readStream(answer.response,part=>{text+=part;if(!frame)frame=requestAnimationFrame(paint);},actual=>{
+        await readStream(answer.response,part=>{text+=part;run.text=text;if(!frame&&!document.hidden&&state.page==="playground"&&playgroundMode()==="chat"&&state.chat===chat)frame=requestAnimationFrame(paint);},actual=>{
           const resolved=String(actual||"").trim();if(!resolved)return;
           if(source()==="router"&&resolved.includes("/"))providerKnown=true;
           served=qualifyServedModel(served,resolved,providerKnown);
@@ -1174,19 +1218,26 @@
     }catch(error){failure=error;}
     cancelAnimationFrame(frame);
     const stopped=controller.signal.aborted,ok=!failure||stopped,duration=Math.round(performance.now()-started);
-    state.loading=false;state.abort=null;updateSendButton();
+    if(state.activeRuns.get(chat.id)===run)state.activeRuns.delete(chat.id);
+    syncCurrentRun();
     if(text||ok&&!stopped)chat.messages.push({role:"assistant",content:text||"(The model returned an empty response.)",meta:served,metaHasProvider:providerKnown,...(stopped||failure?{stopped:true}:{})});
     if(chat.temp||state.chats.includes(chat))touchChat(chat);
-    if(state.chat===chat)renderChat();
-    if(ok){if(!stopped){state.connected=true;recordActivity({at:new Date().toISOString(),model:served,ok:true,duration});}}
+    if(state.chat===chat){if(!document.hidden&&state.page==="playground"&&playgroundMode()==="chat")renderChat();else chatRenderPending=true;}
+    if(ok){if(!stopped){
+      state.connected=true;recordActivity({at:new Date().toISOString(),model:served,ok:true,duration});
+      if(document.hidden||state.page!=="playground"||playgroundMode()!=="chat"||state.chat!==chat){
+        window.MonsterNotifications?.notify("chat","Your chat is ready",chat.title||chatTitle(chat.messages[0])||"The response has finished.",{actionLabel:"Open chat",tag:"chat-ready-"+chat.id,onClick:()=>openChat(chat)});
+      }
+    }}
     else{
-      const detail=friendlyError(failure);
+      const detail=friendlyError(failure,requestSource);
       if(state.chat===chat){const row=appendMessage({role:"assistant",content:detail,failed:true});row.classList.add("error");el.stream.scrollTop=el.stream.scrollHeight;}
+      notifyRequestFailure(failure,requestSource);
       recordActivity({at:new Date().toISOString(),model:served,ok:false,error:detail,duration});
       if(source()!=="multi")state.connected=false;
     }
     updateConnection();
-    if(state.page==="playground")el.prompt.focus();
+    if(!document.hidden&&state.page==="playground"&&playgroundMode()==="chat")el.prompt.focus();
   }
   function activityIcon(name){
     const paths={
@@ -1283,7 +1334,7 @@
       $("routerAuth").textContent="Not tested";
     }
   }
-  function clearHistory(){state.abort?.controller.abort();state.deletedChats ||= {};for(const chat of state.chats)state.deletedChats[chat.id]=Date.now();state.chats=[];state.chat=blankChat();persistChats();renderChat();toast("Chat history cleared");}
+  function clearHistory(){for(const run of state.activeRuns.values())run.controller.abort();state.activeRuns.clear();syncCurrentRun();state.deletedChats ||= {};for(const chat of state.chats)state.deletedChats[chat.id]=Date.now();state.chats=[];state.chat=blankChat();persistChats();renderChat();toast("Chat history cleared");}
   function clearSettings(){
     providers.clear();keysByBase.clear();window.MonsterConnections.forget();
     resetSync();state.config=blankConfig();state.keys={router:"",custom:""};state.routerProviders=null;state.customChains=[];state.models=[];state.connected=false;
@@ -1296,7 +1347,7 @@
     if(state.page==="overview")updateOverview();
     if(state.page==="models")renderModels();
     if(state.page==="playground")populateModelSelect();
-    if(state.page==="agent"||state.page==="swarm")window.dispatchEvent(new Event("free-monster:models"));
+    if((state.page==="playground"&&playgroundMode()==="agent")||state.page==="swarm")window.dispatchEvent(new Event("free-monster:models"));
     browserList?.draw();
   }
   const maskKey=(key)=>key.length>12?key.slice(0,4)+"…"+key.slice(-4):"••••";
@@ -1344,7 +1395,7 @@
   const routerProvider=(slug)=>state.routerProviders?.find(p=>p.slug===slug);
   // The router's own model list depends on what is on.
   let routerModelsTimer;const refreshRouterModels=()=>{clearTimeout(routerModelsTimer);routerModelsTimer=setTimeout(async()=>{
-    try{const response=await fetch(secureBase("router")+"/models",{headers:headers(false,"router")}),data=await response.json();if(response.ok&&source()==="router"&&Array.isArray(data.data)){state.models=data.data;if(state.page==="models")renderModels();if(state.page==="playground")populateModelSelect();if(state.page==="overview")updateOverview();if(state.page==="agent"||state.page==="swarm")window.dispatchEvent(new Event("free-monster:models"));}}catch{}
+    try{const response=await fetch(secureBase("router")+"/models",{headers:headers(false,"router")}),data=await response.json();if(response.ok&&source()==="router"&&Array.isArray(data.data)){state.models=data.data;if(state.page==="models")renderModels();if(state.page==="playground")populateModelSelect();if(state.page==="overview")updateOverview();if((state.page==="playground"&&playgroundMode()==="agent")||state.page==="swarm")window.dispatchEvent(new Event("free-monster:models"));}}catch{}
   },600);};
   const routerSource={
     items:()=>(state.routerProviders||[]).map(p=>({slug:p.slug,name:p.name,meta:describe(p.chat_models,p.needs?.length&&!p.has_account_id?"needs an account ID: add it in the router dashboard":p.rate_limit),
@@ -1485,7 +1536,7 @@
   }
 
   function bind(){
-    window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"playground"));
+    window.addEventListener("free-monster:navigate",event=>onPageChanged(event.detail?.page||"playground",event.detail?.mode||"chat"));
     document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>{toggleMenus();openSettings(b.dataset.section);}));
     document.querySelectorAll("[data-view-button]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.viewButton)));
     document.querySelectorAll("[data-link-router]").forEach(b=>b.addEventListener("click",()=>linkRouter(false)));
@@ -1504,6 +1555,17 @@
     const resume=()=>{
       if(document.visibilityState!=="visible"||document.hidden)return;
       refreshVisibleLayout();
+      if(chatListsDirty)renderChatLists();
+      if(chatRenderPending&&state.page==="playground")renderChat();
+      const chat=state.chat,run=chat&&state.activeRuns.get(chat.id);
+      if(run&&state.page==="playground"&&playgroundMode()==="chat")requestAnimationFrame(()=>{
+        if(document.hidden||state.page!=="playground"||playgroundMode()!=="chat"||state.chat!==chat)return;
+        const bubble=el.stream.querySelector(".msg.busy .bub");if(!bubble)return;
+        const follow=el.stream.scrollHeight-el.stream.scrollTop-el.stream.clientHeight<80;
+        if(run.text)window.MonsterMarkdown.render(bubble,run.text);
+        else if(run.step)bubble.textContent=run.step;
+        if(follow)el.stream.scrollTop=el.stream.scrollHeight;
+      });
     };
     window.addEventListener("pageshow",event=>{if(event.persisted)resume();});
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)resume();});
@@ -1516,7 +1578,11 @@
     // Provider keys from both locations are managed in one combined list.
     document.querySelectorAll("[data-os]").forEach(b=>b.addEventListener("click",()=>showOs(b.dataset.os)));
     document.querySelectorAll("[data-show]").forEach(b=>b.addEventListener("click",()=>{const input=$(b.dataset.show);input.type=input.type==="password"?"text":"password";b.textContent=input.type==="password"?"Show":"Hide";}));
-    browserList=window.MonsterProviders.createList($("combinedProviders"),combinedProviderSource,{onError:e=>toast(friendlyError(e,state.keys.router?"router":"multi"))});
+    browserList=window.MonsterProviders.createList($("combinedProviders"),combinedProviderSource,{
+      onError:e=>toast(friendlyError(e,state.keys.router?"router":"multi")),
+      onConnected:item=>window.MonsterNotifications?.notify("success","Provider connected",item?.name||"Provider is ready"),
+      onUnavailable:(item,result)=>window.MonsterNotifications?.notify("error","Provider unavailable",(item?.name?item.name+": ":"")+(result?.text||"The connection could not be completed."))
+    });
     showOs(detectOs());
     document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>{
       navigate("playground");el.prompt.value=b.dataset.prompt;el.prompt.focus();el.prompt.dispatchEvent(new Event("input"));
@@ -1536,7 +1602,7 @@
     $("accountButton").addEventListener("click",()=>toggleMenus("accountButton"));
     ["plusButton","agentPlus"].forEach(id=>$(id).addEventListener("click",()=>toggleMenus(id)));
     // Capture phase on the chat page too: it can live in the floating window's document.
-    [document,$("page-playground")].forEach(target=>target.addEventListener("click",event=>{if(!event.target.closest?.(".menu,#accountButton,#plusButton,#agentPlus,.model-picker,.chat-more,#chatMenu,#recentsMenu,#recentsFilterButton")){toggleMenus();closeModelPicker();}}));
+    [document,$("page-playground")].forEach(target=>target.addEventListener("click",event=>{if(!event.target.closest?.(".menu,#accountButton,#plusButton,#agentPlus,#promptActionsToggle,#chatPromptSearchToggle,.prompt-search-panel,.prompt-quick-tools,.model-picker,.chat-more,#chatMenu,#recentsMenu,#recentsFilterButton")){toggleMenus();closeModelPicker();}}));
     $("page-playground").addEventListener("click",event=>{
       const target=event.target.closest?.("[data-goto]");
       if(target&&chatPipWindow){navigate(target.dataset.goto);window.focus();}
@@ -1586,7 +1652,7 @@
       pipButton.title=supported?"Open the chat in a floating always-on-top window":"Floating chat requires a supported desktop Chromium browser";
       pipButton.addEventListener("click",openChatPictureInPicture);
     }
-    $("sendButton").addEventListener("click",()=>state.loading?state.abort.controller.abort():sendMessage());
+    $("sendButton").addEventListener("click",()=>{const run=state.chat&&state.activeRuns.get(state.chat.id);if(run)run.controller.abort();else sendMessage();});
     el.prompt.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendMessage();}});
     el.prompt.addEventListener("input",resizePrompt);
     $("refreshModels").addEventListener("click",loadModels);
@@ -1664,13 +1730,97 @@
     });
     $("modelPickerManage").addEventListener("click",()=>{closeModelPicker();openSettings("providers");});
     $("randomPromptButton").addEventListener("click",pickRandomPrompt);
+    const promptMenu = $("promptActionsMenu"), promptMenuButton = $("promptActionsToggle");
+    const promptSearchPanel = $("chatPromptSearchPanel"), promptSearchButton = $("chatPromptSearchToggle");
+    promptMenuButton?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const open = promptMenu?.hidden;
+      if (promptMenu) promptMenu.hidden = !open;
+      promptMenuButton.setAttribute("aria-expanded", String(Boolean(open)));
+    });
+    promptSearchButton?.addEventListener("click", () => {
+      const open = Boolean(promptSearchPanel?.hidden);
+      if (promptSearchPanel) promptSearchPanel.hidden = !open;
+      promptSearchButton.setAttribute("aria-expanded", String(open));
+      if (promptMenu) promptMenu.hidden = true;
+      promptMenuButton?.setAttribute("aria-expanded", "false");
+      if (open) {
+        window.MonsterFeatures?.startPromptCatalog?.();
+        renderQuickPromptSearch();
+        $("chatPromptSearchInput")?.focus();
+      }
+    });
+    $("chatPromptSearchInput")?.addEventListener("input", renderQuickPromptSearch);
+    window.addEventListener("aimonster:prompts-updated", renderQuickPromptSearch);
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest?.("#chatPromptTools")) {
+        if (promptMenu && !promptMenu.hidden) { promptMenu.hidden = true; promptMenuButton?.setAttribute("aria-expanded", "false"); }
+      }
+      if (!event.target.closest?.("#chatPromptSearchPanel,#chatPromptSearchToggle") && promptSearchPanel && !promptSearchPanel.hidden) {
+        promptSearchPanel.hidden = true; promptSearchButton?.setAttribute("aria-expanded", "false");
+      }
+    });
     [...Object.values(el.base),...Object.values(el.key),el.customModel,el.remember].forEach(input=>input.addEventListener("change",readForm));
     document.addEventListener("keydown",e=>{
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();navigate("chats");return;}
-      if(e.key==="Escape"){toggleMenus();$("sidebar").classList.remove("open");}
+      if(e.key==="Escape"){closePromptQuickTools();toggleMenus();$("sidebar").classList.remove("open");}
     });
   }
-  let randomPromptCache=null,randomPromptRequest=null,lastRandomPrompt=-1;
+  function closePromptQuickTools() {
+    const menu = $("promptActionsMenu"), menuButton = $("promptActionsToggle");
+    const panel = $("chatPromptSearchPanel"), searchButton = $("chatPromptSearchToggle");
+    if (menu) menu.hidden = true;
+    if (menuButton) menuButton.setAttribute("aria-expanded", "false");
+    if (panel) panel.hidden = true;
+    if (searchButton) searchButton.setAttribute("aria-expanded", "false");
+  }
+  function renderQuickPromptSearch() {
+    const panel = $("chatPromptSearchPanel"), input = $("chatPromptSearchInput"), results = $("chatPromptSearchResults");
+    const status = $("chatPromptSearchStatus");
+    if (!panel || panel.hidden || !input || !results || !window.MonsterFeatures?.searchPublicPrompts) return;
+    const query = input.value.trim();
+    const found = window.MonsterFeatures.searchPublicPrompts(query, 8);
+    const progress = found.progress || {};
+    const fragment = document.createDocumentFragment();
+    if (!query) {
+      fragment.append(providerText("div", "Type a keyword to search the open prompt collection."));
+    } else if (!found.items.length) {
+      fragment.append(providerText("div", progress.complete ? "empty" : "muted small",
+        progress.error ? "The prompt collection could not be loaded: " + progress.error.message :
+        progress.complete ? "No matching prompts. Try another phrase." : "No match in the files loaded so far. More prompts are still being added."));
+    } else {
+      found.items.forEach((item) => {
+        const card = document.createElement("article"); card.className = "quick-prompt-result";
+        const head = document.createElement("div"); head.className = "quick-prompt-result-head";
+        const title = document.createElement("b"); title.textContent = item.title || "Untitled prompt";
+        const category = document.createElement("span"); category.className = "chip"; category.textContent = item.category || "General";
+        head.append(title, category);
+        const body = document.createElement("p"); body.textContent = item.prompt;
+        const actions = document.createElement("div"); actions.className = "quick-prompt-result-actions";
+        const copy = document.createElement("button"); copy.type = "button"; copy.className = "btn s ghost"; copy.textContent = "Copy";
+        copy.addEventListener("click", () => copyText(item.prompt));
+        const use = document.createElement("button"); use.type = "button"; use.className = "btn s p"; use.textContent = "Use";
+        use.addEventListener("click", () => {
+          closePromptQuickTools();
+          window.FreeMonsterNavigation?.setMode?.("chat");
+          navigate("playground");
+          el.prompt.value = item.prompt;
+          el.prompt.dispatchEvent(new Event("input", { bubbles: true }));
+          el.prompt.focus();
+        });
+        actions.append(copy, use); card.append(head, body, actions); fragment.append(card);
+      });
+    }
+    results.replaceChildren(fragment);
+    if (status) {
+      status.textContent = progress.complete
+        ? found.total + " matching prompts"
+        : (progress.loadedPrompts || 0).toLocaleString() + " prompts indexed · " +
+          (progress.loadedFiles || 0) + "/" + (progress.totalFiles || 0) + " files loaded";
+    }
+  }
+
+  let lastRandomPromptId="",lastRandomFallback=-1;
   const fallbackRandomPrompts=[
     {act:"Writing coach",prompt:"Act as a clear, thoughtful writing coach. Help me improve the text I provide while preserving my voice. Explain the most important edits and offer a polished version."},
     {act:"Product strategist",prompt:"Act as a pragmatic product strategist. Turn my idea into a concise product brief with target users, core problem, key features, risks, and a realistic first milestone."},
@@ -1678,21 +1828,7 @@
     {act:"Code reviewer",prompt:"Act as a senior software engineer. Review the code I provide for correctness, security, and maintainability. Prioritize concrete bugs and suggest the smallest safe changes."},
     {act:"Research analyst",prompt:"Act as a skeptical research analyst. Break my question into sub-questions, separate verified facts from assumptions, and explain what evidence would change the conclusion."}
   ];
-  async function loadRandomPromptData(){
-    if(randomPromptCache)return randomPromptCache;
-    if(!randomPromptRequest){
-      randomPromptRequest=(async()=>{
-        const response=await fetch("data/prompts.json",{cache:"force-cache",signal:AbortSignal.timeout(12000)});
-        if(!response.ok)throw new Error("Local prompt library returned HTTP "+response.status);
-        const data=await response.json();
-        const parsed=(Array.isArray(data.prompts)?data.prompts:[]).filter(item=>item&&typeof item.prompt==="string"&&item.prompt.length>30)
-          .map(item=>({act:String(item.title||item.category||"Prompt"),prompt:item.prompt}));
-        if(!parsed.length)throw new Error("The bundled prompt collection is empty");
-        randomPromptCache=parsed;return parsed;
-      })().catch(error=>{randomPromptRequest=null;throw error;});
-    }
-    return randomPromptRequest;
-  }
+
   async function pickRandomPrompt(){
     const button=$("randomPromptButton"),label=$("randomPromptLabel");
     if(!button||button.disabled)return;
@@ -1700,21 +1836,22 @@
     if(label)label.textContent="Loading…";
     let item,offline=false;
     try{
-      const prompts=await loadRandomPromptData();
-      let index=Math.floor(Math.random()*prompts.length);
-      if(prompts.length>1&&index===lastRandomPrompt)index=(index+1)%prompts.length;
-      lastRandomPrompt=index;item=prompts[index];
+      await window.MonsterFeatures?.startPromptCatalog?.();
+      const entry=window.MonsterFeatures?.randomPublicPrompt?.(lastRandomPromptId);
+      if(!entry)throw new Error("No open prompt is loaded yet.");
+      lastRandomPromptId=entry.id;
+      item={act:String(entry.title||entry.category||"Prompt"),prompt:entry.prompt};
     }catch(error){
       offline=true;
       let index=Math.floor(Math.random()*fallbackRandomPrompts.length);
-      if(fallbackRandomPrompts.length>1&&index===lastRandomPrompt)index=(index+1)%fallbackRandomPrompts.length;
-      lastRandomPrompt=index;item=fallbackRandomPrompts[index];
+      if(fallbackRandomPrompts.length>1&&index===lastRandomFallback)index=(index+1)%fallbackRandomPrompts.length;
+      lastRandomFallback=index;item=fallbackRandomPrompts[index];
     }
     navigate("playground");
     el.prompt.value=item.prompt;
     el.prompt.focus();
     el.prompt.dispatchEvent(new Event("input",{bubbles:true}));
-    toast((offline?"Offline sample":"prompts.chat")+(item.act?" · "+item.act:""));
+    toast((offline?"Offline sample":"Open prompt")+(item.act?" · "+item.act:""));
     button.disabled=false;button.removeAttribute("aria-busy");
     if(label)label.textContent="Random";
   }
@@ -1744,6 +1881,8 @@
     accountTools,runAccountTool:(tools,name,args,ask)=>window.MonsterConnections.runTool(routerAdmin,tools,name,args,ask),
     searchChats(query){const q=String(query||"").toLowerCase();return state.chats.filter(chat=>!q||(chat.title+" "+chat.messages.map(m=>m.display??m.content??"").join(" ")).toLowerCase().includes(q)).slice(0,8).map(chat=>({id:chat.id,title:chat.title||"Untitled chat",excerpt:String(chat.messages[0]?.display??chat.messages[0]?.content??"").slice(0,140)}));},
     openChatById(id){const chat=state.chats.find(item=>item.id===id);if(chat)openChat(chat);},
+    openSwarmHistory(id){const chat=state.chats.find(item=>item.id===id&&item.mode==="swarm");if(chat){navigate("swarm");window.dispatchEvent(new CustomEvent("free-monster:open-swarm-history",{detail:{chat}}));}},
+    isPageVisible(page){return !document.hidden&&state.page===page;},
     createChat(){newChat();},
     saveHistoryChat,
     searchCatalog(query){const q=String(query||"").toLowerCase();if(!q)return {providers:[],models:[]};const providers=state.providerCatalog.filter(p=>(p.name+" "+p.slug+" "+(p.type||"")).toLowerCase().includes(q)).slice(0,6).map(p=>({slug:p.slug,name:p.name||p.slug,desc:(p.type||"Provider")+" · "+(p.models?.length||0)+" models"}));const models=state.providerCatalog.flatMap(p=>(p.models||[]).map(m=>({provider:p,model:m}))).filter(({provider,model})=>(provider.slug+"/"+model.id+" "+(model.name||"")+" "+provider.name).toLowerCase().includes(q)).slice(0,10).map(({provider,model})=>({id:provider.slug+"/"+model.id,name:model.name||model.id,desc:provider.name+" · "+model.id}));return {providers,models};},
@@ -1789,10 +1928,11 @@
         if(!currentRouterKey)throw new Error("Browser data imported. Connect the destination's local Router, then repeat the transfer to import its configuration.");
         await routerAdmin("migration/import","POST",{router:pack.router});
       }
+      window.MonsterNotifications?.notify("transfer","Device migration completed","Your chats, models and browser data were imported successfully.",{duration:9000});
       window.dispatchEvent(new Event("aimonster:migration-imported"));
-      location.reload();
+      setTimeout(()=>location.reload(),450);
     },
-    busy:()=>state.loading||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.()),
+    busy:()=>state.activeRuns.size>0||Boolean(state.files.length||el.prompt.value.trim())||Boolean(window.MonsterAgent?.busy?.())||Boolean(window.MonsterSwarm?.busy?.()),
     config:()=>({preset:source(),model:source()==="multi"&&!state.connected?"":currentModel(),models:state.models,activeModels:source()==="multi"?providers.models():[]}),
     async complete(body,signal,options={}){
       const started=performance.now();let ok=false,error,model=body.model;

@@ -41,6 +41,7 @@
     title.textContent = "A new version is out. ";
     text.append(title, "Reload the page to get it. Chats and keys stay.");
     const button = (label, className, onClick) => { const b = document.createElement("button"); b.type = "button"; b.className = className; b.textContent = label; b.addEventListener("click", onClick); return b; };
+    window.MonsterNotifications?.play("update");
     bar.append(text, button("Later", "btn s ghost", () => { set(sessionStorage, "free-monster-update-later", latest); bar.remove(); }), button("Reload", "btn s p", refetch));
     document.body.append(bar);
   }
